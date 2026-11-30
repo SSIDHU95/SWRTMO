@@ -4,15 +4,15 @@ name: SAMARTH daily data refresh
 # and pushes its output to the `dashboard_payload` table the SAMARTH
 # website (index.html) reads from. This is the automated replacement for
 # the one-off manual `curl` pushes documented in this project's history --
-# see claude/supabase-live-deployment-notes.md's "Daily automation"
-# section for why this had to move here: Claude's own safety system
+# see docs/supabase-live-deployment-notes.md's "Daily automation"
+# section for why this had to move here: the developer's own safety system
 # blocks storing a service_role key anywhere for later unattended re-use,
 # so the key lives only in this repo's own GitHub Actions Secrets, never
-# inside a Claude session or chat.
+# inside a the developer session or chat.
 #
 # ---------------------------------------------------------------------
 # ONE-TIME SETUP (done once, by a human, in this repo's own settings --
-# Claude cannot do any of this: it has no GitHub write access):
+# The developer cannot do any of this: it has no GitHub write access):
 #
 # 1. Add this pipeline's code to the repo under pipeline/ (see
 #    pipeline/README.md for the exact file list and layout).
