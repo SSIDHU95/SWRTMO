@@ -1,6 +1,6 @@
 """
 Tests for indent_position.extract_summary's totals, added 27-Nov-2026 after
-Shruti noticed the Indent Position tab's "Total Indents" tile showing 0.
+The user noticed the Indent Position tab's "Total Indents" tile showing 0.
 The live sync's Summary rows carry only the 9 stage columns (not the
 sheet's "Total Indents of SWR" / "Total items" column), so the old parser
 -- which only accepted a header literally named "Total" -- left total at 0.
@@ -62,7 +62,7 @@ class TestDaysInStatus(unittest.TestCase):
     """27-Nov-2026: one "days in current status" figure per indent. The
     sheet's own day count wins (decoded when the sheet formats it as a
     date); the status-start date is used only when that count is blank,
-    unreadable or 0. Changed after Shruti found S.No 17 (Tender to be
+    unreadable or 0. Changed after the user found S.No 17 (Tender to be
     Published) showing 240 days computed from 'Sent to Purchase Unit'
     01.04.2026 while her sheet said 15 -- the indent had restarted that
     status after an LOA was withdrawn, so the old date was misleading."""

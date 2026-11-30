@@ -6,16 +6,16 @@ Pure-function test, synthetic data only (no network, no live Supabase
 pull) -- same style as test_swr_machine_details.py.
 
 Background: a signed CPOH/RYP forward-planning letter (like the one
-Shruti shared dated 07.10.2026) is a PDF issued roughly once a year, not
+The user shared dated 07.10.2026) is a PDF issued roughly once a year, not
 a Google Sheet, so it can never have a live Apps Script sync. Before this
 fix, extract_cpoh_ryp_planning() was a permanent stub that always
 returned None ("honest degradation" for a source that genuinely didn't
-exist yet). Now that Shruti has provided the real signed letter's data,
+exist yet). Now that the user has provided the real signed letter's data,
 it's hand-transcribed into pipeline/data/cpoh_ryp_planning.json and this
 function reads that file -- this test proves the read, the shape, and
 the graceful-degradation path if that file is ever missing or corrupt.
 
-It also proves the "letter supersedes Excel" rule Shruti explicitly
+It also proves the "letter supersedes Excel" rule the user explicitly
 asked for ("This signed letter supersedes the Excel data of the second
 sub-sheet of IOH/POH planning related to POH... If some machine is
 available in the Excel sheet, shown as due for POH but not written in
@@ -41,7 +41,7 @@ class TestExtractCpohRypPlanning(unittest.TestCase):
 
     def test_reads_the_real_data_file_with_expected_shape(self):
         # Uses the real pipeline/data/cpoh_ryp_planning.json shipped with
-        # this repo -- proves the actual file Shruti's letter was
+        # this repo -- proves the actual file the user's letter was
         # transcribed into still parses and has every key the dashboard
         # JS (renderCpohProposedTable etc.) expects.
         out = aggregate.extract_cpoh_ryp_planning()

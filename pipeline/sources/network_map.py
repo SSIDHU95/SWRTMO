@@ -1,14 +1,14 @@
 """Builds the live SWR Network Map tab's `networkMap` payload.
 
-Added 13-Nov-2026 per Shruti's request to "fix the live map refresh
+Added 13-Nov-2026 per the user's request to "fix the live map refresh
 according to the machine stabling data from daily progress" -- until
 this module existed, the map's station/track/machine data
 (`DATA.networkMap` / the template's `NMDATA`) had never once been
 produced by any live pipeline (confirmed by grep across run_pipeline.py,
 aggregate.py's earlier rounds, and every sources/*.py module); the
 website's Network Map tab only ever showed a frozen, one-off snapshot
-baked directly into the HTML (see claude/network-map-tab-concept.md and
-claude/supabase-live-deployment-notes.md's 01-Nov-2026 entry). This
+baked directly into the HTML (see docs/network-map-tab-concept.md and
+docs/supabase-live-deployment-notes.md's 01-Nov-2026 entry). This
 module is what finally produces a real, refreshing payload.
 
 It combines three things:
@@ -18,10 +18,10 @@ It combines three things:
      Grouped into one station entry per `stationCode` and one track
      polyline per (division, `route`) -- the same grouping concept the
      retired one-off build script
-     (/home/claude/mapwork/build/rebuild_data.py) used on the old local
+     (/home/docs/mapwork/build/rebuild_data.py) used on the old local
      sbc.json/mys.json/ubl.json files, just re-pointed at the live
      table's own column names (`route` where that script's files said
-     `sheet`, etc.). This is what makes the map self-healing if Shruti's
+     `sheet`, etc.). This is what makes the map self-healing if the user's
      RDPS survey corrections are ever re-synced (`rdps_sync.gs`, run by
      hand after a fresh correction pass) -- a future re-sync needs no
      code change here, just a fresh pipeline run.
@@ -30,17 +30,17 @@ It combines three things:
      below. These codes have no RDPS survey point at all and never will
      (3 depot/workshop facilities outside the surveyed network, plus a
      handful of station codes the RDPS extract doesn't carry) -- every
-     one was individually researched and confidence-tagged by Shruti
+     one was individually researched and confidence-tagged by the user
      over several Oct-2026 rounds (full trail in
-     claude/network-map-tab-concept.md). Committed here durably, word-
-     for-word from /home/claude/mapwork/depots.json and
-     /home/claude/mapwork/approx_stations.json's CURRENT contents (not
+     docs/network-map-tab-concept.md). Committed here durably, word-
+     for-word from /home/docs/mapwork/depots.json and
+     /home/docs/mapwork/approx_stations.json's CURRENT contents (not
      the larger historical list quoted in early rounds of that doc --
      several of those early approximate codes, e.g. CLR/BLRR/SBH/DKN/
      BLGA/LD/KIGL, were later superseded by genuine RDPS-surveyed points
      once later correction passes picked them up for real, and are
      correctly gone from the current files; verified directly against
-     /home/claude/mapwork/build/map_stations.json, the last actual
+     /home/docs/mapwork/build/map_stations.json, the last actual
      build's output, before trusting this as the current truth) -- this
      is exactly the durability gap network-map-tab-concept.md's own
      "Next steps" section flagged ("Commit the RDPS-to-station lookup
@@ -54,8 +54,8 @@ It combines three things:
      rebuild_data.py used for the old one-off snapshot: try the whole
      code, then (if it contains '/') each slash-separated part.
 
-HONEST DEGRADATION (see claude/supabase-live-deployment-notes.md's
-13-Nov-2026 entry for the full explanation, written for Shruti in plain
+HONEST DEGRADATION (see docs/supabase-live-deployment-notes.md's
+13-Nov-2026 entry for the full explanation, written for the user in plain
 terms): the OLD baked machine entries carried rich per-machine work-
 detail fields (block, line, corridorTiming, km/time ranges, stipulated
 vs actual km, duty hours, loss reasons, work-done narrative, Sr.DEN,
@@ -129,7 +129,7 @@ from . import daily_progress_srden
 # ---------------------------------------------------------------------
 # Static reference tables -- copied verbatim from the last baked
 # nmdata.json build's own mtype/catMeta/divColor/divName/typeGroup
-# (/home/claude/mapwork/build/nmdata.json), which itself mirrors
+# (/home/docs/mapwork/build/nmdata.json), which itself mirrors
 # aggregate.py's TAMPING_INFO / pipeline_helpers.UNI_MERGE. These
 # essentially never change (a new machine TYPE prefix showing up in
 # Daily Progress is rare and would need a TAMPING_INFO update anyway,
@@ -151,8 +151,8 @@ TYPE_GROUP = dict(ph.UNI_MERGE)  # {'PCTM': 'UNI', 'PCT': 'UNI'}
 
 # ---------------------------------------------------------------------
 # Hand-curated supplement -- committed durably, 13-Nov-2026. Copied
-# verbatim (same keys/values) from /home/claude/mapwork/depots.json and
-# /home/claude/mapwork/approx_stations.json's current contents. Do not
+# verbatim (same keys/values) from /home/docs/mapwork/depots.json and
+# /home/docs/mapwork/approx_stations.json's current contents. Do not
 # derive these from any live sync -- they never will have one; see the
 # module docstring above and each entry's own `source` note for why.
 # ---------------------------------------------------------------------
@@ -161,7 +161,7 @@ DEPOTS = {
         "lat": 16.571, "lon": 80.5688,
         "label": "CPOH Track Machine Workshop, Rayanapadu",
         "source": ("Not in RDPS survey (outside SWR zone -- the POH/periodic-overhaul "
-                   "workshop is a shared facility near Vijayawada, Andhra Pradesh). Shruti "
+                   "workshop is a shared facility near Vijayawada, Andhra Pradesh). The office "
                    "identified the facility from Google results (\"CPOH Track Machine\", "
                    "Hyderabad-Vijayawada Hwy, Guntupalli, Andhra Pradesh 521241); coordinate "
                    "is Rayanapadu town centre from Wikipedia (16°34'16\"N 80°34'08\"E), "
@@ -170,7 +170,7 @@ DEPOTS = {
     "STMRD/UBL": {
         "lat": 15.333422, "lon": 75.17565,
         "label": "STMRD -- Satellite Maintenance Depot, Hubballi",
-        "source": ("Shruti identified this as the satellite maintenance depot at Hubli. "
+        "source": ("Identified by the office as the satellite maintenance depot at Hubli. "
                    "Co-located with Hubballi Jn station; reusing UBL's RDPS-surveyed position "
                    "(sheet UBL-MRJ DN, km 465.0)."),
     },
@@ -178,7 +178,7 @@ DEPOTS = {
         "lat": 13.026389, "lon": 77.550278,
         "label": "Track Machine Care Center, Yeshwantpur",
         "source": ("Not in RDPS survey (a depot/yard facility, not a surveyed track-chainage "
-                   "point). Shruti supplied the location via a Google Maps listing (\"Track "
+                   "point). Location supplied by the office via a Google Maps listing (\"Track "
                    "Machine Care Center\", Railway Engine Service Yard (YPR), Yeshwanthpur, "
                    "Bengaluru) whose Wikimapia description gives coordinates 13°1'35\"N "
                    "77°33'1\"E, converted to decimal here."),
@@ -227,7 +227,7 @@ APPROX_STATIONS = {
         "label": "Hubballi Jn (division HQ)", "confidence": "confirmed",
         "source": ("Wikipedia (Hubballi Junction railway station) -- not in the corrected RDPS "
                    "data (the division HQ junction is not tagged with its own station_code row "
-                   "in Shruti's cleaned sheets), added as a confirmed station-level coordinate "
+                   "in the office's cleaned sheets), added as a confirmed station-level coordinate "
                    "so UNI 8277 (stabled \"At UBL\") maps correctly."),
     },
 }
@@ -240,7 +240,7 @@ def _machine_type(machine):
     `re.match(r'[A-Z]+', ...)`. Keeps this map's type classification
     identical to every other tab's.
 
-    Fixed 18-Nov-2026 per Shruti's corrected SWR_Machine_Details_1.xlsx:
+    Fixed 18-Nov-2026 per the user's corrected SWR_Machine_Details_1.xlsx:
     this is the RAW prefix (e.g. 'PBR', 'FRM', 'SQRS', 'T', 'WST') --
     build_network_map() below now runs it through ph.disp_type() before
     storing it on a machine entry, same as every other tab's `type`
@@ -385,7 +385,7 @@ MAX_POINTS_PER_ROUTE = 400
 # "teleport" line directly between the last point before the gap and
 # the first point after it, however far apart they really are --
 # visually a thin line cutting across completely unrelated geography.
-# Reported by Shruti directly off the live map: a line from the
+# Reported by the user directly off the live map: a line from the
 # Chikjajur/Davangere area all the way to the Chikmagalur/Tumakuru area
 # (MYS "DRU-CMGR", a 152km jump at km 45->54), and a second one near
 # Jolarpet/Malur (SBC "SBC-JTJ DN", a 92km jump at km 0->215).
@@ -399,7 +399,7 @@ MAX_POINTS_PER_ROUTE = 400
 # dead zone with NOT ONE gap anywhere between 16.401km and 51.211km;
 # then exactly 3 gaps sit far past it -- 51.2km (MYS "JRU-UBL"), 91.8km
 # (SBC "SBC-JTJ DN") and 152.2km (MYS "DRU-CMGR") -- the 3 routes
-# Shruti's screenshots actually showed a straight line crossing
+# The user's screenshots actually showed a straight line crossing
 # unrelated geography on. GAP_THRESHOLD_KM=20 sits in the middle of
 # that dead zone: comfortably above every legitimate sparse stretch
 # found anywhere in the live data (even its biggest, 16.4km) and
@@ -487,9 +487,9 @@ def build_tracks_from_rdps(rdps_by_div):
 
     Does NOT re-run the anchor-guided outlier-rejection pass the one-off
     geometry-cleaning scripts (clean_tracks.py through clean_tracks4.py,
-    documented in claude/network-map-tab-concept.md) used to fix stray/
+    documented in docs/network-map-tab-concept.md) used to fix stray/
     duplicate GPS survey passes in the old local extract files -- the
-    live `rdps_points` table already holds Shruti's own corrected survey
+    live `rdps_points` table already holds the user's own corrected survey
     data (rdps_sync.gs is run by hand only once a fresh correction pass
     is ready, never on a raw/unreviewed extract), so this function
     trusts the table's points as given, sorted by chainage (then split
@@ -607,7 +607,7 @@ def build_network_map(rdps_rows, positions_payload, srden_payload=None):
     source side by side; it was never a missing-data problem, only a
     missing join. The jurisdiction itself genuinely lives in the
     separate `daily_progress_srden` table (sources/daily_progress_srden.py,
-    Shruti's own deliberately-narrower 14-Nov-2026 sync of just this one
+    The user's own deliberately-narrower 14-Nov-2026 sync of just this one
     field) -- NOT in daily_positions -- same two-tables-one-sheet split
     aggregate.py's v4 Sr.DEN-attach step already relies on. `srden_payload`
     defaults to None (and a lookup miss leaves `srDen` off the entry
@@ -635,7 +635,7 @@ def build_network_map(rdps_rows, positions_payload, srden_payload=None):
         div = p.get('div')
         if not machine or _is_header_leakage(machine, stabled_at):
             continue
-        # Fixed 18-Nov-2026 per Shruti's corrected SWR_Machine_Details_1.xlsx:
+        # Fixed 18-Nov-2026 per the user's corrected SWR_Machine_Details_1.xlsx:
         # disp_type() the raw prefix (PBR->BRM, FRM->SBCM, SQRS->TLE,
         # T->PCCM, WST->DUO, plus the pre-existing PCTM/PCT->UNI) before it
         # ever reaches this entry, so the Network Map tab's own type

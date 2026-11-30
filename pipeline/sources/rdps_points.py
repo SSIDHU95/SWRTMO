@@ -8,7 +8,7 @@ other sync in this project uses), columns: division, route, km,
 distance_m, lat, lon, station_code, station_name, review_notes. Feeds the
 SWR Network Map tab's station database - not read by run_pipeline.py's
 run() at all (the Network Map is a separate concept doc/prototype -
-claude/network-map-tab-concept.md - not yet wired into the main
+docs/network-map-tab-concept.md - not yet wired into the main
 aggregation payload).
 
 Uses supabase_client.fetch_rows() rather than fetch_latest_payload() since

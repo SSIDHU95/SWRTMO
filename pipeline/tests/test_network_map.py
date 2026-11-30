@@ -206,7 +206,7 @@ class TestTrackDecimation(unittest.TestCase):
 
 
 class TestTrackGapSplitting(unittest.TestCase):
-    """Fixed 18-Nov-2026, reported directly by Shruti off the live map:
+    """Fixed 18-Nov-2026, reported directly by the user off the live map:
     a genuine gap in a route's surveyed chainage (a stretch that was
     simply never surveyed/synced between two km values that ARE
     recorded) used to be drawn as one long, dead-straight line jumping

@@ -1,7 +1,7 @@
 """
 SWR Track Machine Dashboard -- live aggregation pipeline.
 
-Supabase-backed replacement for claude/pipeline/run_pipeline.py's run().
+Supabase-backed replacement for docs/pipeline/run_pipeline.py's run().
 Reads all 16 live-synced Supabase tables (via the sources/*.py adapter
 package) instead of local Excel/Word files, applies the EXACT SAME
 aggregation/rollup/reconciliation logic run_pipeline.py's
@@ -33,7 +33,7 @@ pattern for a missing optional local file:
   letter) was fixed the same day too, but differently: that one really is
   a signed PDF letter issued about once a year with no sheet behind it at
   all, so extract_cpoh_ryp_planning() now reads a hand-transcribed static
-  copy of Shruti's actual signed letter from pipeline/data/
+  copy of the user's actual signed letter from pipeline/data/
   cpoh_ryp_planning.json instead of degrading to None -- see that
   function's own comment for how it gets updated the next time she
   shares a new one.
@@ -47,18 +47,18 @@ shortfall_reasons) and attaches them under the payload's own `rawSources`
 key for the Live Data Sources tab to read.
 
 **hq_summary is still intentionally NOT fetched here** (as of 01-Nov-2026,
-per Shruti's explicit instruction -- "Remove HQ summary items as of now.
+per the user's explicit instruction -- "Remove HQ summary items as of now.
 ...") -- it is never consumed by anything.
 
 **rdps_points IS fetched again as of 13-Nov-2026**, reversing the
 01-Nov-2026 decision to drop it -- but ONLY for the new `networkMap`
 payload below (sources/network_map.py), never re-added to `rawSources`
 (that would just be the redundant, unused-by-any-tab duplicate exposure
-the 01-Nov-2026 change correctly removed). Shruti explicitly asked for
+the 01-Nov-2026 change correctly removed). The user explicitly asked for
 the live SWR Network Map tab's machine-stabling positions to actually
 refresh from Daily Progress on each website refresh, instead of staying
 a frozen one-off snapshot baked into the HTML forever (see
-claude/supabase-live-deployment-notes.md's 13-Nov-2026 entry for the
+docs/supabase-live-deployment-notes.md's 13-Nov-2026 entry for the
 full reasoning). `daily_positions` was already being fetched for
 `rawSources`; its cached payload is reused here too (see
 `_cached_payload`), so this adds exactly one new network round trip per
@@ -84,12 +84,12 @@ from sources import (
     daily_progress_srden, infra_map,
 )
 # hq_summary is deliberately NOT imported/fetched here - see the module
-# docstring above (01-Nov-2026, Shruti's explicit request; never consumed
+# docstring above (01-Nov-2026, the user's explicit request; never consumed
 # by anything). rdps_points WAS re-added 13-Nov-2026, but only for
 # extract_network_map() below -- never for rawSources.
 
 MONTH_ABBR = ph.MONTH_ABBR
-# Fixed 13-Nov-2026 per Shruti: kept in sync with pipeline_helpers.MONTH_NUM's
+# Fixed 13-Nov-2026 per the user: kept in sync with pipeline_helpers.MONTH_NUM's
 # own 13-Nov-2026 fix (FY-relative ordinal, Apr=1..Mar=12) -- this local
 # redefinition used to shadow ph.MONTH_NUM with the OLD calendar-month-number
 # version, which would have sorted Jan/Feb/Mar before Apr in every MONTH_ORDER
@@ -104,7 +104,7 @@ ZONE_LETTER = {'CENTRAL': 'C', 'EAST': 'E', 'WEST': 'W', 'NORTH': 'N', 'SOUTH': 
 # user's explicit sign-off again (see run_pipeline.py's own comment for
 # the full history).
 #
-# Fixed 18-Nov-2026 per Shruti's corrected SWR_Machine_Details_1.xlsx:
+# Fixed 18-Nov-2026 per the user's corrected SWR_Machine_Details_1.xlsx:
 # now just an alias for pipeline_helpers.TAMPING_INFO, which is keyed by
 # DISPLAY/canonical type code only (the raw FRM/PBR/SQRS/T/WST/PCT
 # prefixes are merged into their real type via ph.disp_type() before
@@ -388,7 +388,7 @@ def extract_shortfall_records(base=None):
 
 def extract_daily_progress_srden(base=None):
     """Sr.DEN (jurisdiction) ONLY, from the daily_progress_srden table --
-    Shruti's explicitly chosen narrower scope (14-Nov-2026), separate from
+    The user's explicitly chosen narrower scope (14-Nov-2026), separate from
     and NOT a fix for Task #53 above (the full shortfall-category log
     stays unsynced). Degrades to an empty lookup, same WARN-and-omit
     pattern as extract_raw_sources()'s own try/except entries, if the
@@ -440,7 +440,7 @@ _CPOH_RYP_DATA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '
 
 
 def extract_cpoh_ryp_planning(base=None):
-    """Fixed 26-Nov-2026 per Shruti ("As now I have provided the all data
+    """Fixed 26-Nov-2026 per the user ("As now I have provided the all data
     for CPOH also, remaining columns can be filled and linked"): a signed
     letter like this one is never going to have a live Google Sheet/
     Supabase sync (it's a PDF, issued roughly once a year, not a sheet
@@ -601,8 +601,8 @@ _INFRA_SUPPLEMENT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__))
 
 
 def extract_infra_map():
-    """Added 26-Nov-2026 per Shruti's request for a new Infra tab map +
-    Sr.DEN breakdown (see claude/project-status.md section 3 and
+    """Added 26-Nov-2026 per the user's request for a new Infra tab map +
+    Sr.DEN breakdown (see docs/project-status.md section 3 and
     sources/infra_map.py's own module docstring for the full design and
     exactly which pieces are live vs. the static supplement file below).
 
@@ -1011,7 +1011,7 @@ def run(outdir, as_of=None):
                                               '- corrected.')
         progress_fixed.append(r)
 
-    # Fixed 24-Nov-2026 per Shruti: BRM 33 and SBCM 1889 showed an
+    # Fixed 24-Nov-2026 per the user: BRM 33 and SBCM 1889 showed an
     # ambiguous "IOH/POH" badge (instead of a specific IOH or POH), no
     # "X of Y days designated" total, and didn't open on click. Root
     # cause: SBCM and BRM are two of the three machine-type prefixes in
@@ -1102,7 +1102,7 @@ def run(outdir, as_of=None):
                 # SBCM/BRM/PCTM machines (see ProgressMachine note below)
                 # would otherwise prefer cpr's OLDER alias spelling (e.g.
                 # "FRM-1889") -- that's the right internal join key, but
-                # the wrong thing to show Shruti, who reads this straight
+                # the wrong thing to show the user, who reads this straight
                 # off the Exception Sheet under its current (SBCM/BRM/
                 # PCTM) name.
                 Machine=exr.get('Machine'), Status=(cpr or {}).get('Status') or 'IOH/POH',
@@ -1287,7 +1287,7 @@ def run(outdir, as_of=None):
             unit=r.get('Unit'), annualTarget=r.get('AnnualTarget'), targetMonth=r.get('TargetPerMonth'),
             targetToDate=r.get('ProportionateTarget'), actualToDate=r.get('ActualProg'), pct=r.get('PctProg'),
             tamping=r.get('TampingCategory'), tampingNote=r.get('TampingNote'),
-            # Added 18-Nov-2026 per Shruti: "when we go to any machine
+            # Added 18-Nov-2026 per the user: "when we go to any machine
             # chart, you can write the full form of the machine at the
             # top" - ph.MTYPE_FULL_NAME is keyed by the same display type
             # code as `type` above, so this is never out of step with it.
@@ -1304,7 +1304,7 @@ def run(outdir, as_of=None):
     p['progress']['tampingRollup'] = dict(Counter(m['tamping'] for m in new_machines))
 
     # ---- Monthly Machine sheet: per-machine day-by-day log (added
-    # 18-Nov-2026 per Shruti: "there is one monthly machine progress
+    # 18-Nov-2026 per the user: "there is one monthly machine progress
     # sheet also, which we already have taken in Supabase... connected
     # with the monthly progress sheet") -- feeds the Network Map popup's
     # "last team's progress" (just the most recent day) and the machine
@@ -1325,7 +1325,7 @@ def run(outdir, as_of=None):
         m['dailyLog'] = mm_by_machine.get(ph.machine_key_aliased(ph.norm_machine(m['machine'])), [])
 
     # ---- IOH/POH days-elapsed AND days-designated (added 13-Nov-2026 per
-    # Shruti: "add an IOH/POH remark at the bottom of this chart... you're
+    # The user: "add an IOH/POH remark at the bottom of this chart... you're
     # showing it as zero... take it directly from the exception sheet").
     # Mirrors run_pipeline.py's own 28-Sep-2026 fix exactly: this used to
     # leave iohPohDays hardcoded to None and never set iohPohDaysElapsed at
@@ -1337,7 +1337,7 @@ def run(outdir, as_of=None):
     # IOHPOH_StartDate/IOHPOH_ExpectedCompletion fields set in the
     # progress_fixed pass above -- designated days = expected-completion
     # date minus start date, exactly as the Exception Sheet's own
-    # Since/Tentative columns define it (same machines Shruti named:
+    # Since/Tentative columns define it (same machines the user named:
     # BCM-351/400, Duomatic-090, UTV-02 all carry UnderSince/Tentative there).
     for m in p['progress']['machines']:
         if m.get('iohPohStart'):
@@ -1346,7 +1346,7 @@ def run(outdir, as_of=None):
                 m['iohPohDaysElapsed'] = (datetime.datetime.combine(as_of, datetime.time()) - dt).days
                 exp = ph.parse_ddmmyyyy(m.get('iohPohExpected'))
                 if exp:
-                    # Fixed 18-Nov-2026 per Shruti: "if the number of days
+                    # Fixed 18-Nov-2026 per the user: "if the number of days
                     # designated is 105, you are showing it as 104" --
                     # (exp - dt).days is an EXCLUSIVE day count (just the
                     # gap between the two dates); TMM/IRTMM's "days
@@ -1475,7 +1475,7 @@ def run(outdir, as_of=None):
     p['meta']['iohPohStaleCount'] = len(iohpoh_stale)
 
     # ---- v3: age enrichment + catMachine/catDivMachine drilldowns + merged mtypeRollup ----
-    # Fixed 18-Nov-2026 per Shruti ("the machine details are utilized
+    # Fixed 18-Nov-2026 per the user ("the machine details are utilized
     # elsewhere also, in age profile and all -- you connect it there
     # also"): this join used to be plain norm_machine(), which only
     # normalizes whitespace/dashes, not the FRM/SBCM or PBR/BRM type
@@ -1530,7 +1530,7 @@ def run(outdir, as_of=None):
         new_mtype_rollup.append(dict(type=t, count=d['count'], annualTarget=round(d['annualTarget'], 1),
                                       targetToDate=round(d['targetToDate'], 1), actualToDate=round(d['actualToDate'], 1),
                                       pct=round(pct, 4),
-                                      # Added 18-Nov-2026 per Shruti: "for
+                                      # Added 18-Nov-2026 per the user: "for
                                       # the group of machines, you also
                                       # give the proper full form of the
                                       # machine at the top" - this is the
@@ -1572,7 +1572,7 @@ def run(outdir, as_of=None):
     # shortfall_records, which is always [] (Task #53, still open) -- so it
     # could never actually find anything before this round. The new,
     # deliberately narrower daily_progress_srden live sync (Sr.DEN only,
-    # per Shruti's explicit choice) is checked as a second, independent
+    # per the user's explicit choice) is checked as a second, independent
     # fallback here, keyed by machine_key_aliased -- the same real source
     # (Daily Progress) run_pipeline.py's local-file pipeline has always
     # pulled Sr.DEN from, just reached via Supabase instead of a workbook.
@@ -1733,7 +1733,7 @@ def run(outdir, as_of=None):
                 m['iohPohDaysElapsed'] = (datetime.datetime.combine(as_of, datetime.time()) - dt).days
                 exp = ph.parse_ddmmyyyy(m.get('iohPohExpected'))
                 if exp:
-                    # Fixed 18-Nov-2026 per Shruti: "if the number of days
+                    # Fixed 18-Nov-2026 per the user: "if the number of days
                     # designated is 105, you are showing it as 104" --
                     # (exp - dt).days is an EXCLUSIVE day count (just the
                     # gap between the two dates); TMM/IRTMM's "days
@@ -1747,7 +1747,7 @@ def run(outdir, as_of=None):
                     m['iohPohDays'] = m['iohPohTotalSpan']
 
     # ---- Fleet Health - IOH/POH Schedule ----
-    # Fixed 26-Nov-2026 (Shruti's report: every machine in the Fleet Health
+    # Fixed 26-Nov-2026 (the user's report: every machine in the Fleet Health
     # Sr.DEN Breakdown showed "Not currently mapped", all 10 MYS current-year
     # events included even machines already marked Completed and presumably
     # back in active service). Root cause: this only ever called
@@ -1755,10 +1755,10 @@ def run(outdir, as_of=None):
     # always [] (Task #53, still open) -- so it could never find anything.
     # The v4 fix above (14-Nov-2026, see its own comment) already added a
     # second, independent fallback to daily_progress_srden_lookup (the live
-    # Daily Progress Sr.DEN sync Shruti set up) for progress.machines, but
+    # Daily Progress Sr.DEN sync the user set up) for progress.machines, but
     # Fleet Health's own attach_srden() was never updated to use it too --
     # this brings it in line with that same, already-working fallback.
-    # This also directly satisfies Shruti's stated requirement that Sr.DEN
+    # This also directly satisfies the user's stated requirement that Sr.DEN
     # reflect wherever a machine is ACTUALLY working right now, not its home
     # division: daily_progress_srden_sync.gs keys each machine's Sr.DEN off
     # whichever division section it physically appears under in today's
@@ -1773,14 +1773,14 @@ def run(outdir, as_of=None):
             return hit
         return daily_progress_srden_lookup.get(ph.machine_key_aliased(ph.norm_machine(machine_name)))
 
-    # Fixed 26-Nov-2026 per Shruti's Fleet Health rebuild request: this used
+    # Fixed 26-Nov-2026 per the user's Fleet Health rebuild request: this used
     # to come from ioh_poh_letter (a Word office letter with no live sync,
     # always None -- see that function's own comment), so currentYear was
     # always empty. Replaced with current_year_progress (the "Progress
     # 2026-2027" sheet, live-synced, parsed in ioh_poh_planning.py's
     # extract_current_year_progress() -- see its own comment for the
     # Completed/Ongoing/Overdue/Upcoming classification rules). `division`
-    # on each row is already the sheet's own PARENT division (what Shruti
+    # on each row is already the sheet's own PARENT division (what the user
     # explicitly asked this schedule be grouped by -- not wherever the
     # machine happens to be working right now); home_div is only a
     # fallback for the rare row where that column was blank.
@@ -1816,14 +1816,14 @@ def run(outdir, as_of=None):
         typecode = ph.disp_type(mt.group(0).upper()) if mt else 'OTHER'
         for fy in FUTURE_FY_LABELS:
             ioh_v, _poh_v_excel = (sched.get(fy) or [None, None])
-            # Fixed 26-Nov-2026 per Shruti ("This signed letter supersedes
+            # Fixed 26-Nov-2026 per the user ("This signed letter supersedes
             # the Excel data of the second sub-sheet of IOH/POH planning
             # related to POH... for IOH, you can use that Excel sheet data
             # that is correct"): POH future-year events now come from the
             # signed CPOH/RYP letter (cpoh_planning) below instead of this
             # sheet's own year-columns -- a machine the Excel sheet still
             # shows due for POH in some FY but the letter does NOT carry
-            # is deliberately excluded (per Shruti: that means it's being
+            # is deliberately excluded (per the user: that means it's being
             # handled separately, e.g. an end-of-life rehab/upgrade, not a
             # standard POH). IOH is untouched -- she confirmed the Excel
             # sheet's own IOH schedule is the correct one.

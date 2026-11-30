@@ -1,5 +1,5 @@
 {
- "_comment": "Static supplement for the Infra Map feature -- holds exactly the pieces NOT available from the live Supabase 'sidings_rest_house' sync (see pipeline/sources/infra_map.py's own docstring for which pieces those are and why). Replace this whole file whenever Shruti sends a new copy of SWR_Sidings_and_Rest_House*.xlsx or a new RB Targets circular -- re-run claude/pipeline/build_supplement.py (or the equivalent script a future session writes) against the new file(s) and overwrite this path. No code change needed elsewhere.",
+ "_comment": "Static supplement for the Infra Map feature -- holds exactly the pieces NOT available from the live Supabase 'sidings_rest_house' sync (see pipeline/sources/infra_map.py's own docstring for which pieces those are and why). Replace this whole file whenever the user sends a new copy of SWR_Sidings_and_Rest_House*.xlsx or a new RB Targets circular -- re-run docs/pipeline/build_supplement.py (or the equivalent script a future session writes) against the new file(s) and overwrite this path. No code change needed elsewhere.",
  "sourceFile": "SWR_Sidings_and_Rest_House_3.xlsx (uploaded 26-Nov-2026)",
  "masterSummaryCorrected": {
   "asOf": "24.11.2026",

@@ -36,7 +36,7 @@ MONTH_ABBR = ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep']
 # Normally each Daily Progress workbook has a "Shortfall Category" column
 # hand-injected via Excel formula (see the project's
 # shortfall-category-taxonomy.md doc - 19 categories, built and approved with
-# the user from ~15,000 raw Remarks entries). That column can go missing on a
+# The user from ~15,000 raw Remarks entries). That column can go missing on a
 # given month's file if it gets re-synced/re-exported from wherever the
 # underlying report is maintained (confirmed to happen for Sep 2026 - Apr-Aug
 # still carry it). Rather than silently produce zero shortfall/category data
@@ -1128,7 +1128,7 @@ def extract_ioh_poh_letter(base, as_of):
 
 # =====================================================================
 # STEP 5c: CPOH/RYP forward POH planning (added 05-Oct-2026, in response to
-# the user asking why POH jobs completed at CPOH/RYP weren't visible anywhere,
+# The user asking why POH jobs completed at CPOH/RYP weren't visible anywhere,
 # and separately for "CPOH planning").
 #
 # The "IOH POH Planning" folder holds a second, distinct letter alongside the
@@ -3526,7 +3526,7 @@ def run(base, outdir):
     p['meta']['iohPohStaleCount'] = len(iohpoh_stale)
 
     # ---- v3: age enrichment + catMachine/catDivMachine drilldowns + merged mtypeRollup ----
-    # Fixed 18-Nov-2026 per Shruti: machine_key_aliased() instead of plain
+    # Fixed 18-Nov-2026 per the user: machine_key_aliased() instead of plain
     # norm_machine(), so a BRM/PBR or SBCM/FRM naming mismatch between the
     # Age Profile sheet and Cumulative Progress no longer drops the age/
     # commissioning-date attachment for that machine (same fix as the
@@ -3744,7 +3744,7 @@ def run(base, outdir):
                 m['iohPohDaysElapsed'] = (datetime.datetime.combine(as_of, datetime.time()) - dt).days
                 exp = parse_ddmmyyyy(m.get('iohPohExpected'))
                 if exp:
-                    # Fixed 18-Nov-2026 per Shruti: "if the number of days
+                    # Fixed 18-Nov-2026 per the user: "if the number of days
                     # designated is 105, you are showing it as 104" --
                     # (exp - dt).days is an EXCLUSIVE day count; TMM/IRTMM's
                     # "days designated" counts both the start day and the

@@ -1,4 +1,4 @@
-"""Tests for sources/tenders_contracts.py, added 27-Nov-2026 after Shruti
+"""Tests for sources/tenders_contracts.py, added 27-Nov-2026 after the user
 reported the Tenders & Contracts tab showing 0 agreements / Rs 0 committed
 value / 0 expiring / 0 expired, with an empty Contract Runway.
 

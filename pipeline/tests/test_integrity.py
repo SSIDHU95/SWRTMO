@@ -122,7 +122,7 @@ class TestPipelineHelpers(unittest.TestCase):
         self.assertEqual(ph.disp_type('BCM'), 'BCM')  # untouched type passes through
 
     def test_disp_type_merges_18nov2026_corrected_aliases(self):
-        # Shruti's SWR_Machine_Details_1.xlsx (18-Nov-2026): every SBCM
+        # The user's SWR_Machine_Details_1.xlsx (18-Nov-2026): every SBCM
         # machine is sometimes written "FRM", every BRM machine is
         # sometimes written "PBR", every TLE machine is always written
         # "SQRS", every PCCM machine is always written "T-28", and WST-01
@@ -310,7 +310,7 @@ class TestSourceAdapters(unittest.TestCase):
 
     def test_extract_home_div_resolves_brm_pbr_alias(self):
         # Regression test for the 18-Nov-2026 "PBR shown as UNKNOWN
-        # division" bug (Shruti's screenshot): Original Allocation always
+        # division" bug (the user's screenshot): Original Allocation always
         # names these machines "BRM" (confirmed in her own Div Wise
         # Machine Original Alloc sheet), but Cumulative Progress
         # sometimes names the SAME physical machine "PBR" instead. Before
@@ -371,7 +371,7 @@ class TestSourceAdapters(unittest.TestCase):
         self.assertEqual(prior_by_type['BCM'], 3.0)
 
     def test_extract_monthly_machine_by_machine(self):
-        # 18-Nov-2026 (new feature per Shruti): synthetic payload in the
+        # 18-Nov-2026 (new feature per the user): synthetic payload in the
         # real live shape (months as a DICT, confirmed against the live
         # sync - this adapter used to claim/assume a list). Covers: (a)
         # the BRM/PBR cross-sheet join-key aliasing, (b) a blank-machine

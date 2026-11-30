@@ -99,7 +99,7 @@ def extract_exceptions(all_rows):
             days_under = r.get("daysUnder")
             days_under = days_under if isinstance(days_under, (int, float)) else None
             under_since = ph.coerce_date_ddmmyyyy(r.get("underSince"))
-            # Fixed 25-Nov-2026 per Shruti (uploaded Exception Sheet showed
+            # Fixed 25-Nov-2026 per the user (uploaded Exception Sheet showed
             # "SQRS 37 & 38"/"SQRS 51 &52" etc. with no day-count on the
             # dashboard): the source sheet's own "No of Days under repair/
             # IOH/POH till date" column is filled in by hand and is blank

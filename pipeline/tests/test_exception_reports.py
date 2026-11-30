@@ -4,7 +4,7 @@ DaysUnder fallback.
 Pure-function test, synthetic data only (no network, no fixtures
 required) -- same style as test_daily_positions.py.
 
-Background: Shruti uploaded the live Exception Sheet after noticing some
+Background: the user uploaded the live Exception Sheet after noticing some
 machines (e.g. "SQRS 51 &52") show no day-count ("-- d") on the dashboard
 even though the sheet does give a date for when the machine went under.
 Direct inspection of that sheet confirmed the "No of Days under repair/
@@ -40,7 +40,7 @@ class TestExtractExceptionsDaysUnderFallback(unittest.TestCase):
         return out["24-Nov"]
 
     def test_computes_days_under_from_under_since_when_sheet_column_blank(self):
-        # The exact real row from Shruti's uploaded sheet: UnderSince
+        # The exact real row from the user's uploaded sheet: UnderSince
         # "23.11.2026" given, "No of Days" column left blank by whoever
         # filled the sheet in.
         rows = self._rows([

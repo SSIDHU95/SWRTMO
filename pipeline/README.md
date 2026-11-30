@@ -101,8 +101,8 @@ divisions.
 
 ## Adding this to the SWRTMO repo
 
-This Cowork session has no GitHub write access (confirmed repeatedly
-throughout this project -- see `claude/supabase-live-deployment-notes.md`),
+This the development environment session has no GitHub write access (confirmed repeatedly
+throughout this project -- see `docs/supabase-live-deployment-notes.md`),
 so a human needs to add these files to the repo by hand, once:
 
 1. Copy the `pipeline/` folder and `.github/workflows/daily-refresh.yml`

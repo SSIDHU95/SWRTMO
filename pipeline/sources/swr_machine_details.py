@@ -48,7 +48,7 @@ def fetch_payload():
 
 
 # ---------------------------------------------------------------------------
-# Fixed 25-Nov-2026 per Shruti ("I am able to see only the first 0 to 10
+# Fixed 25-Nov-2026 per the user ("I am able to see only the first 0 to 10
 # years, not further" -- Fleet Age Distribution showing ALL 99 machines in
 # the "0-10 yrs" bucket and nothing in any other one). Root cause confirmed
 # via a direct live Supabase pull of this table's real payload: swr_machine_
@@ -175,13 +175,13 @@ def norm_alloc_name(name):
 
 
 # ---------------------------------------------------------------------------
-# Fixed 18-Nov-2026 per Shruti's corrected SWR_Machine_Details_1.xlsx: the
+# Fixed 18-Nov-2026 per the user's corrected SWR_Machine_Details_1.xlsx: the
 # Original Allocation list (this table's own "originalAllocation" sheet)
 # always names BRM machines "BRM" (confirmed directly in her workbook's
 # Div Wise Machine Original Alloc sheet: "BRM-33", "BRM-56669", "BRM-27",
 # "BRM 56680", "BRM-04" - never "PBR"), but the Cumulative Progress sheet
 # sometimes names those same physical machines "PBR" instead (same
-# FRM/SBCM, PBR/BRM aliasing Shruti described, and the same
+# FRM/SBCM, PBR/BRM aliasing the user described, and the same
 # MACHINE_PREFIX_ALIASES pipeline_helpers.machine_key_aliased() already
 # uses for the Sr.DEN and Unit Cost joins elsewhere in this pipeline).
 #
@@ -192,7 +192,7 @@ def norm_alloc_name(name):
 # "PBR04") and never matched. For a machine currently away at CPOH/RYP
 # for IOH/POH (CurrentDIV is "IOH"/"POH", not MYS/SBC/UBL), that lookup
 # miss is exactly what made its division show as "UNKNOWN" on the live
-# site - confirmed against Shruti's own screenshot of "PBR" bucketed
+# site - confirmed against the user's own screenshot of "PBR" bucketed
 # under "UNKNOWN" division.
 #
 # The fix: key home_div/bare_type_div with the SAME alias-aware function
@@ -249,7 +249,7 @@ def extract_age_profile(payload, today=None):
     banner rows (e.g. "BCM  (7 machines)") on the Apps Script side, so
     every row here is already a real machine.
 
-    Fixed 18-Nov-2026 per Shruti ("the machine details are utilized
+    Fixed 18-Nov-2026 per the user ("the machine details are utilized
     elsewhere also, in age profile and all -- you connect it there
     also"): MachineType is now disp_type()'d (so a sheet that still
     types a machine's raw alias prefix - FRM/PBR/SQRS/T/WST - reports its

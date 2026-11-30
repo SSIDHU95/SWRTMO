@@ -1,6 +1,6 @@
 """Adapter for the `daily_progress_srden` table.
 
-Live sync: daily_progress_srden_sync.gs. Shruti explicitly chose this
+Live sync: daily_progress_srden_sync.gs. The user explicitly chose this
 narrower scope (14-Nov-2026): just the Sr.DEN (jurisdiction) field out of
 the Daily Progress sheet, not the full shortfall-category/reason-for-loss
 log from that same sheet -- that remains Task #53, a separate, still-open,

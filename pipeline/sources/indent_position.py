@@ -378,7 +378,7 @@ def _summary_table(summary_rows):
         # stage columns, not column B ("Total Indents of SWR" / "Total
         # items"), so the website's "Total Indents" tile read 0. On the
         # sheet itself that column is exactly the sum of the 9 stages
-        # (checked against Shruti's INDENT_POSITION.xlsx: UBL 114, SBC 19,
+        # (checked against the user's INDENT_POSITION.xlsx: UBL 114, SBC 19,
         # TOTAL 133 indents; 655/21/676 items) -- so when no explicit total
         # arrives, use that same sum rather than showing 0.
         if not total:
@@ -427,7 +427,7 @@ def extract_safety_items(payload):
 
 
 # ---------------------------------------------------------------------
-# "Days since current status" (added 27-Nov-2026 per Shruti: it's the key
+# "Days since current status" (added 27-Nov-2026 per the user: it's the key
 # figure in every stage list, sorted descending). The sheet's own day
 # columns are unreliable as delivered by the sync -- some are formatted as
 # DATES in the sheet, so "199 days" arrives as "17.07.1900"; some are typed

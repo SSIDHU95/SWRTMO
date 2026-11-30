@@ -1,6 +1,6 @@
 """
 Tests for the daily_progress_srden live sync -- Sr.DEN (jurisdiction) ONLY
-from the Daily Progress Google Sheet (Shruti's explicitly chosen narrower
+from the Daily Progress Google Sheet (the user's explicitly chosen narrower
 scope, 14-Nov-2026; the full shortfall-category log from this same sheet
 remains Task #53, separate and still open).
 
@@ -8,7 +8,7 @@ Two layers:
 
   1. TestForwardFillParsing - a pure-Python mirror of
      daily_progress_srden_sync.gs's parseTab() (the Apps Script itself is
-     the source of truth that actually runs in Shruti's Google account;
+     the source of truth that actually runs in the user's Google account;
      this mirror exists only so the forward-fill/Konkan-exclusion/header-
      skip logic can be exercised here, under pytest, without a JS
      runtime), run against tests/fixtures/daily_progress_srden_raw_rows.json

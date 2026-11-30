@@ -1,5 +1,5 @@
 """Builds the Infra tab's new Sidings & Rest House map + Sr.DEN breakdown,
-per Shruti's 26-Nov-2026 request (see claude/project-status.md section 3).
+per the user's 26-Nov-2026 request (see docs/project-status.md section 3).
 
 Combines THREE things:
 
@@ -41,7 +41,7 @@ Combines THREE things:
        Mysuru's own row; the real SWR total was never read at all).
        Confirmed directly: live swr={available:17,...} vs. the real
        sheet value {available:63,...}. Until the Apps Script itself is
-       fixed (not possible from this session -- it runs on Shruti's
+       fixed (not possible from this session -- it runs on the user's
        Google account), this module trusts the static supplement's
        from-the-workbook figures for this one KPI block instead of the
        live (wrong) masterSummary.
@@ -57,7 +57,7 @@ Combines THREE things:
        pipeline/data/cpoh_ryp_planning.json).
 
    See pipeline/data/infra_supplement.json's own "_comment" key for
-   exactly how Shruti replaces this file the next time she sends an
+   exactly how the user replaces this file the next time she sends an
    updated workbook or a new RB circular -- no code change needed here.
 
 HONEST DEGRADATION: if `payload` is falsy, returns None (same convention
@@ -111,7 +111,7 @@ def _strip_km_suffix(code):
 
 # Manual code aliases for a handful of stations whose 'SrDEN Detailed' label
 # doesn't match any RDPS/APPROX_STATIONS code directly -- confirmed by
-# Shruti herself rather than guessed (e.g. 27-Nov-2026: "E UBL is BMAP").
+# The user rather than guessed (e.g. 27-Nov-2026: "E UBL is BMAP").
 # Add more here as she identifies them; this stays a short, explicit list
 # rather than a fuzzy-matching heuristic, so every entry is traceable to
 # something she actually said.
@@ -145,7 +145,7 @@ def _build_stations_geo(rdps_by_div):
     network_map.merge_supplement_stations() here -- that function always
     overwrites with APPROX_STATIONS regardless of whether RDPS already
     has the code, which was a safe assumption when it was written ("none
-    is expected in practice") but is no longer true now that Shruti's
+    is expected in practice") but is no longer true now that the user's
     own 26-Nov-2026 RDPS corrections added live points for codes (e.g.
     HPT) that also happen to have an old hardcoded APPROX_STATIONS entry
     -- the live, freshly-surveyed point should win."""
@@ -331,14 +331,14 @@ def build_infra_map(payload, rdps_by_div, supplement):
     strikeouts_by_div = {d: set(v) for d, v in (supplement.get('strikeouts') or {}).items()}
     for r in station_rows:
         r['struck'] = r['station'] in strikeouts_by_div.get(r['division'], ())
-        # Fixed 27-Nov-2026 per Shruti: "sanctioned doesn't mean it is
+        # Fixed 27-Nov-2026 per the user: "sanctioned doesn't mean it is
         # available... the proposed ones mean they are not yet
         # sanctioned also." A station's SIDING status and REST HOUSE
         # status are now computed and exposed SEPARATELY, each from only
         # its own flags (TM+RGM combined for siding; rhAvail/Sanc/Prop
         # for rest house) -- never blended with each other the way the
         # frontend's old single combined per-station status used to.
-        # struck is deliberately NOT read here any more: per Shruti's
+        # struck is deliberately NOT read here any more: per the user's
         # 27-Nov-2026 "for the time being, don't show struck out on the
         # map... if it is sanctioned, show as sanctioned" -- a struck
         # station still gets its normal available/sanctioned/proposed
@@ -357,7 +357,7 @@ def build_infra_map(payload, rdps_by_div, supplement):
 
     map_stations, unmapped = [], []
     for r in station_rows:
-        # Fixed 27-Nov-2026 per Shruti ("I see the proposed ones you have
+        # Fixed 27-Nov-2026 per the user ("I see the proposed ones you have
         # shown as zero, which is incorrect"): this gate used to omit the
         # *Prop flags entirely, so a station whose ONLY entry was
         # "Proposed" (no Available/Sanctioned flag at all, for siding OR
@@ -395,7 +395,7 @@ def build_infra_map(payload, rdps_by_div, supplement):
 
     # ---- Track polylines, reused directly from the Network Map tab's own
     # builder (same live rdps_by_div input is already passed in here) --
-    # added 26-Nov-2026 per Shruti's feature-parity request so the Infra
+    # added 26-Nov-2026 per the user's feature-parity request so the Infra
     # map shows the actual route alignment, not just bare station dots.
     tracks_by_div = network_map.build_tracks_from_rdps(rdps_by_div)
 

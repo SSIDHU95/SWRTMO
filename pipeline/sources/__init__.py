@@ -11,7 +11,7 @@ canned payload without touching the network:
 
     extract_*(payload) -> ...
         Pure functions that reshape the raw Supabase payload into exactly
-        what the corresponding extract_*() in claude/pipeline/run_pipeline.py
+        what the corresponding extract_*() in docs/pipeline/run_pipeline.py
         used to return from local files. These never touch the network, so
         tests/ can call them directly against fixture payloads.
 

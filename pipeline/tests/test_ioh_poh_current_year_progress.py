@@ -5,7 +5,7 @@ month/date parsing and status-classification helpers.
 Pure-function test, synthetic data only (no network) -- same style as
 test_swr_machine_details.py.
 
-Background: Shruti's detailed Fleet Health rebuild spec asked for the
+Background: the user's detailed Fleet Health rebuild spec asked for the
 "Planned This Year" tab to classify every machine from the Progress
 2026-2027 sheet into exactly four states, and for that classification to
 be DYNAMIC -- a machine must move from "Upcoming" into "Overdue for
@@ -22,7 +22,7 @@ code change needed each month:
 
 This file proves that classification is correct and genuinely driven by
 `as_of` (not hardcoded to any one month), proves the live sync's two known
-header shapes (old Dy.CE/TM-letter-derived shape vs. Shruti's cleaned-up
+header shapes (old Dy.CE/TM-letter-derived shape vs. The user's cleaned-up
 "Progress 2026-2027" sheet shape) are both read correctly via the same
 code path, and proves the month/year-only parsing used for "Month of
 Planning" genuinely ignores a spurious day component however it got there.
@@ -187,7 +187,7 @@ class TestExtractCurrentYearProgressOldShape(unittest.TestCase):
 
 
 class TestExtractCurrentYearProgressNewShape(unittest.TestCase):
-    """Shruti's cleaned-up "Progress 2026-2027" sheet header shape -- must
+    """The user's cleaned-up "Progress 2026-2027" sheet header shape -- must
     be read via the exact same function, with no schema flag needed."""
 
     def test_reads_new_shape_headers_and_classifies(self):

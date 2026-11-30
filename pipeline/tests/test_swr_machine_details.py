@@ -4,7 +4,7 @@ fix to extract_age_profile().
 Pure-function test, synthetic data only (no network) -- same style as
 test_exception_reports.py.
 
-Background: Shruti's live Fleet Age Distribution chart showed ALL 99
+Background: the user's live Fleet Age Distribution chart showed ALL 99
 machines bucketed into "0-10 yrs" and nothing in any other bucket. A
 direct live Supabase pull of the `swr_machine_details` table's real
 payload confirmed swr_machine_details_sync.gs currently pushes the

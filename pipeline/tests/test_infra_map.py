@@ -155,7 +155,7 @@ class TestFeatureStatus(unittest.TestCase):
 
 
 class TestStationCodeAlias(unittest.TestCase):
-    """Added 27-Nov-2026 per Shruti: 'E UBL is BMAP' -- a manual code
+    """Added 27-Nov-2026 per the user: 'E UBL is BMAP' -- a manual code
     alias so this station resolves to a real RDPS position instead of
     staying permanently unmapped."""
 
@@ -304,7 +304,7 @@ class TestBuildInfraMap(unittest.TestCase):
         self.assertIn('MGD', codes)
 
     def test_proposed_only_station_now_counted_not_dropped(self):
-        # Fixed 27-Nov-2026 per Shruti ("the proposed ones you have shown
+        # Fixed 27-Nov-2026 per the user ("the proposed ones you have shown
         # as zero, which is incorrect"): a Proposed-only entry (no
         # Available/Sanctioned flag at all) used to be silently excluded
         # entirely -- not even counted as unmapped. It's a real pipeline
@@ -332,7 +332,7 @@ class TestBuildInfraMap(unittest.TestCase):
         self.assertEqual(depot['lat'], 15.40)
 
     def test_siding_and_rh_status_computed_independently(self):
-        # Added 27-Nov-2026 per Shruti: "sanctioned doesn't mean it is
+        # Added 27-Nov-2026 per the user: "sanctioned doesn't mean it is
         # available... we need not merge both of these things." Each
         # station's siding status and rest-house status must each come
         # from only that feature's own flags.
@@ -347,7 +347,7 @@ class TestBuildInfraMap(unittest.TestCase):
         self.assertEqual(by_station['SBC']['rhStatus'], 'available')
 
     def test_tracks_by_div_reuses_network_map_builder(self):
-        # Added 26-Nov-2026 per Shruti's feature-parity request: the Infra
+        # Added 26-Nov-2026 per the user's feature-parity request: the Infra
         # map must show the same route polylines as the Overview tab's
         # Network Map, built from the exact same live rdps_by_div input
         # this module already receives -- no second network round trip.

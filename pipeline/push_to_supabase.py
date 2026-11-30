@@ -9,20 +9,20 @@ adapter in sources/*.py (which only ever use the anon key via
 supabase_client.fetch_latest_payload/fetch_all_payloads/fetch_rows), so a
 bug in a read path can never accidentally touch write credentials. This
 mirrors the hand-rolled `curl` push pattern used throughout this project's
-history (see claude/supabase-live-deployment-notes.md) -- same endpoint,
+history (see docs/supabase-live-deployment-notes.md) -- same endpoint,
 same request shape (`{"payload": <dashboard_payload.json>}`), same table
 -- just in Python instead of a one-off shell command, so it can run
 unattended inside GitHub Actions (see .github/workflows/daily-refresh.yml,
 handed to the user to add to the SWRTMO repo herself).
 
 Why this has to be a separate script, run by GitHub Actions rather than by
-this Cowork session directly: Claude's own safety system blocks
+this development session directly: the developer's own safety system blocks
 persisting a service_role key anywhere for later unattended reuse (hard
 rule, confirmed repeatedly across this project's history -- see the
 "Daily automation" section of supabase-live-deployment-notes.md). Moving
 the secret into GitHub's own Secrets vault and letting Actions read it at
 run time sidesteps that entirely: this script never has the key typed
-into Claude's own context, Claude never sees or handles it, and nothing
+into the developer's own context, the developer never sees or handles it, and nothing
 about it is persisted inside this chat/session.
 
 Env vars required:

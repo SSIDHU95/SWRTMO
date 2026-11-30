@@ -89,7 +89,7 @@ _YEAR_COL_RE = re.compile(r'^(\d{4}-\d{2,4})\s+(IOH|POH)$', re.I)
 
 
 # ---------------------------------------------------------------------------
-# Added 26-Nov-2026 per Shruti's detailed Fleet Health rebuild request: the
+# Added 26-Nov-2026 per the user's detailed Fleet Health rebuild request: the
 # "Division-wise FY 2026-27 Schedule" / KPI tiles ("Planned This Year",
 # "Overdue for Release", "Completed", "Ongoing / Under Attention",
 # "Scheduled / Upcoming") used to come from extract_ioh_poh_letter(), which
@@ -105,7 +105,7 @@ _YEAR_COL_RE = re.compile(r'^(\d{4}-\d{2,4})\s+(IOH|POH)$', re.I)
 #
 # Read defensively by header TEXT with BOTH the shape currently live in
 # Supabase (SL.NO/MACHINE/Belongs to DIV/Attend at/Actually planned/FROM/TO/
-# ...) and the shape of Shruti's own freshly-cleaned-up sheet (S. No./
+# ...) and the shape of the user's own freshly-cleaned-up sheet (S. No./
 # Machine No./Parent Division/Planned At/Month of Planning/Date of Arrival
 # of machine to depot/Actual Date of Completion of IOH/POH/...), same
 # defensive approach as extract_ioh_poh() above -- whichever shape
@@ -113,7 +113,7 @@ _YEAR_COL_RE = re.compile(r'^(\d{4}-\d{2,4})\s+(IOH|POH)$', re.I)
 # working without a code change, and survives the sync catching up to her
 # sheet edits on its own schedule.
 #
-# Classification (Shruti's own rules, 26-Nov-2026):
+# Classification (the user's own rules, 26-Nov-2026):
 #   - 'Completed': a real completion date is on record (not a "TDC: ..."
 #     estimate -- that's still pending, just with a tentative target).
 #   - 'Ongoing / Under Attention': the machine has arrived/started (a real
@@ -241,7 +241,7 @@ def extract_current_year_progress(payload, as_of=None):
                 continue
             div_raw = _g(r, 'Belongs to DIV', 'Parent Division')
             # .strip() added 26-Nov-2026: a stray trailing space in a real row
-            # ("UBL " for MPT-56967 in Shruti's reorganized sheet) was failing
+            # ("UBL " for MPT-56967 in the user's reorganized sheet) was failing
             # this exact-match check and silently dropping that machine's
             # division to None -- confirmed against her real re-uploaded file.
             div_clean = div_raw.strip() if isinstance(div_raw, str) and div_raw.strip() in ('MYS', 'SBC', 'UBL') else None

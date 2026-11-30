@@ -1,5 +1,5 @@
 """Pure helper functions and classification tables, lifted verbatim from
-claude/pipeline/run_pipeline.py (the local-file pipeline). These have no
+docs/pipeline/run_pipeline.py (the local-file pipeline). These have no
 file I/O of their own - they just normalize strings, classify free text, or
 compute derived values - so the Supabase-backed source adapters and the
 aggregation engine both import them unchanged rather than re-implementing
@@ -14,16 +14,16 @@ were already found and fixed once.
 
 If run_pipeline.py's own copy of any of these functions changes, update
 this file to match by hand (there is no shared import between the two
-pipelines, since one runs in Cowork against local files and the other runs
+pipelines, since one runs in the development environment against local files and the other runs
 in GitHub Actions against Supabase with no access to this project's other
 files) - a mismatch here would produce a merge that quietly disagrees with
-what the Cowork-side Artifact shows for the same date.
+what the the development environment-side Artifact shows for the same date.
 """
 import re
 import datetime
 
 
-# Fixed 13-Nov-2026 per Shruti (website parity with the Cowork-side Artifact's
+# Fixed 13-Nov-2026 per the user (website parity with the the development environment-side Artifact's
 # own 13-Nov-2026 fix to run_pipeline.py's MONTH_ABBR): this used to be
 # hardcoded to ['Apr'..'Sep'], which truncated every month-keyed field
 # (progress.machines.{apr..sep}, the Overview Target-vs-Progress chart, the
@@ -165,7 +165,7 @@ def mtype_of(name):
 
 
 # ---------------------------------------------------------------------------
-# Fixed 18-Nov-2026 per Shruti's corrected "SWR Machine Details" workbook
+# Fixed 18-Nov-2026 per the user's corrected "SWR Machine Details" workbook
 # (she supplied it twice; the second, SWR_Machine_Details_1.xlsx, is the
 # authoritative one -- 99 machines across 17 sections, each headed
 # "<CODE>: <Full Name>", with an "Alterative Name" column spelling out
@@ -221,7 +221,7 @@ def disp_type(t):
 # disp_type() actually returns) -- sourced word-for-word from
 # SWR_Machine_Details_1.xlsx's own "<CODE>: <Full Name>" section
 # headers. Used for the "full form" shown at the top of a machine's
-# detail chart and a machine-type group's own page (Shruti's 18-Nov-2026
+# detail chart and a machine-type group's own page (the user's 18-Nov-2026
 # request), and available generically as p['progress']['typeFullNames']
 # in the payload for any other spot that needs it.
 MTYPE_FULL_NAME = {

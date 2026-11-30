@@ -49,7 +49,7 @@ blank-machine row). extract_monthly_machine_by_machine() below classifies
 every ROW by its OWN machine name instead, which is also simply the
 safer general rule.
 
-Two extraction functions, added/changed 18-Nov-2026 per Shruti: "there is
+Two extraction functions, added/changed 18-Nov-2026 per the user: "there is
 one monthly machine progress sheet also... connected with the monthly
 progress sheet" (this table had been synced for later use but read by no
 caller until now):
