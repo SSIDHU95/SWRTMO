@@ -35,19 +35,25 @@ def fetch_rows(division=None):
     Fixed 26-Nov-2026: passes a stable `order` through to
     supabase_client.fetch_rows() now - see that function's own 26-Nov-2026
     docstring entry for why an unordered paginated fetch of this many rows
-    could silently skip/duplicate rows (confirmed: it was)."""
+    could silently skip/duplicate rows (confirmed: it was).
+
+    Changed 1-Dec-2026 (Task #117): also fetches `id` (the survey sheet's
+    own row order), with `id` added as the last sort key so rows sharing
+    a km come back in a fixed order. The station list keeps reading rows
+    in the same division/route/km order as before; the track builder
+    (sources/track_network.py) re-sorts each route by `id` itself."""
     params = f"&division=eq.{division}" if division else ""
     return supabase_client.fetch_rows(
         TABLE,
-        select="division,route,km,distance_m,lat,lon,station_code,station_name,review_notes",
+        select="id,division,route,km,distance_m,lat,lon,station_code,station_name,review_notes",
         params=params,
         limit=500000,
-        order="division,route,km",
+        order="division,route,km,id",
     )
 
 
 def extract_points(rows):
-    """-> {division: [{"route","km","distanceM","lat","lon","stationCode",
+    """-> {division: [{"id","route","km","distanceM","lat","lon","stationCode",
     "stationName","reviewNotes"}, ...], ...}, grouped by division and
     reshaped to camelCase keys (matching this pipeline's own output-field
     naming convention elsewhere) rather than the raw snake_case column
@@ -58,7 +64,7 @@ def extract_points(rows):
         if not div:
             continue
         out.setdefault(div, []).append(dict(
-            route=r.get('route'), km=r.get('km'), distanceM=r.get('distance_m'),
+            id=r.get('id'), route=r.get('route'), km=r.get('km'), distanceM=r.get('distance_m'),
             lat=r.get('lat'), lon=r.get('lon'), stationCode=r.get('station_code'),
             stationName=r.get('station_name'), reviewNotes=r.get('review_notes'),
         ))

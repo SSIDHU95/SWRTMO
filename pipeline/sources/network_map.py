@@ -125,6 +125,7 @@ import pipeline_helpers as ph
 from . import rdps_points
 from . import daily_positions
 from . import daily_progress_srden
+from . import track_network
 
 # ---------------------------------------------------------------------
 # Static reference tables -- copied verbatim from the last baked
@@ -461,61 +462,19 @@ def _decimate(rows_sorted, max_points=MAX_POINTS_PER_ROUTE):
 
 
 def build_tracks_from_rdps(rdps_by_div):
-    """-> {div: [{"sheet": route, "pts": [[lat, lon], ...]}, ...]},
-    points sorted by km (then distanceM as a tiebreaker) ascending
-    within each route, then decimated to at most MAX_POINTS_PER_ROUTE
-    points per route (see the module docstring's 14-Nov-2026 entry for
-    why). Mirrors rebuild_data.py's map_tracks.json grouping (by
-    {div}:{sheet}), re-keyed one level deeper to match nmdata.json's own
-    `tracksByDiv` shape, and grouped by this table's `route` column
-    where the old local sbc.json/mys.json/ubl.json files used `sheet`
-    -- same concept, live table's own column name.
+    """-> {div: [{"sheet": route, "pts": [[lat, lon], ...], "dbl": bool}, ...]}
 
-    Fixed 18-Nov-2026: a route whose chainage has a genuine survey GAP
-    (see GAP_THRESHOLD_KM's comment above) now comes back as MULTIPLE
-    `{"sheet": route, "pts": [...]}` entries -- one per side of the gap
-    -- instead of a single entry whose polyline used to jump straight
-    across it. Both the Leaflet rendering on the website and this
-    function's own caller (build_network_map) only ever care about
-    "a route's drawable polylines", not "exactly one polyline per
-    route", so emitting 2-3 entries that happen to share a `sheet` name
-    needs no change anywhere else -- confirmed by reading how `sheets`
-    is consumed downstream before making this change. Decimation is
-    applied to EACH segment separately, after splitting, so it can
-    never pick its own first/last anchor points from opposite sides of
-    a gap.
-
-    Does NOT re-run the anchor-guided outlier-rejection pass the one-off
-    geometry-cleaning scripts (clean_tracks.py through clean_tracks4.py,
-    documented in docs/network-map-tab-concept.md) used to fix stray/
-    duplicate GPS survey passes in the old local extract files -- the
-    live `rdps_points` table already holds the user's own corrected survey
-    data (rdps_sync.gs is run by hand only once a fresh correction pass
-    is ready, never on a raw/unreviewed extract), so this function
-    trusts the table's points as given, sorted by chainage (then split
-    at real gaps and decimated purely for payload size, neither for
-    data quality). If a future survey correction ever reintroduces
-    stray points, re-applying that same cleaning method to this live
-    path -- not redoing it from scratch -- would be the fix.
+    Changed 1-Dec-2026 (Task #117): the track lines are now built by
+    sources/track_network.py (survey sheet order instead of km order,
+    wrong rows removed, every stretch of track drawn once, double/single
+    per the SWR System Map, short survey gaps filled from OpenStreetMap).
+    The old km-sort + 400-point decimation produced criss-crossing lines
+    and drew UP/DN and overlapping routes on top of each other. Same
+    `tracksByDiv` shape as before plus a `dbl` flag; the website draws
+    `dbl` stretches as two parallel lines. _split_at_gaps()/_decimate()
+    above are kept only as small helpers; they are no longer used here.
     """
-    out = {}
-    for div, pts in (rdps_by_div or {}).items():
-        by_route = {}
-        for p in pts or []:
-            route = p.get('route')
-            if not route or p.get('lat') is None or p.get('lon') is None:
-                continue
-            by_route.setdefault(route, []).append(p)
-        sheets = []
-        for route, rows in sorted(by_route.items()):
-            rows_sorted = sorted(
-                rows, key=lambda r: (r.get('km') if r.get('km') is not None else 0,
-                                      r.get('distanceM') if r.get('distanceM') is not None else 0))
-            for segment in _split_at_gaps(rows_sorted):
-                rows_thinned = _decimate(segment)
-                sheets.append(dict(sheet=route, pts=[[r['lat'], r['lon']] for r in rows_thinned]))
-        out[div] = sheets
-    return out
+    return track_network.build_tracks(rdps_by_div)
 
 
 def merge_supplement_stations(stations):
