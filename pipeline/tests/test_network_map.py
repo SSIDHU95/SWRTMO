@@ -8,7 +8,7 @@ test_integrity.py's TestPipelineHelpers). Covers:
 
   - station grouping/dedup from rdps_points rows (one entry per
     stationCode, first occurrence wins on a repeat),
-  - track-polyline grouping by (division, route), sorted by km,
+  - track lines handed over to sources/track_network.py (1-Dec-2026),
   - the hand-curated DEPOTS/APPROX_STATIONS supplement merging in with
     the right confidence tiers and not clobbering real RDPS stations,
   - machine-to-station matching (exact code, then each '/'-split part),
@@ -131,66 +131,47 @@ class TestStationBuilding(unittest.TestCase):
 
 
 class TestTrackBuilding(unittest.TestCase):
+    """Changed 1-Dec-2026 (Task #117): build_tracks_from_rdps() now hands
+    over to sources/track_network.py (survey sheet order, wrong rows
+    removed, each stretch drawn once, double/single flag). The detailed
+    behaviour is tested in tests/test_track_network.py; these tests only
+    check the hand-over and the output shape the website relies on. The
+    old km-sort / 400-point decimation / 20 km gap-split tests were
+    removed with that behaviour; the two small helpers that remain in
+    network_map.py keep their own tests below."""
 
-    def setUp(self):
-        self.rdps_by_div = rdps_points.extract_points(synthetic_rdps_rows())
+    def _pt(self, route, i, lat, lon, km=None):
+        return dict(id=i, route=route, km=km if km is not None else i, distanceM=0, lat=lat, lon=lon,
+                    stationCode=None, stationName=None, reviewNotes=None)
 
-    def test_grouped_by_division_then_route(self):
-        tracks = network_map.build_tracks_from_rdps(self.rdps_by_div)
-        self.assertEqual(set(tracks.keys()), {'UBL', 'MYS'})
-        ubl_sheets = {s['sheet'] for s in tracks['UBL']}
-        self.assertEqual(ubl_sheets, {'UBL-MRJ DN', 'UBL-LWR'})
+    def test_delegates_to_track_network(self):
+        from sources import track_network
+        rdps_by_div = {'UBL': [self._pt('R1', i, 15.0 + i * 0.001, 75.0) for i in range(20)]}
+        self.assertEqual(network_map.build_tracks_from_rdps(rdps_by_div),
+                         track_network.build_tracks(rdps_by_div))
 
-    def test_points_sorted_by_km_ascending(self):
-        tracks = network_map.build_tracks_from_rdps(self.rdps_by_div)
-        dn_sheet = next(s for s in tracks['UBL'] if s['sheet'] == 'UBL-MRJ DN')
-        # source rows were km 10, 0, 20 in that order -- must come out 0,10,20
-        self.assertEqual(dn_sheet['pts'], [[15.099, 75.099], [15.10, 75.10], [15.101, 75.101]])
+    def test_shape_sheet_pts_dbl(self):
+        rdps_by_div = {'UBL': [self._pt('R1', i, 15.0 + i * 0.001, 75.0) for i in range(20)]}
+        tracks = network_map.build_tracks_from_rdps(rdps_by_div)
+        r1 = [s for s in tracks['UBL'] if s['sheet'] == 'R1']
+        self.assertEqual(len(r1), 1)
+        self.assertEqual(set(r1[0]), {'sheet', 'pts', 'dbl'})
+        self.assertFalse(r1[0]['dbl'])
+        self.assertTrue(all(len(p) == 2 for p in r1[0]['pts']))
 
     def test_rows_missing_lat_lon_are_excluded_from_tracks(self):
         rdps_by_div = {'UBL': [dict(route='R1', km=1, distanceM=0, lat=None, lon=None,
                                      stationCode=None, stationName=None, reviewNotes=None)]}
         tracks = network_map.build_tracks_from_rdps(rdps_by_div)
-        self.assertEqual(tracks['UBL'], [])
+        self.assertEqual([s for s in tracks['UBL'] if s['sheet'] == 'R1'], [])
 
 
-class TestTrackDecimation(unittest.TestCase):
-    """Fixed 14-Nov-2026: a route with far more points than
-    MAX_POINTS_PER_ROUTE must be thinned down, not embedded whole --
-    see sources/network_map.py's 14-Nov-2026 docstring entry for why
-    (this is what was ballooning `networkMap` to ~14.5 MB and breaking
-    the live Supabase push with a statement timeout, once
-    rdps_points.fetch_rows() started returning the FULL ~430,370-row
-    survey set instead of a silently-truncated 1000)."""
+class TestTrackHelpers(unittest.TestCase):
+    """The two small helpers still defined in network_map.py."""
 
-    def _route_with_n_points(self, n):
-        # Tight, realistic spacing (~11m lat-step) so this fixture tests
-        # decimation alone, with no gap large enough to trigger the
-        # 18-Nov-2026 gap-splitting fix (GAP_THRESHOLD_KM=10) -- that
-        # behavior has its own TestTrackGapSplitting below.
-        return {'UBL': [dict(route='R1', km=i, distanceM=0,
-                              lat=15.0 + i * 0.0001, lon=75.0 + i * 0.0002,
-                              stationCode=None, stationName=None, reviewNotes=None)
-                         for i in range(n)]}
-
-    def test_route_under_the_cap_is_left_untouched(self):
-        rdps_by_div = self._route_with_n_points(50)
-        tracks = network_map.build_tracks_from_rdps(rdps_by_div)
-        self.assertEqual(len(tracks['UBL'][0]['pts']), 50)
-
-    def test_route_over_the_cap_is_thinned_to_the_cap(self):
-        rdps_by_div = self._route_with_n_points(50000)
-        tracks = network_map.build_tracks_from_rdps(rdps_by_div)
-        pts = tracks['UBL'][0]['pts']
-        self.assertEqual(len(pts), network_map.MAX_POINTS_PER_ROUTE)
-
-    def test_thinned_route_keeps_its_first_and_last_point(self):
-        rdps_by_div = self._route_with_n_points(50000)
-        tracks = network_map.build_tracks_from_rdps(rdps_by_div)
-        pts = tracks['UBL'][0]['pts']
-        self.assertEqual(pts[0], [15.0, 75.0])
-        self.assertAlmostEqual(pts[-1][0], 15.0 + 49999 * 0.0001)
-        self.assertAlmostEqual(pts[-1][1], 75.0 + 49999 * 0.0002)
+    def test_haversine_matches_known_one_degree_latitude_distance(self):
+        d = network_map._haversine_km(0.0, 0.0, 1.0, 0.0)
+        self.assertAlmostEqual(d, 111.2, delta=0.5)
 
     def test_decimate_helper_never_exceeds_max_points(self):
         rows = [{'v': i} for i in range(12345)]
@@ -201,101 +182,7 @@ class TestTrackDecimation(unittest.TestCase):
 
     def test_decimate_helper_is_a_no_op_under_the_cap(self):
         rows = [{'v': i} for i in range(5)]
-        thinned = network_map._decimate(rows, max_points=400)
-        self.assertEqual(thinned, rows)
-
-
-class TestTrackGapSplitting(unittest.TestCase):
-    """Fixed 18-Nov-2026, reported directly by the user off the live map:
-    a genuine gap in a route's surveyed chainage (a stretch that was
-    simply never surveyed/synced between two km values that ARE
-    recorded) used to be drawn as one long, dead-straight line jumping
-    clear across unrelated geography -- e.g. her screenshots of a line
-    from the Chikjajur/Davangere area all the way to Chikmagalur/
-    Tumakuru (MYS "DRU-CMGR"), and another near Jolarpet/Malur (SBC
-    "SBC-JTJ DN"). Confirmed directly against the live rdps_points
-    table: normal point-to-point spacing is a few metres (median
-    ~10m), with a long tail of legitimate sparse-but-real stretches
-    climbing gradually up to 16.4km -- then a dead zone with NOT ONE
-    gap anywhere between 16.4km and 51.2km, then exactly 3 genuine
-    breaks far past it (51.2km, 91.8km, 152.2km). GAP_THRESHOLD_KM=20
-    sits in the middle of that dead zone. See network_map.py's
-    GAP_THRESHOLD_KM comment for the full writeup."""
-
-    def _pt(self, route, km, lat, lon):
-        return dict(route=route, km=km, distanceM=0, lat=lat, lon=lon,
-                     stationCode=None, stationName=None, reviewNotes=None)
-
-    def test_haversine_matches_known_one_degree_latitude_distance(self):
-        # 1 degree of latitude is ~111.2km anywhere on Earth.
-        d = network_map._haversine_km(0.0, 0.0, 1.0, 0.0)
-        self.assertAlmostEqual(d, 111.2, delta=0.5)
-
-    def test_route_with_no_large_gap_stays_a_single_segment(self):
-        # Every consecutive pair here is ~110m apart -- well under the
-        # 20km threshold.
-        rdps_by_div = {'UBL': [self._pt('R1', i, 15.0 + i * 0.001, 75.0) for i in range(5)]}
-        tracks = network_map.build_tracks_from_rdps(rdps_by_div)
-        self.assertEqual(len(tracks['UBL']), 1)
-        self.assertEqual(len(tracks['UBL'][0]['pts']), 5)
-
-    def test_gap_just_under_threshold_is_not_split(self):
-        # ~16.4km gap -- right at the top of the legitimate sparse-tail
-        # the live data showed (UBL "GDG-HG UP" and others have real,
-        # honest gaps this big), which this fix must leave alone. Must
-        # NOT split.
-        rdps_by_div = {'UBL': [
-            self._pt('R1', 0, 15.00, 75.0),
-            self._pt('R1', 1, 15.147, 75.0),   # ~16.3km from the point above
-        ]}
-        tracks = network_map.build_tracks_from_rdps(rdps_by_div)
-        self.assertEqual(len(tracks['UBL']), 1)
-        self.assertEqual(len(tracks['UBL'][0]['pts']), 2)
-
-    def test_one_large_gap_splits_route_into_two_segments(self):
-        # Two tight 2-point clusters ~55km apart (mirrors the real
-        # DRU-CMGR/SBC-JTJ DN breaks, just a smaller gap for a fast
-        # test) -- must come back as 2 separate {"sheet": "R1", ...}
-        # entries, never one line connecting across the 55km jump.
-        rdps_by_div = {'MYS': [
-            self._pt('R1', 0, 15.000, 75.0),
-            self._pt('R1', 1, 15.001, 75.0),   # ~110m from the point above
-            self._pt('R1', 2, 15.500, 75.0),   # ~55.5km from the point above -- THE gap
-            self._pt('R1', 3, 15.501, 75.0),   # ~110m from the point above
-        ]}
-        tracks = network_map.build_tracks_from_rdps(rdps_by_div)
-        segments = tracks['MYS']
-        self.assertEqual(len(segments), 2)
-        self.assertTrue(all(s['sheet'] == 'R1' for s in segments))
-        self.assertEqual(segments[0]['pts'], [[15.000, 75.0], [15.001, 75.0]])
-        self.assertEqual(segments[1]['pts'], [[15.500, 75.0], [15.501, 75.0]])
-
-    def test_two_large_gaps_split_route_into_three_segments(self):
-        rdps_by_div = {'MYS': [
-            self._pt('R1', 0, 15.0, 75.0),
-            self._pt('R1', 1, 15.5, 75.0),   # gap 1 (~55.5km)
-            self._pt('R1', 2, 16.0, 75.0),   # gap 2 (~55.5km)
-        ]}
-        tracks = network_map.build_tracks_from_rdps(rdps_by_div)
-        self.assertEqual(len(tracks['MYS']), 3)
-        self.assertEqual([s['pts'] for s in tracks['MYS']],
-                          [[[15.0, 75.0]], [[15.5, 75.0]], [[16.0, 75.0]]])
-
-    def test_each_segment_is_decimated_independently(self):
-        # A small segment (5 points) and a huge one (50000 points),
-        # separated by one big gap -- the small segment must come back
-        # untouched while only the huge one gets capped, proving
-        # decimation runs AFTER splitting, per segment, not on the
-        # whole unsplit route (which would have let the huge segment's
-        # own decimate() stride pick an anchor point from the small
-        # segment across the gap).
-        small = [self._pt('R1', i, 15.0 + i * 0.0001, 75.0) for i in range(5)]
-        huge = [self._pt('R1', 100 + i, 20.0 + i * 0.0001, 80.0) for i in range(50000)]
-        rdps_by_div = {'UBL': small + huge}
-        tracks = network_map.build_tracks_from_rdps(rdps_by_div)
-        self.assertEqual(len(tracks['UBL']), 2)
-        self.assertEqual(len(tracks['UBL'][0]['pts']), 5)
-        self.assertEqual(len(tracks['UBL'][1]['pts']), network_map.MAX_POINTS_PER_ROUTE)
+        self.assertEqual(network_map._decimate(rows, max_points=400), rows)
 
 
 class TestSupplementMerge(unittest.TestCase):
