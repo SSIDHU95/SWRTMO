@@ -6852,6 +6852,34 @@ function renderInfraMapUnplaced(){
   }).join('');
 }
 
+// Track lines (1-Dec-2026, Task #117): stretches the pipeline marks as
+// double line (seg.dbl) are drawn as two parallel lines a few pixels
+// apart, recomputed on zoom so they stay parallel at every zoom level.
+const TRACK_DBL_PX = 2.6;
+function trackOffsetLatLngs(map, pts, px){
+  const z = map.getZoom();
+  const P = pts.map(p=>map.project(L.latLng(p[0], p[1]), z));
+  return P.map((p,i)=>{
+    const a = P[Math.max(i-1,0)], b = P[Math.min(i+1,P.length-1)];
+    const dx = b.x-a.x, dy = b.y-a.y, n = Math.hypot(dx,dy) || 1;
+    return map.unproject(L.point(p.x - dy/n*px, p.y + dx/n*px), z);
+  });
+}
+function redrawDoubleTracks(map){
+  (map._dblTracks||[]).forEach(([a,b,pts])=>{
+    a.setLatLngs(trackOffsetLatLngs(map, pts, TRACK_DBL_PX));
+    b.setLatLngs(trackOffsetLatLngs(map, pts, -TRACK_DBL_PX));
+  });
+}
+function addTrackSegment(map, grp, seg, color){
+  if (!seg || !seg.pts || seg.pts.length < 2) return;
+  if (!seg.dbl){ L.polyline(seg.pts, {color: color, weight: 3, opacity: .55}).addTo(grp); return; }
+  const a = L.polyline(seg.pts, {color: color, weight: 2, opacity: .8}).addTo(grp);
+  const b = L.polyline(seg.pts, {color: color, weight: 2, opacity: .8}).addTo(grp);
+  (map._dblTracks = map._dblTracks || []).push([a, b, seg.pts]);
+  if (!map._dblTrackHook){ map._dblTrackHook = true; map.on('zoomend', ()=>redrawDoubleTracks(map)); }
+}
+
 function renderInfraMap(){
   const wrap = document.getElementById('infraMapWrap');
   if (!wrap) return;
@@ -6893,11 +6921,11 @@ function renderInfraMap(){
   Object.keys(im.tracksByDiv||{}).forEach(div=>{
     const grp = L.layerGroup();
     (im.tracksByDiv[div]||[]).forEach(seg=>{
-      if (seg.pts.length < 2) return;
-      L.polyline(seg.pts, {color: (im.divColor&&im.divColor[div])||'#334155', weight: 3, opacity: .55}).addTo(grp);
+      addTrackSegment(infraMapInstance, grp, seg, (im.divColor&&im.divColor[div])||'#334155');
     });
     infraMapPolyLayers[div] = grp.addTo(infraMapInstance);
   });
+  redrawDoubleTracks(infraMapInstance);
 
   infraMapMarkerLayer = L.layerGroup().addTo(infraMapInstance);
   buildInfraMapMarkers();
@@ -9476,11 +9504,11 @@ function initMap(){
   Object.keys(NMDATA.tracksByDiv).forEach(div=>{
     const grp = L.layerGroup();
     NMDATA.tracksByDiv[div].forEach(seg=>{
-      if (seg.pts.length < 2) return;
-      L.polyline(seg.pts, {color: NMDATA.divColor[div], weight: 3, opacity: .55}).addTo(grp);
+      addTrackSegment(nmMap, grp, seg, NMDATA.divColor[div]);
     });
     polyLayers[div] = grp.addTo(nmMap);
   });
+  redrawDoubleTracks(nmMap);
 
   markerLayer = L.layerGroup().addTo(nmMap);
   buildMarkers();
