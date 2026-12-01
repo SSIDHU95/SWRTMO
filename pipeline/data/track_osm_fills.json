@@ -1,0 +1,89 @@
+{
+ "_source": "Track pieces missing from the RDPS survey, taken from OpenStreetMap. (c) OpenStreetMap contributors, licensed under the Open Database License (ODbL). Each line is a Google encoded polyline (precision 5).",
+ "pieces": [
+  {
+   "id": "SBC_MYS",
+   "section": "KSR Bengaluru - Krishnadevaraya",
+   "div": "SBC",
+   "double": true,
+   "line": "_zenAa_mxMbHt@`@DvBTbALd@DhADb@@\\@Z?b@AfBCnA?V?VBT@`@FVFXHx@VjBt@`@Pb@RfAj@v@h@ZT`BjA"
+  },
+  {
+   "id": "TLKL_KSTG",
+   "section": "Talakal - Kushtagi",
+   "div": "UBL",
+   "double": false,
+   "line": "oq~|AahxnMDcBJ{BLkBXeCV}BjAyHx@mFNcAVoC\\uBVmBLyAJkBDcCAm@EyAMuBOeBYiBOu@Qu@Ss@Us@e@kAg@mAy@_B_@m@aAwAc@k@kAoAg@g@i@c@i@c@k@a@k@a@YMm@]_Bu@o@WcBk@q@QcB]iASeAMmAO{AIaB?oC@}a@xBycBfIenFnX_WtAmT|EcQnIkeB`jAs|BzxAaJ`DaHGs`@oFcxCwg@sfGcfAs@Sq@Wo@Wo@[o@[m@]m@]k@a@k@a@i@c@i@e@g@e@e@g@e@i@c@i@c@m@a@m@_@m@_@q@[o@[q@Ys@Ws@Wu@Su@Su@Ow@Ou@My@Kw@Iy@}TocCKw@Ku@Mw@Ou@Ou@Su@Su@Us@Wq@Ys@Yq@]o@]o@]m@_@k@a@k@a@i@a@g@e@g@e@e@e@e@g@c@g@a@i@a@k@_@avAiy@eHqGiEwGsaAeeBkYum@ieC_xFiE_OcBuP_[aoD}B_YkAyG}B{F}CoEeFkFkEuB{LqF}LqF_MoF}LmFaMkF_MiFaMiFcMeFwKoEyKmEyKmEoiAkf@_C_A_@Mm_Bqq@yPsHiDuCwlAuyA_CuC{AsBmAiB_A_Bq@kAi@gA{W{n@u@yAy@yAkAoBwAwB}AyBmNcQsEuF{A}AeC}CqA{AgAkAmAiAkAcAmA_A"
+  },
+  {
+   "id": "BAWHAS_HAS",
+   "section": "Hassan (excl.) - Hassan Jn",
+   "div": "MYS",
+   "double": false,
+   "line": "w_jnAq~toMmAnDoAvCoAnCqAhC_ClEmCfFoCjFoCnF]v@]`A]hAQdAK|@GbAAx@@|@Dv@Df@Ff@Hn@\\pBl@nDXbBPfBTxAN~AbCdN"
+  },
+  {
+   "id": "KTGG_SNNR",
+   "section": "Ginigera line km 65-84 (to Sindhanur)",
+   "div": "UBL",
+   "double": false,
+   "line": "}ui~Agd_sMgqAk\\gJoDcK_FoEyC}PiMsNeP{NaVmx@u}Amn@kgAcWyc@eEkFe_A}m@i~AkcAgfAuq@k[wMqWgFeNuAs@GkCSwAIwTcBucBkLmKkBqB]wc@gLa@KsjA{Z"
+  },
+  {
+   "id": "HPHI_TLGI",
+   "section": "Kotturu - Amaravathi Colony",
+   "div": "MYS",
+   "double": false,
+   "line": "omdyAezwnM{Dlo@MfBaBjW{AlWO~BExABtA@lALxAVzAVrAj@xBlInXzBrHx@rCbAxCx@jBh@`An@`AbAbAxK`LlLrLpDxDlAlAvAdAfAr@zA~@fEhCvSzLfIbFdDrBpAv@bAx@vAzA`AnA`AzAt@jBf@xA^hBVjBNjCL~DvA~^LxBLhBb@xBd@hBd@zAv@fBjAlBbBxBvR`VrN`QnUdYdJ|KzDzEvA`Bz@z@bBtAhB`A|Ap@bBf@vBb@rN~B~PpCtV`EdKdBtEv@vDh@zBRzAF`BAhAEdAIdEe@t\\_Evb@aFrFm@rLyA~Fo@jC]hBSlBInBCnBFjBPlBZjBh@zCjAz[nLpq@vVlLfEjl@bTnUpIbJhD~I~CnAb@vBl@xAV`BTbG`@hG`@jLp@tAHlCPdBJ`ERjH`@"
+  },
+  {
+   "id": "KTY_HPHI",
+   "section": "Kotturu - Amaravathi Colony",
+   "div": "MYS",
+   "double": false,
+   "line": "eakyAw_}oMe@zQ@fBBxAHzAJ~@TlARfAxOdn@|Odn@^`BZxANpALvAF|A@bBEhCu@zVMfE_@~MAtABrAFlA@hAXvATfATfAd@`Bz@hBlA`CxLpThJpPrRb]~N|WxBrDx@|At@tAz@zAjAtB|AlCr@rAp@tA|@pB\\`A\\bAXx@`@rA\\fAT|@Rx@TlAZ|A^vBrAdJVfBvWzhBHb@vA|JnJvp@hJpp@H^nGtb@~BvPvBzPjEh\\n@fFbB`MrBrOxArLn@zE\\`DH|Bb@fS\\dUTjV`@vVVdQHbDFdEAlCM`CeCn]iCj]{C|a@kAjPkA~O_@dFIhB?tAD|BNjDjAlVBVLpCnApYlAfWLvDBr@@r@?t@At@Az@Ev@m@dKGv@KdBMzBa@pGc@`I"
+  },
+  {
+   "id": "GDG_FIX",
+   "section": "Gadag - Hotgi km 264-272",
+   "div": "UBL",
+   "double": true,
+   "line": "mceiBu{unMmQhAcgAzG{V|AcVzA}Jl@sJn@k{@nF_ETsBD}BEeBKcCYo[iDg[gD}VmC}SwBeb@sEmI{@qAOeAOeAO_AU_AY"
+  },
+  {
+   "id": "DH_KRYP",
+   "section": "Doddahalli - Rayadurga (Doddahalli end)",
+   "div": "UBL",
+   "double": false,
+   "line": "ww~vA_|cvMnU{MlLqGhAo@\\Q~CiBhDqBlBcBhDsD`GiJhMwWhXam@lEqIxCsC`EwDvDiCnCkAlDu@zDc@`FO~t@iClMMvMa@fF_@hFy@dFcBhHmDxMiIhAo@bh@qYPKrJoFrWeOr@c@TIdD{AnC}@pBq@lFaBREbNsEb@ObNoE~MgEpGuB`@MhPmFt@UfDgARGnAc@vr@aUVIjH{BtFcBrF_AzNkA|J{@rIu@^EpUwBd@GzJw@toAiLrp@mEtVKz}@Cn~@]|yAB|^Yxi@YdJ_C"
+  },
+  {
+   "id": "LDVSG_84_88",
+   "section": "Madgaon - Majorda",
+   "div": "UBL",
+   "double": false,
+   "line": "_ae|A{inbMRqIf@wHUtToAri@k@zHaAdH_AhEeCzHaCvEgF~GaCdCqB`Bcu@hi@y`@xYsLdJ{UxP"
+  },
+  {
+   "id": "LDVSG_88_91",
+   "section": "Madgaon - Majorda",
+   "div": "UBL",
+   "double": false,
+   "line": "i{i|AoahbM}b@t[q~@zp@gGbFa`@zX"
+  },
+  {
+   "id": "MYSASK_86_93",
+   "section": "Mysuru - Hassan km 86-93",
+   "div": "MYS",
+   "double": false,
+   "line": "o}~lAaukpMiFjG{ChCoAz@aD`BiC|@uCn@qFn@}a@vAeDR}Dz@qBt@uEvCeRjN}g@`a@mCfCyBvCyL|Ui@zAm@`DmEvsAWdD_@`Bi@vAaFnL{L`XuOp^"
+  },
+  {
+   "id": "TLGI_AVC",
+   "section": "Kotturu - Amaravathi Colony",
+   "div": "MYS",
+   "double": false,
+   "line": "cinxAsyfnMl\\jBtIxAd{Ah\\dBf@pEjBxCjBjCvB|j@~f@pBzA~B|Avl@p[zBzAtDjDvBvCng@b}@jF~IzBvCvDjDvCpBflArp@haA`i@t{@bf@tCtAvCbAvsAtYtFrAhJtAdDXhDBriD}BrKO~AKbEi@baAkXpGeBrAUhE_@vd@[rCMhAQdCy@tEoBrDkBjBcBlBcD|A_FnHkg@"
+  }
+ ]
+}

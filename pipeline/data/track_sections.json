@@ -1,0 +1,106 @@
+{
+ "_comment": "Which survey routes are double line, from the SWR System Map (as on 01-04-2026), Group-wise track details table. Any route not listed is single line. A list of [fromKm, toKm] means double only between those km (null = open end). When a doubling is completed, add or widen the entry here; no code change is needed.",
+ "asOn": "01-04-2026",
+ "double": {
+  "SBC-JTJ UP": "all",
+  "SBC-JTJ DN": "all",
+  "BYPL-DMM UP": "all",
+  "DMM-BYPL DN": "all",
+  "SBC-MYS UP": "all",
+  "SBC-MYS DN": "all",
+  "MYS-NHY UP": "all",
+  "MYS-NHY Dn": "all",
+  "SBC-TK UP": "all",
+  "TK-SBC DN": "all",
+  "TK-ASK SL": "all",
+  "ASK-JRU(UP)": "all",
+  "ASK-JRU(DN)": "all",
+  "JRU-UBL": "all",
+  "JRU-UBL UP": "all",
+  "JRU-UBL DN": "all",
+  "UBL-GTL UP": "all",
+  "UBL-GTL DN": "all",
+  "UBL-MRJ UP": "all",
+  "UBL-MRJ DN": "all",
+  "GDG-HG UP": "all",
+  "GDG-HG DN": "all",
+  "UBL BY PASS UP": "all",
+  "UBL BY PASS DN": "all",
+  "GDG BY PASS UP": "all",
+  "GDG-BY PASS DN": "all",
+  "YPR-YNK UP": [
+   [
+    9.98,
+    null
+   ]
+  ],
+  "YNK-LOGH DN": [
+   [
+    9.98,
+    null
+   ]
+  ],
+  "OML-LOGH SL": [
+   [
+    188.0,
+    205.6
+   ]
+  ],
+  "LD-VSG UP": [
+   [
+    null,
+    21.1
+   ],
+   [
+    59.07,
+    82.75
+   ],
+   [
+    92.5,
+    95.85
+   ]
+  ],
+  "LD-VSG DN": [
+   [
+    null,
+    21.1
+   ],
+   [
+    59.07,
+    82.75
+   ],
+   [
+    92.5,
+    95.85
+   ]
+  ]
+ },
+ "_comment_other": "exclude: routes not drawn (not in the System Map table). keepKmRange: draw only this km range of a route. dropKmRange: survey rows in this km range are not used (drawn from track_osm_fills.json instead).",
+ "exclude": [
+  "TK-URUK"
+ ],
+ "keepKmRange": {
+  "HAS-MAQ": [
+   null,
+   181.9
+  ],
+  "DRU-CMGR": [
+   null,
+   45.5
+  ],
+  "GIN-RC": [
+   null,
+   64.97
+  ]
+ },
+ "dropKmRange": {
+  "GDG-HG UP": [
+   264.4,
+   272.1
+  ],
+  "GDG-HG DN": [
+   264.4,
+   272.1
+  ]
+ }
+}
