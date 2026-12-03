@@ -1305,6 +1305,30 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .stn-count{position:absolute; top:-5px; right:-5px; min-width:17px; height:17px; padding:0 3px; border-radius:9px;
     background:#0F172A; color:#fff; font-size:10px; font-weight:800; font-family:var(--mono); display:flex; align-items:center;
     justify-content:center; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.35); line-height:1;}
+  /* Tamping / Non-Tamping machine markers (3-Dec-2026): marker itself says T or NT, no colour to decode */
+  .mk{position:relative; height:28px; border-radius:14px; display:flex; align-items:center; justify-content:center; gap:3px;
+    font-family:var(--sans); font-weight:800; font-size:12px; letter-spacing:.02em; cursor:pointer; box-sizing:border-box;
+    box-shadow:0 2px 6px rgba(15,23,42,.4); line-height:1;}
+  .mk svg{width:16px; height:16px; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; flex:none;}
+  .mk-t{width:46px; background:#111827; color:#fff; border:2.5px solid #fff;}
+  .mk-nt{width:52px; background:#fff; color:#111827; border:3px solid #111827; font-size:11px;}
+  .mk-both{width:92px; gap:0; border:2.5px solid #111827; background:#111827;}
+  .mk-both .mk-l, .mk-both .mk-r{flex:1; height:100%; display:flex; align-items:center; justify-content:center; gap:2px; font-size:11px;}
+  .mk-both .mk-l{color:#fff; border-radius:12px 0 0 12px;}
+  .mk-both .mk-r{color:#111827; background:#fff; border-radius:0 12px 12px 0;}
+  .mk.approx{border-style:dashed; border-color:#F59E0B;}
+  .mk .stn-count{top:-11px; right:auto; left:50%; transform:translateX(-50%); z-index:2;} /* total machines here, centred over the whole marker */
+  .mk-chip{display:inline-flex; align-items:center; justify-content:center; gap:2px; height:22px; padding:0 6px; border-radius:11px;
+    font-size:10.5px; font-weight:800; flex:none; box-sizing:border-box; margin-right:6px; line-height:1;}
+  .mk-chip svg{width:14px; height:14px; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round;}
+  .mk-chip.t{background:#111827; color:#fff;} .mk-chip.nt{background:#fff; color:#111827; border:2px solid #111827;}
+  .nm-leg-line{width:22px; height:0; border-top:4px solid; border-radius:2px; flex:none;}
+  .leaflet-marker-icon > .mk{margin:0 auto;}
+  /* zoomed out (whole SWR): compact markers -- machine icon only, same dark / white scheme; T / NT text from zoom 9 */
+  .nm-compact .mk .mk-txt{display:none;}
+  .nm-compact .mk-t{width:30px;} .nm-compact .mk-nt{width:30px;}
+  .nm-compact .mk-both{width:32px;} .nm-compact .mk-both svg{width:11px; height:11px;}
+  .nm-compact .mk-both .mk-l, .nm-compact .mk-both .mk-r{gap:0;}
   .stn-iohpoh-flag{position:absolute; bottom:-4px; left:-4px; width:14px; height:14px; border-radius:50%; background:#F59E0B;
     border:2px solid #fff; display:flex; align-items:center; justify-content:center; box-shadow:0 1px 2px rgba(0,0,0,.3);}
   .stn-iohpoh-flag svg{width:7px; height:7px; stroke:#fff; stroke-width:2;}
@@ -1686,7 +1710,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
       <div class="card">
         <div class="cardhead">
-          <div><h3>Live Machine Map</h3><div class="cap">Every track machine in today's Daily Progress, plotted on actual RDPS-surveyed track geometry across all three divisions &bull; colour = division, ring = Tamping/Non-Tamping, number = machines at that spot &bull; click a pin for full detail</div></div>
+          <div><h3>Live Machine Map</h3><div class="cap">Every track machine in today's Daily Progress, plotted on actual RDPS-surveyed track geometry across all three divisions &bull; T = tamping, NT = non-tamping, number = machines at that spot, track line colour = division &bull; click a pin for full detail</div></div>
         </div>
         <div class="nm-toolbar">
           <div class="nm-chipgroup" id="nmDivChips"></div>
@@ -9509,6 +9533,9 @@ function initMap(){
     polyLayers[div] = grp.addTo(nmMap);
   });
   redrawDoubleTracks(nmMap);
+  // 3-Dec-2026: compact machine markers when zoomed out to the whole SWR (they overlap otherwise)
+  const nmCompact = ()=> el.classList.toggle('nm-compact', nmMap.getZoom() <= 8);
+  nmMap.on('zoomend', nmCompact); nmCompact();
 
   markerLayer = L.layerGroup().addTo(nmMap);
   buildMarkers();
@@ -9529,15 +9556,26 @@ function stationIconHtml(st){
   const n = st.machines.length;
   const div = st.div;
   const color = NMDATA.divColor[div] || '#334155';
-  const approxCls = st.confidence === 'approximate' ? ' approx' : '';
+  const approxCls = '';   // 3-Dec-2026: no dashed ring on the map (all markers look the same)
   const flag = anyIohPoh(st) ? `<span class="stn-iohpoh-flag"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></span>` : '';
   const countBadge = `<span class="stn-count">${n}</span>`;
   if (st.kind === 'depot'){
     return `<div class="stn-badge depot${approxCls}">${depotGlyphSvg()}${countBadge}</div>`;
   }
-  const cat = dominantCat(st);
-  const ring = catColor(cat);
-  return `<div class="stn-badge${approxCls}" style="background:${color}; box-shadow:0 2px 6px rgba(15,23,42,.35), 0 0 0 3px ${ring} inset;">${glyphSvg(cat)}${countBadge}${flag}</div>`;
+  const nT = st.machines.filter(m=>m.cat==='tamping').length;
+  const nN = st.machines.length - nT;
+  if (nT && nN) return `<div class="mk mk-both${approxCls}"><span class="mk-l">${glyphSvg('tamping')}<span class="mk-txt">T</span></span><span class="mk-r">${glyphSvg('nontamping')}<span class="mk-txt">NT</span></span>${countBadge}${flag}</div>`;
+  if (nT) return `<div class="mk mk-t${approxCls}">${glyphSvg('tamping')}<span class="mk-txt">T</span>${countBadge}${flag}</div>`;
+  return `<div class="mk mk-nt${approxCls}">${glyphSvg('nontamping')}<span class="mk-txt">NT</span>${countBadge}${flag}</div>`;
+}
+// machine icon + 'T' / 'NT' chip used in drawers and the legend (3-Dec-2026)
+function catChipHtml(cat){
+  return cat==='tamping' ? `<span class="mk-chip t" title="Tamping machine">${glyphSvg('tamping')}T</span>` : `<span class="mk-chip nt" title="Non-tamping machine">${glyphSvg('nontamping')}NT</span>`;
+}
+function stationIconSize(st){
+  if (st.kind === 'depot') return [30,30];
+  const nT = st.machines.filter(m=>m.cat==='tamping').length;
+  return (nT && nT < st.machines.length) ? [92,28] : nT ? [46,28] : [52,28];
 }
 
 // Some "types" are really the same machine family split across sheets with a
@@ -9560,13 +9598,15 @@ function buildMarkers(){
     const matchesType = stationMatchesType(st);
     const matchesDiv = activeDivs.has(st.div);
     const marker = L.marker([st.lat, st.lon], {
-      icon: L.divIcon({html: stationIconHtml(st), className:'', iconSize:[30,30], iconAnchor:[15,15]})
+      icon: L.divIcon({html: stationIconHtml(st), className:'', iconSize: stationIconSize(st), iconAnchor:[stationIconSize(st)[0]/2, 14]})
     });
     const typesTxt = [...new Set(st.machines.map(m=>m.type))].join(', ');
+    const nTip = st.machines.filter(m=>m.cat==='tamping').length;
+    const catTxt = `${nTip} tamping, ${st.machines.length - nTip} non-tamping`;
     const names = st.machines.map(m=>m.machine).join(', ');
     const depotTxt = st.kind === 'depot' ? `<br><span style="color:#FBBF24;">${esc(st.depotLabel||'Depot / workshop')}</span>` : '';
     marker.bindTooltip(
-      `<b>${esc(code)}</b> &mdash; ${st.machines.length} machine(s)<br>${esc(names)}<span class="tip-src">${esc(typesTxt)} &bull; ${esc(NMDATA.divName[st.div]||st.div)}</span>${depotTxt}`,
+      `<b>${esc(code)}</b> &mdash; ${st.machines.length} machine(s): ${catTxt}<br>${esc(names)}<span class="tip-src">${esc(typesTxt)} &bull; ${esc(NMDATA.divName[st.div]||st.div)}</span>${depotTxt}`,
       {className:'swr-tip', direction:'top', offset:[0,-16]}
     );
     marker.on('click', ()=> openStationDrawer(code));
@@ -9692,17 +9732,21 @@ function renderSrdenJump(){
 }
 
 function renderLegend(){
-  let html = '<h4>Colour = Division</h4>';
-  Object.keys(NMDATA.divColor).forEach(d=>{
-    html += `<div class="nm-leg-row"><span class="nm-leg-div-dot" style="background:${NMDATA.divColor[d]}"></span><span class="nm-leg-label">${esc(NMDATA.divName[d]||d)}</span></div>`;
-  });
-  html += '<h4 style="margin-top:10px;">Ring &amp; icon = Tamping / Non-Tamping</h4>';
-  html += `<div class="nm-leg-row"><span class="nm-leg-badge" style="background:#334155; box-shadow:0 0 0 3px ${catColor('tamping')} inset;">${glyphSvg('tamping')}</span><span class="nm-leg-label">Tamping</span></div>`;
-  html += `<div class="nm-leg-row"><span class="nm-leg-badge" style="background:#334155; box-shadow:0 0 0 3px ${catColor('nontamping')} inset;">${glyphSvg('nontamping')}</span><span class="nm-leg-label">Non-Tamping</span></div>`;
+  // 3-Dec-2026: machines first, as T / NT markers (no colour to decode); division only on the track lines.
+  const typesOf = c => [...new Set(Object.values(NMDATA.stations).flatMap(s=>s.machines).filter(m=>(m.cat==='tamping')===(c==='tamping')).map(m=>m.type))].sort();
+  const ex = c => { const t = typesOf(c); return t.length ? `<br><span style="color:#64748B;">${esc(t.slice(0,6).join(', '))}${t.length>6?', …':''}</span>` : ''; };
+  let html = '<h4>Machines</h4>';
+  html += `<div class="nm-leg-row"><span class="mk mk-t" style="position:static; flex:none;">${glyphSvg('tamping')}T</span><span class="nm-leg-label"><b>Tamping</b> machine${ex('tamping')}</span></div>`;
+  html += `<div class="nm-leg-row"><span class="mk mk-nt" style="position:static; flex:none;">${glyphSvg('nontamping')}NT</span><span class="nm-leg-label"><b>Non-tamping</b> machine${ex('nontamping')}</span></div>`;
+  html += `<div class="nm-leg-row"><span class="mk mk-both" style="position:static; flex:none;"><span class="mk-l">${glyphSvg('tamping')}T</span><span class="mk-r">${glyphSvg('nontamping')}NT</span></span><span class="nm-leg-label">Both types at this place</span></div>`;
+  html += '<div class="nm-leg-row"><span class="nm-leg-label" style="color:#64748B;">Zoomed out, markers show the machine icon only; zoom in to see T / NT.</span></div>';
   html += `<div class="nm-leg-row"><span class="nm-leg-badge square" style="background:#B45309;">${depotGlyphSvg()}</span><span class="nm-leg-label">Depot / workshop (CPOH, ZBD, STMRD)</span></div>`;
-  html += '<div class="nm-leg-row" style="margin-top:8px;"><span class="stn-badge" style="position:static; width:18px;height:18px;background:#334155;"><span class="stn-count" style="position:static; margin-left:-2px;">3</span></span><span class="nm-leg-label">Number = machines stabled/working here</span></div>';
-  html += '<div class="nm-leg-row"><span class="stn-badge approx" style="width:18px;height:18px;background:#334155;"></span><span class="nm-leg-label">Dashed ring = approximate position (not RDPS-surveyed)</span></div>';
+  html += '<div class="nm-leg-row" style="margin-top:8px;"><span class="stn-count" style="position:static; flex:none;">3</span><span class="nm-leg-label">Number on top = total machines here (tamping + non-tamping)</span></div>';
   html += '<div class="nm-leg-row"><span class="stn-iohpoh-flag" style="position:static;"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></span><span class="nm-leg-label">Machine currently under IOH/POH</span></div>';
+  html += '<h4 style="margin-top:10px;">Track line colour = Division</h4>';
+  Object.keys(NMDATA.divColor).filter(d=>d!=='SHARED').forEach(d=>{
+    html += `<div class="nm-leg-row"><span class="nm-leg-line" style="border-color:${NMDATA.divColor[d]}"></span><span class="nm-leg-label">${esc(NMDATA.divName[d]||d)}</span></div>`;
+  });
   document.getElementById('nmLegendBox').innerHTML = html;
 }
 
@@ -9789,8 +9833,8 @@ function openStationDrawer(code){
   if (!st) return;
   const body = st.machines.map((m,i)=>`
     <div class="mlist-item" data-machine-idx="${i}" data-station="${esc(code)}">
-      <div class="t1"><span class="type-badge" style="background:${catColor(m.cat)}">${glyphSvg(m.cat)}</span>${esc(m.machine)} ${machineStatusPillHtml(m)}</div>
-      <div class="t2">${esc(m.typeName)} &bull; ${esc(m.block||'&mdash;')}</div>
+      <div class="t1">${catChipHtml(m.cat)}${esc(m.machine)} ${machineStatusPillHtml(m)}</div>
+      <div class="t2">${esc(m.typeName)} &bull; ${m.cat==='tamping'?'Tamping':'Non-tamping'} &bull; ${m.block ? esc(m.block) : '&mdash;'}</div>
     </div>`).join('');
   const conf = st.confidence || 'surveyed';
   const confPill = `<span class="conf-pill ${conf}" style="margin-left:7px;"><span class="ring"></span>${esc(CONF_LABEL[conf]||conf)}</span>`;
