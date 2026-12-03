@@ -81,7 +81,7 @@ from sources import (
     exception_reports, indent_position, ioh_poh_planning, monthly_machine,
     shortfall_reasons, sidings_rest_house, tenders_contracts, unit_cost,
     action_plan_53, cumulative_failure, rdps_points, network_map,
-    daily_progress_srden, infra_map,
+    daily_progress_srden, infra_map, assistant_pack,
 )
 # hq_summary is deliberately NOT imported/fetched here - see the module
 # docstring above (01-Nov-2026, the user's explicit request; never consumed
@@ -133,6 +133,19 @@ RMV_WST_NO_TARGET_FLEET = [
               'so no progress figures exist yet either.'),
 ]
 
+
+
+def daily_log_unit(cum_unit, log):
+    """Unit of the Monthly Progress sheet's day-by-day figures for one
+    machine (added 3-Dec-2026). The sheet records tamping machines such as
+    MPT in METRES (e.g. 1150 = 1,150 m), while their Cumulative Progress
+    unit is Km -- the website used to show "1,150 Km". Decided from the
+    machine's own numbers, not a fixed type list: a Km machine whose daily
+    figures are typically above 50 is recorded in metres."""
+    vals = sorted(v for v in (e.get('value') for e in log or []) if isinstance(v, (int, float)) and v > 0)
+    if cum_unit == 'Km' and vals and vals[len(vals) // 2] > 50:
+        return 'm'
+    return cum_unit
 
 def log(*a):
     print(*a, file=sys.stderr)
@@ -1323,6 +1336,7 @@ def run(outdir, as_of=None):
         mm_by_machine = {}
     for m in p['progress']['machines']:
         m['dailyLog'] = mm_by_machine.get(ph.machine_key_aliased(ph.norm_machine(m['machine'])), [])
+        m['dailyLogUnit'] = daily_log_unit(m.get('unit'), m['dailyLog'])
 
     # ---- IOH/POH days-elapsed AND days-designated (added 13-Nov-2026 per
     # The user: "add an IOH/POH remark at the bottom of this chart... you're
@@ -1967,6 +1981,16 @@ def run(outdir, as_of=None):
         f"(IOH {completed_ioh_count} + POH {completed_poh_count}); "
         f"{status_overall.get('Overdue for Release', 0)} overdue for release, "
         f"{status_overall.get('Upcoming', 0)} upcoming.")
+
+    # ---- SAMARTH Assistant answer pack (added 3-Dec-2026, Phase 1) ----
+    # Built last, from the finished payload, so every answer uses exactly
+    # the numbers the tabs show. Never allowed to break the refresh.
+    try:
+        p['assistant'] = assistant_pack.build_assistant_pack(p)
+        log(f"Assistant answer pack added ({len(p['assistant']['machines'])} machines, "
+            f"{len(p['assistant']['stations'])} places).")
+    except Exception as e:
+        log(f"WARN: assistant answer pack failed ({e}) - the chat box falls back to its basic answers.")
 
     out_path = os.path.join(outdir, 'dashboard_payload.json')
     with open(out_path, 'w') as f:
