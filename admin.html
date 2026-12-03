@@ -356,37 +356,115 @@ const EDGE_FN_URL = SUPABASE_URL + '/functions/v1/admin-users';
 // yet" -- the admin portal only offers a single on/off toggle for that
 // whole tab until it's extended (see project-status.md).
 const TABS = [
-  {key:'overview', label:'Overview', widgets:null},
-  {key:'progress', label:'Progress vs Target', widgets:null},
-  {key:'shortfall', label:'Reason for Shortfall', widgets:null},
-  {key:'exceptions', label:'Exceptions & Downtime', widgets:null},
-  {key:'doubleshift', label:'Double-Shift Roster', widgets:null},
+  {key:'overview', label:'Overview', widgets:[
+    {id:'kpis', label:'Overview KPI tiles'},
+    {id:'map', label:'Live Machine Map'},
+    {id:'unplacedList', label:'Left off this map (list)'},
+  ]},
+  {key:'progress', label:'Progress vs Target', widgets:[
+    {id:'srdenAlert', label:'Sr.DEN Alert — Progress vs Target'},
+    {id:'byType', label:'By Machine Type — Target vs Progress'},
+    {id:'cumulativeByType', label:'Cumulative Progress — by Machine Type'},
+    {id:'yoy', label:'Year-on-Year comparison'},
+  ]},
+  {key:'shortfall', label:'Reason for Shortfall', widgets:[
+    {id:'machineWise', label:'Machine-wise Shortfall & Availability (header)'},
+    {id:'srdenAlert', label:'Sr.DEN Alert — Machine Shortfall & Down Days'},
+    {id:'availability', label:'Availability by Division'},
+    {id:'breakdown', label:'Machine-wise Shortfall Breakdown'},
+  ]},
+  {key:'exceptions', label:'Exceptions & Downtime', widgets:[
+    {id:'kpis', label:'Exceptions KPI tiles'},
+    {id:'srdenAlert', label:'Sr.DEN Alert Message'},
+    {id:'list', label:'Exceptions list'},
+    {id:'byCategory', label:'Open Exceptions by Category'},
+  ]},
+  {key:'doubleshift', label:'Double-Shift Roster', widgets:[
+    {id:'kpis', label:'Double-Shift KPI tiles'},
+    {id:'srdenAlert', label:'Sr.DEN Alert — Double-Shift Fatigue'},
+    {id:'progressByMachine', label:'Double-Shift Progress by Machine'},
+    {id:'over12h', label:'Shifts Exceeding 12 Hours'},
+    {id:'shiftLog', label:'Full Shift Log'},
+  ]},
   {key:'fleet', label:'Fleet Health', widgets:[
+    {id:'srdenAlert', label:'Sr.DEN Alert — IOH/POH Release'},
     {id:'overviewKpis', label:'Fleet Health — IOH/POH Release overview (KPI row)'},
     {id:'ageDistribution', label:'Fleet Age Distribution'},
     {id:'divisionSchedule', label:'Division-wise — FY 2026-27 Schedule'},
     {id:'multiYearOutlook', label:'Multi-Year IOH/POH Outlook, FY 2027-30'},
     {id:'cpohRyp', label:'CPOH/RYP — Central POH Planning'},
   ]},
-  {key:'actionplan53', label:'53-Point Action Plan', widgets:null},
-  {key:'unitcost', label:'Unit Cost', widgets:null},
+  {key:'actionplan53', label:'53-Point Action Plan', widgets:[
+    {id:'header', label:'53-Point Action Plan — 15-Day Review (header)'},
+    {id:'byCategory', label:'Points by Category'},
+    {id:'supervisorLoad', label:'Supervisor Load'},
+    {id:'allPoints', label:'All 53 Action Points'},
+  ]},
+  {key:'unitcost', label:'Unit Cost', widgets:[
+    {id:'costByType', label:'Cost by Machine Type'},
+    {id:'unitCostChart', label:'Unit Cost by Machine Type (chart)'},
+    {id:'dailyCostChart', label:'Daily Cost by Machine Type (chart)'},
+    {id:'machineTable', label:'Machine-wise Unit Cost & Daily Cost'},
+  ]},
   {key:'infra', label:'Infrastructure Planning', widgets:[
+    {id:'srdenAlert', label:'Sr.DEN Alert — Sidings & Rest Houses'},
     {id:'overviewKpis', label:'Infrastructure Planning overview (KPI row)'},
     {id:'map', label:'Sidings, Rest Houses & Satellite Depots — Map'},
     {id:'unplacedList', label:'Not mapped yet (list)'},
+    {id:'sheetIssues', label:'Rows to correct in the sheet'},
     {id:'srdenBreakdown', label:'Sr.DEN-wise Breakdown'},
     {id:'divisionGrid', label:'By-Division detail cards'},
+    {id:'sidingTarget', label:'FY Siding Target — by Division'},
+    {id:'responsibility', label:'Pending — Responsibility / Status'},
   ]},
-  {key:'tenders', label:'Tenders & Contracts', widgets:null},
-  {key:'indent', label:'Indent Position', widgets:null},
-  {key:'livesources', label:'Live Data Sources', widgets:null},
+  {key:'tenders', label:'Tenders & Contracts', widgets:[
+    {id:'kpis', label:'Tenders & Contracts KPI tiles'},
+    {id:'runway', label:'Contract Runway'},
+  ]},
+  {key:'indent', label:'Indent Position', widgets:[
+    {id:'draftMessage', label:'Pending with Authorities — Draft Message'},
+    {id:'kpis', label:'Indent KPI tiles'},
+    {id:'stages', label:'By Pipeline Stage'},
+  ]},
+  {key:'livesources', label:'Live Data Sources', widgets:[
+    {id:'cumulativeFailure', label:'Cumulative Failures for TMC Record'},
+    {id:'dailyPositions', label:'Daily Machine Positions'},
+    {id:'hqSummary', label:'HQ Summary Items'},
+    {id:'monthlyMachine', label:'Monthly Machine'},
+    {id:'rdpsPoints', label:'RDPS Track Survey Points'},
+    {id:'fleetAvailability', label:'Fleet Availability & Utilisation'},
+  ]},
+  // Not a tab: the chat box in the bottom-right corner (3-Dec-2026).
+  {key:'assistant', label:'SAMARTH Assistant (chat box)', widgets:null,
+   note:"Shows the chat box. Its answers still only use the tabs ticked above."},
 ];
+// Cards that existed before 3-Dec-2026 (see index.html LEGACY_KNOWN_WIDGETS)
+const LEGACY_KNOWN_WIDGETS = {
+  fleet: ['overviewKpis', 'ageDistribution', 'divisionSchedule', 'multiYearOutlook', 'cpohRyp'],
+  infra: ['overviewKpis', 'map', 'unplacedList', 'srdenBreakdown', 'divisionGrid'],
+};
+// Which cards are ticked for this login, as the dashboard would show them.
+function effectiveWidgets(p, t){
+  const all = t.widgets.map(w=>w.id);
+  const tabOn = (p.tabs||[]).includes(t.key);
+  const w = p.widgets || {};
+  const saved = w[t.key];
+  if (!Array.isArray(saved)) return tabOn ? all : [];
+  const known = (w._known && w._known[t.key]) || LEGACY_KNOWN_WIDGETS[t.key];
+  return all.filter(id=>saved.includes(id) || (tabOn && known && !known.includes(id)));
+}
+function assistantOn(p){
+  const w = (p && p.widgets) || {};
+  if (!w._known) return true;               // saved before 3-Dec-2026: the dashboard keeps showing it
+  return (p.tabs||[]).includes('assistant');
+}
 
 let usersCache = [];
 let permsCache = {};   // user_id -> {tabs:[], widgets:{}}
 let adminIdSet = new Set();
 let editingUserId = null;
 let meIsAdmin = false;
+let myUserId = null;
 
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function toast(msg, isErr){
@@ -458,6 +536,7 @@ async function checkAdminAndEnter(){
     return;
   }
   meIsAdmin = true;
+  myUserId = user.id;
   document.getElementById('app').style.display='block';
   document.getElementById('whoAmI').textContent = user.email + ' (admin)';
   await loadUsers();
@@ -494,10 +573,10 @@ function showPane(name, btn){
 
 function countAccess(uid){
   const p = permsCache[uid] || {tabs:[], widgets:{}};
-  const nTabs = (p.tabs||[]).length;
+  const nTabs = (p.tabs||[]).filter(k=>k!=='assistant').length;
   let nW = 0;
-  TABS.forEach(t=>{ if (t.widgets) nW += ((p.widgets||{})[t.key]||[]).length; });
-  return {nTabs, nW};
+  TABS.forEach(t=>{ if (t.widgets) nW += effectiveWidgets(p, t).length; });
+  return {nTabs, nW, asst: permsCache[uid] ? assistantOn(p) : false};
 }
 
 async function loadUsers(){
@@ -538,7 +617,8 @@ function renderUsers(){
     const last = u.last_sign_in_at ? esc(new Date(u.last_sign_in_at).toLocaleString()) : '<span class="pill never">Never signed in</span>';
     const roleP = isAdmin ? '<span class="pill admin">Admin</span>' : '<span class="pill viewer">Viewer</span>';
     const banP = u.banned ? ' <span class="pill banned">Deactivated</span>' : '';
-    const {nTabs, nW} = countAccess(u.id);
+    const {nTabs, nW, asst} = countAccess(u.id);
+    const isMe = u.id === myUserId;
     const deactivateBtn = u.banned
       ? `<button class="btn small" onclick="reactivate('${u.id}')">Reactivate</button>`
       : `<button class="btn small danger" onclick="deactivate('${u.id}','${esc(u.email)}')">Deactivate</button>`;
@@ -546,11 +626,12 @@ function renderUsers(){
       <td><div style="font-weight:700;">${esc(u.email)}</div></td>
       <td>${roleP}${banP}</td>
       <td>${last}</td>
-      <td>${nTabs} tab(s), ${nW} card(s) on</td>
+      <td>${nTabs} tab(s), ${nW} card(s) on${asst ? '<br><span class="muted">Assistant on</span>' : ''}</td>
       <td><div class="row-actions">
         <button class="btn small" onclick="openAccessModal('${u.id}')">Manage access</button>
         <button class="btn small" onclick="resetPw('${esc(u.email)}')">Reset password</button>
         ${deactivateBtn}
+        ${isMe ? '' : `<button class="btn small danger" onclick="deleteLogin('${u.id}','${esc(u.email)}')">Delete</button>`}
       </div></td>
     </tr>`;
   }).join('');
@@ -559,6 +640,17 @@ function renderUsers(){
 async function deactivate(id, email){
   if (!confirm(`Deactivate ${email}'s login? They won't be able to sign in until you reactivate it.`)) return;
   try{ await callAdminFn('deactivate', {userId:id}); toast('Login deactivated.'); await loadUsers(); }
+  catch(err){ toast(err.message, true); }
+}
+// Permanent delete (3-Dec-2026). The login and its access settings are
+// removed; past sign-ins stay in Login Activity. You can't delete your
+// own login, and the Edge Function refuses to delete the last admin.
+async function deleteLogin(id, email){
+  if (!confirm(`Permanently delete the login ${email}?\n\nThis cannot be undone. They will not be able to sign in, and their access settings are removed. (Deactivate instead if they may need access again.)`)) return;
+  const typed = prompt(`To confirm, type the email address being deleted:\n${email}`);
+  if (typed === null) return;
+  if (typed.trim().toLowerCase() !== String(email).toLowerCase()){ toast('Email did not match — nothing was deleted.', true); return; }
+  try{ await callAdminFn('delete', {userId:id}); toast(`Login ${email} deleted.`); await loadUsers(); }
   catch(err){ toast(err.message, true); }
 }
 async function reactivate(id){
@@ -590,7 +682,7 @@ async function createUser(){
   btn.disabled = true; btn.textContent = 'Creating…';
   try{
     const { user } = await callAdminFn('create', {email, password});
-    await sb.from('user_permissions').insert({user_id: user.id, tabs: [], widgets: {}});
+    await sb.from('user_permissions').insert({user_id: user.id, tabs: [], widgets: {_known: {}}});
     if (role === 'admin') await sb.from('admin_users').insert({user_id: user.id});
     closeModal('createOverlay');
     toast(`Login created for ${email}. Share this temporary password with them securely — they can sign in right away.`);
@@ -610,7 +702,7 @@ function openAccessModal(id){
   document.getElementById('accessUserEmail').textContent = u ? u.email : '';
   const box = document.getElementById('tabChecklist');
   box.innerHTML = TABS.map(t=>{
-    const tabOn = (p.tabs||[]).includes(t.key);
+    const tabOn = t.key === 'assistant' ? assistantOn(p) : (p.tabs||[]).includes(t.key);
     if (!t.widgets){
       return `
       <div class="tabrow" data-tab="${t.key}">
@@ -618,10 +710,10 @@ function openAccessModal(id){
           <input type="checkbox" data-tabcheck="${t.key}" ${tabOn?'checked':''}>
           <div class="tname">${esc(t.label)}</div>
         </div>
-        <div class="soon">Per-card control isn't available for this tab yet — once it's on, everything in it shows.</div>
+        <div class="soon">${esc(t.note || "Per-card control isn't available for this tab yet — once it's on, everything in it shows.")}</div>
       </div>`;
     }
-    const checkedW = (p.widgets && p.widgets[t.key]) || [];
+    const checkedW = effectiveWidgets(p, t);
     const someOn = checkedW.length > 0;
     return `
     <div class="tabrow" data-tab="${t.key}">
@@ -664,8 +756,9 @@ function syncTabCheckbox(tabKey){
 
 async function saveAccess(){
   const tabs = [];
-  const widgets = {};
+  const widgets = {_known: {}};
   TABS.forEach(t=>{
+    if (t.widgets) widgets._known[t.key] = t.widgets.map(w=>w.id);
     const row = document.querySelector(`.tabrow[data-tab="${t.key}"]`);
     const tabCb = row.querySelector(`input[data-tabcheck="${t.key}"]`);
     if (t.widgets){
@@ -685,7 +778,7 @@ async function saveAccess(){
     permsCache[editingUserId] = {tabs, widgets};
     closeModal('accessOverlay');
     renderUsers();
-    toast(`Saved — this login can now see ${tabs.length} tab(s).`);
+    toast(`Saved — this login can now see ${tabs.filter(k=>k!=='assistant').length} tab(s)${tabs.includes('assistant') ? ' and the Assistant' : ''}.`);
   }catch(err){
     toast(err.message, true);
   }finally{

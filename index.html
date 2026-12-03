@@ -9761,21 +9761,94 @@ let MY_PERMS = null;
 // several separate <div class="card"> blocks in the markup (e.g.
 // CPOH/RYP's own header + 4 table cards) -- all of them are hidden or
 // shown together as one unit.
+// Per-card control (3-Dec-2026: every tab, not just Fleet Health and
+// Infrastructure). Keys must match admin.html's TABS manifest.
 const WIDGET_ELEMENT_IDS = {
+  overview: {
+    kpis: ['kpiRow'],
+    map: ['nmDivChips'],
+    unplacedList: ['nmUnplacedCard'],
+  },
+  progress: {
+    srdenAlert: ['srdenBanner-progress'],
+    byType: ['pgTypePicker'],
+    cumulativeByType: ['ovTypeBox'],
+    yoy: ['yoyBox'],
+  },
+  shortfall: {
+    machineWise: ['sfRawAsOf'],
+    srdenAlert: ['srdenBanner-shortfallRaw'],
+    availability: ['sfAvailRow'],
+    breakdown: ['sfRawTypePicker'],
+  },
+  exceptions: {
+    kpis: ['excKpiRow'],
+    srdenAlert: ['srdenSelect'],
+    list: ['excList'],
+    byCategory: ['excCatChart'],
+  },
+  doubleshift: {
+    kpis: ['dsKpiRow'],
+    srdenAlert: ['dsMsgSelect'],
+    progressByMachine: ['dsRosterChart'],
+    over12h: ['dsOver12List'],
+    shiftLog: ['dsSearch'],
+  },
   fleet: {
+    srdenAlert: ['srdenBanner-fleet'],
     overviewKpis: ['flKpiRow'],
     ageDistribution: ['flAgeChart'],
     divisionSchedule: ['flDivGrid'],
     multiYearOutlook: ['infraIohPohFutureGrid'],
     cpohRyp: ['cpohKpiRow', 'cpohProposedTable', 'cpohTentative2829Table', 'cpohTentative2930Table', 'cpohTampingTable'],
   },
+  actionplan53: {
+    header: ['apHeaderCap'],
+    byCategory: ['apCatChart'],
+    supervisorLoad: ['apSupervisorLoadBox'],
+    allPoints: ['apSearch'],
+  },
+  unitcost: {
+    costByType: ['ucGroupBox'],
+    unitCostChart: ['ucTypeUnitChart'],
+    dailyCostChart: ['ucTypeDailyChart'],
+    machineTable: ['ucSearch'],
+  },
   infra: {
+    srdenAlert: ['srdenBanner-infra'],
     overviewKpis: ['infraKpiRow'],
     map: ['infraMap'],
     unplacedList: ['infraMapUnplacedCard'],
+    sheetIssues: ['infraSheetIssuesCard'],
     srdenBreakdown: ['infraSrdenTable'],
     divisionGrid: ['infraDivGrid'],
+    sidingTarget: ['infraSidingTargetChart'],
+    responsibility: ['infraRespChart'],
   },
+  tenders: {
+    kpis: ['tcKpiRow'],
+    runway: ['tcRunwayChart'],
+  },
+  indent: {
+    draftMessage: ['ipAuthorityCard'],
+    kpis: ['ipKpiRow'],
+    stages: ['ipStageGrid'],
+  },
+  livesources: {
+    cumulativeFailure: ['ldsCumulativeFailure'],
+    dailyPositions: ['ldsDailyPositions'],
+    hqSummary: ['ldsHqSummary'],
+    monthlyMachine: ['ldsMonthlyMachine'],
+    rdpsPoints: ['ldsRdpsPoints'],
+    fleetAvailability: ['ldsShortfallReasonsRaw'],
+  },
+};
+// Cards that existed when per-card control covered only these two tabs.
+// A login saved before 3-Dec-2026 has no record of the newer cards, so
+// those newer cards show (rather than silently disappearing).
+const LEGACY_KNOWN_WIDGETS = {
+  fleet: ['overviewKpis', 'ageDistribution', 'divisionSchedule', 'multiYearOutlook', 'cpohRyp'],
+  infra: ['overviewKpis', 'map', 'unplacedList', 'srdenBreakdown', 'divisionGrid'],
 };
 
 async function loadMyPermissions(){
@@ -9812,7 +9885,26 @@ function widgetAllowed(modKey, widgetId){
   if (!MY_PERMS.tabs.includes(modKey)) return false;
   const supported = WIDGET_ELEMENT_IDS[modKey];
   if (!supported || !(widgetId in supported)) return true; // not wired up yet -- show it
-  return ((MY_PERMS.widgets || {})[modKey] || []).includes(widgetId);
+  const w = MY_PERMS.widgets || {};
+  const saved = w[modKey];
+  if (!Array.isArray(saved)) return true;                 // cards never chosen for this tab: the whole tab shows
+  const known = (w._known && w._known[modKey]) || LEGACY_KNOWN_WIDGETS[modKey];
+  if (known && !known.includes(widgetId)) return true;    // card added after this login was last saved
+  return saved.includes(widgetId);
+}
+
+// SAMARTH Assistant on/off per login (3-Dec-2026). A login saved in the
+// admin portal from 3-Dec-2026 onwards carries widgets._known and the
+// 'assistant' key in tabs decides; older saved logins keep the Assistant.
+function assistantAllowed(){
+  if (!MY_PERMS) return true; // fail open, like the tabs
+  const w = MY_PERMS.widgets || {};
+  if (!w._known) return true;
+  return MY_PERMS.tabs.includes('assistant');
+}
+function applyAssistantPermission(){
+  const ok = assistantAllowed();
+  ['samBtn','samPanel'].forEach(id=>{ const el = document.getElementById(id); if (el) el.style.display = ok ? '' : 'none'; });
 }
 
 function applyTabPermissions(){
@@ -10030,6 +10122,7 @@ async function revealDashboard(){
     startDashboard();
     applyTabPermissions();
     applyWidgetPermissions();
+    applyAssistantPermission();
     fillUserMenu();
   }catch(err){
     loginLoading.style.display = 'none';
