@@ -54,6 +54,11 @@ DETAIL_FIELDS = [
     'actualPerSpell', 'actualTotal', 'pctActualVsStipulated',
     'cumBlockAvailedTotal', 'cumBlockAvailedEffective', 'cumProgressForMonth',
     'propTargetTillDate', 'monthlyTarget', 'remarks',
+    # Added 3-Dec-2026: the 10 time-loss columns the sheet has carried
+    # since the 01.12.2026 tab, sent by the new header-based
+    # daily_progress_sync.gs as [{label, minutes}] (non-zero only). The
+    # website already shows these as "Reasons the block was ineffective".
+    'lossReasons',
 ]
 
 
