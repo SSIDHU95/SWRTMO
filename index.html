@@ -1354,7 +1354,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .mk-chip{display:inline-flex; align-items:center; justify-content:center; gap:2px; height:22px; padding:0 6px; border-radius:11px;
     font-size:10.5px; font-weight:800; flex:none; box-sizing:border-box; margin-right:6px; line-height:1;}
   .mk-chip svg{width:14px; height:14px; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round;}
-  .mk-chip.t{background:#111827; color:#fff;} .mk-chip.nt{background:#fff; color:#111827; border:2px solid #111827;}
+  .mk-chip.t{background:var(--dc,#111827); color:#fff;} .mk-chip.nt{background:#fff; color:var(--dc,#111827); border:2px solid var(--dc,#111827);}
   .nm-leg-line{width:22px; height:0; border-top:4px solid; border-radius:2px; flex:none;}
   .leaflet-marker-icon > .mk{margin:0 auto;}
   /* zoomed out (whole SWR): compact markers -- machine icon only, same dark / white scheme; T / NT text from zoom 9 */
@@ -1375,7 +1375,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .iohpoh-pill{background:#FFFBEB; color:#B45309; display:inline-flex; align-items:center; gap:4px; font-size:9.5px; font-weight:700;
     text-transform:uppercase; letter-spacing:.04em; padding:2px 7px; border-radius:20px; margin-left:6px;}
   .leaflet-tooltip.swr-tip{background:#0F172A; color:#fff; border:none; font-family:var(--sans); font-size:11.5px;
-    padding:7px 10px; border-radius:7px; box-shadow:var(--shadow-md); max-width:230px; line-height:1.45;}
+    padding:7px 10px; border-radius:7px; box-shadow:var(--shadow-md); max-width:260px; line-height:1.45; white-space:normal; width:max-content;}
   .leaflet-tooltip.swr-tip b{color:#F59E0B;}
   .leaflet-tooltip.swr-tip .tip-src{color:#94A3B8; font-size:10px; display:block; margin-top:3px;}
   .leaflet-tooltip-top.swr-tip::before{border-top-color:#0F172A;}
@@ -3263,7 +3263,7 @@ function lastTeamProgressHtml(progressMachine){
   const last = progressMachine.dailyLog[progressMachine.dailyLog.length-1];
   const isNum = typeof last.value === 'number';
   const valueHtml = isNum
-    ? `${last.value.toLocaleString()} ${esc(progressMachine.unit||'')}`
+    ? `${last.value.toLocaleString()} ${esc(progressMachine.dailyLogUnit||progressMachine.unit||'')}`
     : `<span style="font-size:12.5px;">${esc(String(last.value))}</span>`;
   return `<div class="nm-dstat-row" style="margin-top:10px;">
     <div class="nm-dstat" style="flex:1;">
@@ -3287,14 +3287,15 @@ function last15DaysHtml(m){
   const rows = entries.map(e=>{
     const isNum = typeof e.value === 'number';
     const valHtml = isNum
-      ? `${e.value.toLocaleString()} ${esc(m.unit||'')}`
+      ? `${e.value.toLocaleString()} ${esc(m.dailyLogUnit||m.unit||'')}`
       : `<span style="opacity:.75;">${esc(String(e.value))}</span>`;
     return `<div class="dmachine-card" style="cursor:default;display:flex;justify-content:space-between;align-items:center;gap:10px;">
       <span class="dmname" style="font-size:12.5px;">${esc(fmtIsoDateShort(e.date))}</span>
       <span style="font-size:12.5px;text-align:right;">${valHtml}</span>
     </div>`;
   }).join('');
-  return dcard('Last 15 days — day by day', `From the Monthly Progress sheet &bull; most recent ${entries.length} day(s) with an entry`, rows);
+  const unitNote = (m.dailyLogUnit && m.dailyLogUnit !== m.unit) ? ` &bull; figures in ${m.dailyLogUnit==='m'?'metres':esc(m.dailyLogUnit)}, as the sheet records them` : '';
+  return dcard('Last 15 days — day by day', `From the Monthly Progress sheet &bull; most recent ${entries.length} day(s) with an entry${unitNote}`, rows);
 }
 
 // ---------------------------------------------------------------------
@@ -10270,8 +10271,9 @@ function stationIconHtml(st){
   return `<div class="mk mk-nt${approxCls}" style="--dc:${color}">${glyphSvg('nontamping')}<span class="mk-txt">NT</span>${countBadge}${flag}</div>`;
 }
 // machine icon + 'T' / 'NT' chip used in drawers and the legend (3-Dec-2026)
-function catChipHtml(cat){
-  return cat==='tamping' ? `<span class="mk-chip t" title="Tamping machine">${glyphSvg('tamping')}T</span>` : `<span class="mk-chip nt" title="Non-tamping machine">${glyphSvg('nontamping')}NT</span>`;
+function catChipHtml(cat, color){
+  const st = color ? ` style="--dc:${color}"` : '';
+  return cat==='tamping' ? `<span class="mk-chip t"${st} title="Tamping machine">${glyphSvg('tamping')}T</span>` : `<span class="mk-chip nt"${st} title="Non-tamping machine">${glyphSvg('nontamping')}NT</span>`;
 }
 function stationIconSize(st){
   if (st.kind === 'depot') return [30,30];
@@ -10303,11 +10305,11 @@ function buildMarkers(){
     });
     const typesTxt = [...new Set(st.machines.map(m=>m.type))].join(', ');
     const nTip = st.machines.filter(m=>m.cat==='tamping').length;
-    const catTxt = `${nTip} tamping, ${st.machines.length - nTip} non-tamping`;
+    const catTxt = [nTip ? `${nTip} tamping` : '', (st.machines.length - nTip) ? `${st.machines.length - nTip} non-tamping` : ''].filter(Boolean).join(', ');
     const names = st.machines.map(m=>m.machine).join(', ');
     const depotTxt = st.kind === 'depot' ? `<br><span style="color:#FBBF24;">${esc(st.depotLabel||'Depot / workshop')}</span>` : '';
     marker.bindTooltip(
-      `<b>${esc(code)}</b> &mdash; ${st.machines.length} machine(s): ${catTxt}<br>${esc(names)}<span class="tip-src">${esc(typesTxt)} &bull; ${esc(NMDATA.divName[st.div]||st.div)}</span>${depotTxt}`,
+      `<b>${esc(code)}</b> &mdash; ${st.machines.length} machine(s)<br><span style="color:#CBD5E1;">${catTxt}</span><br>${esc(names)}<span class="tip-src">${esc(typesTxt)} &bull; ${esc(NMDATA.divName[st.div]||st.div)}</span>${depotTxt}`,
       {className:'swr-tip', direction:'top', offset:[0,-16]}
     );
     marker.on('click', ()=> openStationDrawer(code));
@@ -10597,7 +10599,7 @@ function openStationDrawer(code){
   if (!st) return;
   const body = st.machines.map((m,i)=>`
     <div class="mlist-item" data-machine-idx="${i}" data-station="${esc(code)}">
-      <div class="t1">${catChipHtml(m.cat)}${esc(m.machine)} ${machineStatusPillHtml(m)}</div>
+      <div class="t1">${catChipHtml(m.cat, NMDATA.divColor[st.div])}${esc(m.machine)} ${machineStatusPillHtml(m)}</div>
       <div class="t2">${esc(m.typeName)} &bull; ${m.cat==='tamping'?'Tamping':'Non-tamping'} &bull; ${m.block ? esc(m.block) : '&mdash;'}</div>
     </div>`).join('');
   const conf = st.confidence || 'surveyed';
@@ -10642,19 +10644,23 @@ function progressBarHtml(m){
   </div>`;
 }
 
+function rowLooksShifted(m){
+  return m && m.block != null && /^\s*\d+(\.\d+)?\s*$/.test(String(m.block));
+}
+
 function detailBulletsHtml(m){
   const rows = [];
   if (m.block) rows.push(['Block worked', esc(m.block) + (m.line ? ' <span style="color:var(--faint)">('+esc(m.line)+' line)</span>' : '')]);
-  if (m.kmFrom || m.kmTo) rows.push(['Worked at km', `<span class="num">${esc(m.kmFrom||'?')} &rarr; ${esc(m.kmTo||'?')}</span>`]);
+  if (m.kmFrom || m.kmTo) rows.push(['Worked at km', `<span class="num">${(m.kmFrom && m.kmTo) ? esc(m.kmFrom)+' &rarr; '+esc(m.kmTo) : esc(m.kmFrom||m.kmTo)}</span>`]);
   // NOTE (fixed 19-Oct-2026): the sheet's "Block availed From/To" columns
   // store a clock time as a bare decimal (12.3 = 12:30, 14.4 = 14:40, NOT
   // 12.3 hours) -- parse_daily3.py's fmt_hhmm() now converts these to real
   // "HH:MM" strings before they ever reach this file, so this just renders
   // them; no " .30"/" .40"-looking decimal is shown here any more.
-  if (m.timeFrom || m.timeTo) rows.push(['Block timing', `<span class="num">${esc(m.timeFrom||'?')} &ndash; ${esc(m.timeTo||'?')} hrs</span>`]);
+  if (m.timeFrom || m.timeTo) rows.push(['Block timing', `<span class="num">${(m.timeFrom && m.timeTo) ? esc(m.timeFrom)+' &ndash; '+esc(m.timeTo) : esc(m.timeFrom||m.timeTo)} hrs</span>`]);
   if (m.corridorTiming) rows.push(['Corridor block sanctioned', `<span class="num">${esc(m.corridorTiming)}</span>`]);
   if (m.srDen) rows.push(['Section (Sr. DEN)', esc(m.div||'')+' Sr.DEN/'+esc(m.srDen)]);
-  if (m.dutyStart || m.dutyEnd) rows.push(['Duty hours', `<span class="num">${esc(m.dutyStart||'?')} &ndash; ${esc(m.dutyEnd||'?')} hrs</span>`]);
+  if (m.dutyStart || m.dutyEnd) rows.push(['Duty hours', `<span class="num">${(m.dutyStart && m.dutyEnd) ? esc(m.dutyStart)+' &ndash; '+esc(m.dutyEnd) : esc(m.dutyStart||m.dutyEnd)} hrs</span>`]);
   // ---- block-utilisation figures (added 19-Oct-2026, per the user's
   // request to show total block granted/stipulated/effective/ineffective
   // minutes, not just the progress-km bar below). 'Total block granted' is
@@ -10664,7 +10670,7 @@ function detailBulletsHtml(m){
     const bits = [];
     if (m.blockGrantedGross != null) bits.push(`${m.blockGrantedGross} min gross`);
     if (m.blockGrantedEff != null) bits.push(`${m.blockGrantedEff} min effective`);
-    rows.push(['Stipulated block granted', `<span class="num">${esc(bits.join(' &bull; '))}</span>`]);
+    rows.push(['Stipulated block granted', `<span class="num">${bits.map(esc).join(' &bull; ')}</span>`]);
   }
   if (m.durationMin != null) rows.push(['Block duration availed', `<span class="num">${m.durationMin} min</span>`]);
   if (m.effBlockMin != null) rows.push(['Effective block', `<span class="num">${m.effBlockMin} min</span>`]);
@@ -10756,9 +10762,13 @@ function openMachineDrawer(code, idx){
     <div class="nm-dstat"><div class="l">Division</div><div class="v" style="font-size:13px;">${esc(m.div)}</div></div>
     ${statusStatRow}
   </div>`;
-  const bullets = detailBulletsHtml(m);
-  const bar = progressBarHtml(m);
-  const lossHtml = lossReasonsHtml(m);
+  // 3-Dec-2026: when the Daily Progress tab's columns have moved (e.g. the
+  // 01.12.2026 tab, where "Block Section" holds a minutes figure like 5),
+  // the block/time/km figures are wrong -- say so instead of showing them.
+  const shifted = rowLooksShifted(m);
+  const bullets = shifted ? `<div class="remarktext" style="border-left:3px solid #F59E0B;">Today's block details could not be read correctly from the Daily Progress sheet (its columns appear to have moved), so they are not shown. Work done is shown below as written in the sheet.</div>` : detailBulletsHtml(m);
+  const bar = shifted ? '' : progressBarHtml(m);
+  const lossHtml = shifted ? '' : lossReasonsHtml(m);
   const workDone = m.workDone ? `<div class="remarktext"><b>Work done today:</b><br>${esc(m.workDone)}</div>` : '';
   // 18-Nov-2026: "last team's progress" from the Monthly Progress sheet,
   // shown below the existing Daily Progress content -- findProgressMachine
@@ -10768,7 +10778,7 @@ function openMachineDrawer(code, idx){
   const confPill = `<span class="conf-pill ${conf}"><span class="ring"></span>${esc(CONF_LABEL[conf]||conf)}</span>`;
   const src = `<div class="srcline">${confPill}<br><br>Position source: ${esc(m.source||'not available')}</div>`;
   const gotoBtn = `<button class="nm-gotoprogress" data-gotomachine="${esc(m.machine)}">View this machine's full-year Progress vs Target &rarr;</button>`;
-  openDrawer(esc(m.machine), `Section: ${esc(m.block||'&mdash;')} &bull; Daily Progress as of ${esc(NMDATA.kpi.asOf||'')}`, back+gotoBtn+stats+bullets+bar+lossHtml+workDone+lastTeamHtml+src);
+  openDrawer(esc(m.machine), `Section: ${(!shifted && m.block) ? esc(m.block) : '&mdash;'} &bull; Daily Progress as of ${esc(NMDATA.kpi.asOf||'')}`, back+gotoBtn+stats+bullets+bar+lossHtml+workDone+lastTeamHtml+src);
   const backBtn = document.querySelector('#nmDBody [data-backto]');
   if (backBtn) backBtn.addEventListener('click', ()=> openStationDrawer(backBtn.dataset.backto));
   const gBtn = document.querySelector('#nmDBody [data-gotomachine]');
@@ -10897,7 +10907,20 @@ else if (document.querySelector('#tabNav button[data-mod="overview"].active')) i
 // When `d` is falsy (no live payload this run, the honest-degradation
 // case), this does nothing new -- the already-rendered baked fallback
 // just keeps showing, exactly as the 13-Nov-2026 morning fix intended.
-window.NM = { closeDrawer, initMap, setData: function(d){
+function focusStation(code){
+  const st = NMDATA && NMDATA.stations && NMDATA.stations[code];
+  if (!st) return false;
+  if (typeof goToModule === 'function') goToModule('overview');
+  setTimeout(()=>{
+    initMap();
+    if (nmMap){ nmMap.invalidateSize(); nmMap.setView([st.lat, st.lon], 12); }
+    const el = document.getElementById('nmMap');
+    if (el) el.scrollIntoView({behavior:'smooth', block:'center'});
+    openStationDrawer(code);
+  }, 250);
+  return true;
+}
+window.NM = { closeDrawer, initMap, focusStation, setData: function(d){
   if (!d) { tryInitAll(); return; }
   NMDATA = d;
   // Added 15-Nov-2026: run every machine object through liveDetailAliases()
@@ -11099,8 +11122,8 @@ window.NM = { closeDrawer, initMap, setData: function(d){
     elPanel.classList.add('open');
     if (!opened){
       opened = true;
-      botSay("Hi! I'm the SAMARTH Assistant. I can answer quick status questions, draft a Sr.DEN message, jump to a tab, or give you today's summary — all without leaving this box.");
-      showChips(['Daily summary','Draft a message','Help'], label=>handle(label));
+      botSay("Hi! I'm the SAMARTH Assistant. Ask me where a machine is, its progress, IOH/POH or exceptions — e.g. \"where is DUO 3324\", \"machines behind target\", \"not working more than 7 days\" — or tap below.");
+      showChips(['Morning brief','Behind target','Not working > 7 days','Overdue for release','Draft a message','Help'], label=>handle(label));
     }
   }
   elBtn.addEventListener('click', ()=>{
@@ -11325,8 +11348,177 @@ window.NM = { closeDrawer, initMap, setData: function(d){
   }
 
   function showHelp(){
-    botSay("Here's what I can do:\n• Status — ask things like \"fleet size\", \"open exceptions\", \"overall progress\"\n• Draft a message — say \"draft progress message for UBL\" or just \"draft a message\"\n• Navigate — say \"go to fleet health\" or \"open indent position\"\n• Daily summary — ask for \"today's summary\"\n• Machine lookup — say \"machine SQRS 37&38\"\n• Jurisdiction status — ask \"status of UBL Sr.DEN/W\"");
-    showChips(['Daily summary','Draft a message'], label=>handle(label));
+    botSay("Here's what I can answer (from today's data):\n• A machine — \"where is DUO 3324\", \"progress of MPT 56943\", \"IOH/POH of DUO 8154\", \"what happened to DTE 57083\" (the number alone also works)\n• A place — \"machines at RGI\"\n• Progress — \"behind target\", \"ahead of target\", \"division-wise progress\", \"progress of Sr.DEN/C Mysuru\", \"tamping vs non-tamping progress\"\n• IOH/POH — \"overdue for release\", \"IOH/POH due this month\", \"under IOH/POH now\", \"IOH/POH overdue as per norms\"\n• Exceptions — \"not working more than 7 days\", \"today's exceptions\", \"breakdowns today\"\n• Counts — \"how many tamping machines in Hubballi\", \"show all MDUs\"\n• Morning brief, draft a Sr.DEN message, or \"go to fleet health\".");
+    showChips(['Morning brief','Behind target','Draft a message'], label=>handle(label));
+  }
+
+  // ----------------------------------------------------------------------
+  // Answer pack (3-Dec-2026, Phase 1). Every answer is prepared in Python
+  // by the daily refresh (pipeline/sources/assistant_pack.py) from the
+  // same data the tabs show; this code only finds the right one. Each
+  // answer names its tab and is shown only if this login may see that tab.
+  // ----------------------------------------------------------------------
+  const PACK_TAB = {overview:'Overview', progress:'Progress vs Target', fleet:'Fleet Health', exceptions:'Exceptions & Downtime'};
+  function pack(){ return (typeof DATA !== 'undefined' && DATA && DATA.assistant) ? DATA.assistant : null; }
+  function packAllowed(tab){ return (typeof tabAllowed !== 'function') || tabAllowed(tab); }
+  function packNoAccess(tab){ botSay(`That information is on the ${PACK_TAB[tab]||tab} tab, which isn't switched on for your login.`); }
+  function botAnswer(text, actions){
+    const wrap = document.createElement('div');
+    wrap.className = 'sam-draftwrap';
+    const box = document.createElement('div');
+    box.className = 'sam-msg bot';
+    box.style.maxWidth = '100%';
+    box.textContent = text;
+    wrap.appendChild(box);
+    if (actions && actions.length){
+      const bar = document.createElement('div');
+      bar.className = 'sam-actions';
+      bar.style.flexWrap = 'wrap';
+      actions.forEach(a=>{
+        const b = document.createElement('button');
+        b.textContent = a.label;
+        b.addEventListener('click', a.fn);
+        bar.appendChild(b);
+      });
+      wrap.appendChild(bar);
+    }
+    elMsgs.appendChild(wrap);
+    scrollMsgs();
+  }
+  function openTabAction(tab){ return {label:'Open ' + (PACK_TAB[tab]||tab), fn:()=>{ elPanel.classList.remove('open'); goToModule(tab); }}; }
+  function mapAction(code){ return {label:'Show on map', fn:()=>{ elPanel.classList.remove('open'); if (window.NM && window.NM.focusStation) window.NM.focusStation(code); }}; }
+  function packSay(item, extra){
+    if (!item) return false;
+    if (!packAllowed(item.tab)){ packNoAccess(item.tab); return true; }
+    const acts = [];
+    if (item.station) acts.push(mapAction(item.station));
+    acts.push(openTabAction(item.tab));
+    botAnswer(item.text, acts.concat(extra||[]));
+    return true;
+  }
+  function packKey(s){
+    const P = pack() || {};
+    s = String(s||'').toUpperCase().replace(/\(.*?\)/g,'').replace(/[^A-Z0-9]/g,'');
+    const m = s.match(/^([A-Z]+)(\d+)/);
+    if (!m) return s;
+    const pre = (P.aliases||{})[m[1]] || m[1];
+    return pre + String(parseInt(m[2],10));
+  }
+  const PART_ORDER = [['loc','Where'],['prog','Progress'],['exc','Exception'],['fleet','IOH/POH']];
+  function packMachine(k, lower){
+    const P = pack(); const mc = P.machines[k];
+    if (!mc) return false;
+    let want = [];
+    if (/where|locat|place|station|map|stabled|position/.test(lower)) want.push('loc');
+    if (/progress|target|\bkm\b|achiev/.test(lower)) want.push('prog');
+    if (/happen|exception|fail|breakdown|why|problem|issue|\bdown\b|not working/.test(lower)) want.push('exc');
+    if (/ioh|poh|overhaul|release|norm/.test(lower)) want.push('fleet');
+    if (!want.length) want = PART_ORDER.map(p=>p[0]);
+    const lines = [], tabs = [];
+    let station = null, blocked = [];
+    PART_ORDER.forEach(([p,label])=>{
+      if (!want.includes(p)) return;
+      const part = mc.parts[p];
+      if (!part) return;
+      if (!packAllowed(part.tab)){ blocked.push(part.tab); return; }
+      lines.push(`${label}: ${part.text}`);
+      if (!tabs.includes(part.tab)) tabs.push(part.tab);
+      if (part.station) station = part.station;
+    });
+    const head = `${mc.name}${mc.type?' ('+mc.type+', '+(mc.cat==='tamping'?'tamping':'non-tamping')+')':''}`;
+    if (!lines.length){
+      if (blocked.length){ packNoAccess(blocked[0]); return true; }
+      botSay(`${head}: I don't have that information in today's data.`);
+      return true;
+    }
+    const acts = [];
+    if (station) acts.push(mapAction(station));
+    if (mc.parts.prog && packAllowed('progress') && typeof window.openMachineDetailDrawer === 'function')
+      acts.push({label:'Machine details', fn:()=>{ elPanel.classList.remove('open'); goToModule('progress'); setTimeout(()=>window.openMachineDetailDrawer(mc.name), 120); }});
+    tabs.filter(t=>t!=='overview').forEach(t=>acts.push(openTabAction(t)));
+    botAnswer(head + '\n' + lines.join('\n'), acts);
+    return true;
+  }
+  function packFindMachines(text){
+    const P = pack(); const found = [];
+    const re = /([A-Za-z]{1,6})[\s\-\/]*(\d{1,6})/g; let m;
+    while ((m = re.exec(text))){
+      const k = packKey(m[1] + m[2]);
+      if (P.machines[k] && !found.includes(k)) found.push(k);
+    }
+    return found;
+  }
+  function packFindByNumber(text){
+    const P = pack(); const out = [];
+    (text.match(/\b\d{3,6}\b/g) || []).forEach(n=>{
+      (P.byNumber[String(parseInt(n,10))] || []).forEach(k=>{ if (!out.includes(k)) out.push(k); });
+    });
+    return out;
+  }
+  const DIV_WORDS = {UBL:/\b(ubl|hubballi|hubli)\b/, SBC:/\b(sbc|bengaluru|bangalore)\b/, MYS:/\b(mys|mysuru|mysore)\b/};
+  function packDiv(lower){ for (const d in DIV_WORDS) if (DIV_WORDS[d].test(lower)) return d; return null; }
+  function tryPack(text){
+    const P = pack();
+    if (!P) return false;
+    const lower = text.toLowerCase();
+    const L = P.lists || {};
+
+    if (/brief|daily summary|today.?s summary|summary|digest|snapshot|morning/.test(lower)){
+      if (!packAllowed('overview')){ packNoAccess('overview'); return true; }
+      botDraft(P.brief.text);
+      return true;
+    }
+    // a machine named with its type ("DUO 3324", "mpt56943") comes first
+    const named = packFindMachines(text);
+    if (named.length === 1) return packMachine(named[0], lower);
+    if (named.length > 1){ botSay('Which machine?'); showChips(named.map(k=>P.machines[k].name), n=>{ clearChips(); packMachine(named.find(k=>P.machines[k].name===n), lower); }); return true; }
+
+    const nw = lower.match(/(?:more than|over|above|>\s*|at least)\s*(\d{1,4})\s*days?/);
+    if (nw || /not working|idle|not availing|lying idle|since long/.test(lower)){
+      const n = nw ? parseInt(nw[1],10) : 7;
+      const W = P.notWorking;
+      if (!packAllowed(W.tab)){ packNoAccess(W.tab); return true; }
+      const rows = (W.rows||[]).filter(r=>r.days > n);
+      const shown = rows.slice(0, 12).map(r=>'• ' + r.line);
+      const more = rows.length > 12 ? `\n…and ${rows.length - 12} more.` : '';
+      botAnswer(`${rows.length} machine(s) not working for more than ${n} days, as on ${W.asOf}:` + (shown.length ? '\n' + shown.join('\n') : '') + more, [openTabAction(W.tab)]);
+      return true;
+    }
+    const sd = lower.match(/sr\.?\s*den\s*[\/\-.]?\s*(hq|n|s|e|w|c)\b/);
+    if (sd){
+      const code = sd[1].toUpperCase();
+      const div = packDiv(lower);
+      const keys = Object.keys(P.srden||{}).filter(k=>k.endsWith('/' + code) && (!div || k.startsWith(div)));
+      if (keys.length === 1) return packSay(P.srden[keys[0]]);
+      if (keys.length > 1){ botSay('Which division?'); showChips(keys, k=>{ clearChips(); packSay(P.srden[k]); }); return true; }
+    }
+    if (/overdue.{0,20}release|release.{0,20}(overdue|pending|due)|not (yet )?released|waiting.{0,12}release/.test(lower)) return packSay(L.overdueRelease);
+    if (/(ioh|poh).{0,30}overdue|overdue.{0,30}(ioh|poh|norm)|as per norm/.test(lower)) return packSay(L.overdueNorms);
+    if (/(ioh|poh).{0,30}(\bdue\b|planned|scheduled|upcoming|this month|next month)|(\bdue\b|planned|upcoming|scheduled).{0,30}(ioh|poh)/.test(lower)) return packSay(L.iohDue);
+    if (/(under|in|currently|now|ongoing).{0,15}(ioh|poh|overhaul)|(ioh|poh).{0,15}(now|currently|ongoing)/.test(lower)) return packSay(L.underIoh);
+    if (/(behind|below|lagging|short of|less than|not meeting).{0,25}target|under.?perform|poor progress/.test(lower)) return packSay(L.behind);
+    if (/(ahead|above|exceed|over|beyond).{0,25}target|best perform|top perform/.test(lower)) return packSay(L.ahead);
+    if (/tamping.{0,20}(vs|versus|v\/s|and|compared).{0,20}non.?tamping|non.?tamping.{0,20}(vs|versus|v\/s|and).{0,20}tamping/.test(lower) && /progress|target|perform/.test(lower)) return packSay(L.tampingProgress);
+    if (/progress/.test(lower) && /(division.?wise|divisional|by division|each division|all division|division)/.test(lower)) return packSay(L.divProgress);
+    if (/breakdown|break down|failure|failed/.test(lower)) return packSay(L.breakdowns);
+    if (/exception|downtime/.test(lower)) return packSay(L.excByCat);
+    if (/how many|count|number of|total/.test(lower) && /machine|tamping|fleet/.test(lower)){
+      const d = packDiv(lower);
+      return packSay((P.counts||{})[d || 'ALL'] || (P.counts||{}).ALL);
+    }
+    // a bare number ("3324") after the list questions, so "7 days" etc. never land here
+    const byNum = packFindByNumber(text);
+    if (byNum.length === 1) return packMachine(byNum[0], lower);
+    if (byNum.length > 1){ botSay('Which machine?'); showChips(byNum.map(k=>P.machines[k].name), n=>{ clearChips(); packMachine(byNum.find(k=>P.machines[k].name===n), lower); }); return true; }
+    // a machine type ("show all MDUs")
+    const upper = text.toUpperCase();
+    const types = Object.keys(P.types||{});
+    const tHit = types.find(t=>new RegExp('\\b' + t.replace(/[^A-Z0-9]/g,'') + 'S?\\b').test(upper.replace(/[^A-Z0-9 ]/g,' ')));
+    if (tHit) return packSay(P.types[tHit]);
+    // a place code ("machines at RGI", "RGI")
+    const codes = (upper.match(/\b[A-Z]{2,5}\b/g) || []).filter(c=>(P.stations||{})[c]);
+    if (codes.length && (codes.length === 1)) return packSay(P.stations[codes[0]]);
+    return false;
   }
 
   // ----------------------------------------------------------------------
@@ -11351,8 +11543,9 @@ window.NM = { closeDrawer, initMap, setData: function(d){
     }
 
     if (/^(hi|hello|hey|help|what can you do|commands?)\b/.test(lower)){ showHelp(); return; }
-    if (/daily summary|today.?s summary|digest|snapshot|summary of today/.test(lower)){ dailySummary(); return; }
+    if (!pack() && /daily summary|today.?s summary|digest|snapshot|summary of today/.test(lower)){ dailySummary(); return; }
     if (/draft|compose|write.*message|release update/.test(lower)){ startDraftFlow(text); return; }
+    if (tryPack(text)) return;
     if (tryJurisdictionStatus(text)) return;
     if (tryMachineLookup(text)) return;
 
