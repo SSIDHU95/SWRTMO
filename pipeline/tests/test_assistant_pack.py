@@ -137,3 +137,16 @@ class TestDailyLogUnit(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestLossReasonsPassThrough(unittest.TestCase):
+    """3-Dec-2026: the new Daily Progress sync sends the 10 time-loss
+    columns as lossReasons; they must reach the map's machine panel."""
+
+    def test_loss_reasons_kept(self):
+        from sources import daily_positions
+        payload = dict(asOfDate='01.12.2026', machines=[dict(
+            machine='MPT 56943', div='MYS', stabledAt='SHYP', blockSection='SHYP -KNVH',
+            lossReasons=[dict(label='Setting up time', minutes=5)])])
+        pos = daily_positions.extract_positions(payload)['positions']
+        self.assertEqual(pos['MPT 56943']['lossReasons'], [dict(label='Setting up time', minutes=5)])
