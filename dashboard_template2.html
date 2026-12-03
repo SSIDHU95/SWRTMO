@@ -1310,12 +1310,13 @@ svg.leaflet-image-layer.leaflet-interactive path {
     font-family:var(--sans); font-weight:800; font-size:12px; letter-spacing:.02em; cursor:pointer; box-sizing:border-box;
     box-shadow:0 2px 6px rgba(15,23,42,.4); line-height:1;}
   .mk svg{width:16px; height:16px; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; flex:none;}
-  .mk-t{width:46px; background:#111827; color:#fff; border:2.5px solid #fff;}
-  .mk-nt{width:52px; background:#fff; color:#111827; border:3px solid #111827; font-size:11px;}
-  .mk-both{width:92px; gap:0; border:2.5px solid #111827; background:#111827;}
+  /* 3-Dec-2026: colour = division (--dc, same as the track line); filled = tamping, white with coloured outline = non-tamping */
+  .mk-t{width:46px; background:var(--dc,#111827); color:#fff; border:2.5px solid #fff;}
+  .mk-nt{width:52px; background:#fff; color:var(--dc,#111827); border:3px solid var(--dc,#111827); font-size:11px;}
+  .mk-both{width:92px; gap:0; border:2.5px solid var(--dc,#111827); background:var(--dc,#111827);}
   .mk-both .mk-l, .mk-both .mk-r{flex:1; height:100%; display:flex; align-items:center; justify-content:center; gap:2px; font-size:11px;}
   .mk-both .mk-l{color:#fff; border-radius:12px 0 0 12px;}
-  .mk-both .mk-r{color:#111827; background:#fff; border-radius:0 12px 12px 0;}
+  .mk-both .mk-r{color:var(--dc,#111827); background:#fff; border-radius:0 12px 12px 0;}
   .mk.approx{border-style:dashed; border-color:#F59E0B;}
   .mk .stn-count{top:-11px; right:auto; left:50%; transform:translateX(-50%); z-index:2;} /* total machines here, centred over the whole marker */
   .mk-chip{display:inline-flex; align-items:center; justify-content:center; gap:2px; height:22px; padding:0 6px; border-radius:11px;
@@ -1710,7 +1711,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
       <div class="card">
         <div class="cardhead">
-          <div><h3>Live Machine Map</h3><div class="cap">Every track machine in today's Daily Progress, plotted on actual RDPS-surveyed track geometry across all three divisions &bull; T = tamping, NT = non-tamping, number = machines at that spot, track line colour = division &bull; click a pin for full detail</div></div>
+          <div><h3>Live Machine Map</h3><div class="cap">Every track machine in today's Daily Progress, plotted on actual RDPS-surveyed track geometry across all three divisions &bull; T = tamping (filled), NT = non-tamping (outline), number = machines at that spot, colour = division &bull; click a pin for full detail</div></div>
         </div>
         <div class="nm-toolbar">
           <div class="nm-chipgroup" id="nmDivChips"></div>
@@ -9564,9 +9565,9 @@ function stationIconHtml(st){
   }
   const nT = st.machines.filter(m=>m.cat==='tamping').length;
   const nN = st.machines.length - nT;
-  if (nT && nN) return `<div class="mk mk-both${approxCls}"><span class="mk-l">${glyphSvg('tamping')}<span class="mk-txt">T</span></span><span class="mk-r">${glyphSvg('nontamping')}<span class="mk-txt">NT</span></span>${countBadge}${flag}</div>`;
-  if (nT) return `<div class="mk mk-t${approxCls}">${glyphSvg('tamping')}<span class="mk-txt">T</span>${countBadge}${flag}</div>`;
-  return `<div class="mk mk-nt${approxCls}">${glyphSvg('nontamping')}<span class="mk-txt">NT</span>${countBadge}${flag}</div>`;
+  if (nT && nN) return `<div class="mk mk-both${approxCls}" style="--dc:${color}"><span class="mk-l">${glyphSvg('tamping')}<span class="mk-txt">T</span></span><span class="mk-r">${glyphSvg('nontamping')}<span class="mk-txt">NT</span></span>${countBadge}${flag}</div>`;
+  if (nT) return `<div class="mk mk-t${approxCls}" style="--dc:${color}">${glyphSvg('tamping')}<span class="mk-txt">T</span>${countBadge}${flag}</div>`;
+  return `<div class="mk mk-nt${approxCls}" style="--dc:${color}">${glyphSvg('nontamping')}<span class="mk-txt">NT</span>${countBadge}${flag}</div>`;
 }
 // machine icon + 'T' / 'NT' chip used in drawers and the legend (3-Dec-2026)
 function catChipHtml(cat){
@@ -9739,11 +9740,11 @@ function renderLegend(){
   html += `<div class="nm-leg-row"><span class="mk mk-t" style="position:static; flex:none;">${glyphSvg('tamping')}T</span><span class="nm-leg-label"><b>Tamping</b> machine${ex('tamping')}</span></div>`;
   html += `<div class="nm-leg-row"><span class="mk mk-nt" style="position:static; flex:none;">${glyphSvg('nontamping')}NT</span><span class="nm-leg-label"><b>Non-tamping</b> machine${ex('nontamping')}</span></div>`;
   html += `<div class="nm-leg-row"><span class="mk mk-both" style="position:static; flex:none;"><span class="mk-l">${glyphSvg('tamping')}T</span><span class="mk-r">${glyphSvg('nontamping')}NT</span></span><span class="nm-leg-label">Both types at this place</span></div>`;
-  html += '<div class="nm-leg-row"><span class="nm-leg-label" style="color:#64748B;">Zoomed out, markers show the machine icon only; zoom in to see T / NT.</span></div>';
+  html += '<div class="nm-leg-row"><span class="nm-leg-label" style="color:#64748B;">Filled = tamping, white with coloured outline = non-tamping. Zoomed out, markers show the machine icon only; zoom in to see T / NT.</span></div>';
   html += `<div class="nm-leg-row"><span class="nm-leg-badge square" style="background:#B45309;">${depotGlyphSvg()}</span><span class="nm-leg-label">Depot / workshop (CPOH, ZBD, STMRD)</span></div>`;
   html += '<div class="nm-leg-row" style="margin-top:8px;"><span class="stn-count" style="position:static; flex:none;">3</span><span class="nm-leg-label">Number on top = total machines here (tamping + non-tamping)</span></div>';
   html += '<div class="nm-leg-row"><span class="stn-iohpoh-flag" style="position:static;"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></span><span class="nm-leg-label">Machine currently under IOH/POH</span></div>';
-  html += '<h4 style="margin-top:10px;">Track line colour = Division</h4>';
+  html += '<h4 style="margin-top:10px;">Colour = Division (markers and track lines)</h4>';
   Object.keys(NMDATA.divColor).filter(d=>d!=='SHARED').forEach(d=>{
     html += `<div class="nm-leg-row"><span class="nm-leg-line" style="border-color:${NMDATA.divColor[d]}"></span><span class="nm-leg-label">${esc(NMDATA.divName[d]||d)}</span></div>`;
   });
