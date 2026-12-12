@@ -2047,6 +2047,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <div class="chartwrap" style="height:280px; margin-top:6px;"><div id="ovYoyChart" class="svgchart"></div></div>
     </div>
 
+    <div class="card" id="sheetChecks-progress" style="display:none;"></div>
   </section>
 
   <!-- ============ SHORTFALL ============ -->
@@ -2086,6 +2087,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <div class="sfraw-legend" id="sfRawChartLegend"></div>
       <div id="sfRawTypeChart"></div>
     </div>
+    <div class="card" id="sfRawRecon" style="display:none;"></div>
+    <div class="card" id="sheetChecks-shortfall" style="display:none;"></div>
   </section>
 
   <!-- ============ EXCEPTIONS ============ -->
@@ -3627,6 +3630,7 @@ function openDeputedOutDrawer(){
 // mean much since targets are set per machine type, not per division).
 // ---------------------------------------------------------------------
 function openDivProgressDrawer(){
+  if (PMX() && PMX().scopes.fleet) return openPmxOverallDrawer('W');
   const dr = DATA.progress.divRollup;
   const mt = DATA.progress.mtypeRollup;
   const totA = mt.reduce((s,d)=>s+d.actualToDate,0), totT = mt.reduce((s,d)=>s+d.targetToDate,0);
@@ -3898,7 +3902,10 @@ function renderKpis(){
     {l:'Machines Working', v:active, hint:'by division & Sr.DEN, exhaustive', fn:()=>openMachinesWorkingDrawer()},
     {l:'Under IOH/POH', v:iohpoh, hint:'per Exception Sheet — days designated & elapsed', fn:()=>openIohPohDrawer()},
     {l:'Deputed Out', v:deputed, hint:'click a machine for progress given', fn:()=>openDeputedOutDrawer()},
-    {l:'Overall % Progress', v:fmtPct(overallPct), hint:'by machine type, not division', fn:()=>openDivProgressDrawer()},
+    (function(){ const X = PMX(), F = X && X.scopes.fleet, km = F && F.tamping.km;
+      if (!km) return {l:'Overall % Progress', v:fmtPct(overallPct), hint:'by machine type, not division', fn:()=>openDivProgressDrawer()};
+      const sep = (F.tamping.separate||[]).map(d=>`${esc(d.type)} ${d.pText} (${esc(d.unit)})`).join(' &bull; ');
+      return {l:'Tamping Progress (Km)', v:km.pText, hint:(sep?sep+' &bull; ':'')+'non-tamping by type', fn:()=>openDivProgressDrawer()}; })(),
     {l:'Open Exceptions', v:excOpen, hint:'click for full list', fn:()=>openExceptionsDrawer()},
   ];
   document.getElementById('kpiRow').innerHTML = kpis.map((k)=>
@@ -3974,9 +3981,135 @@ function sortRows(rows, state){
 // release) banners below, so a jurisdiction with genuinely zero pending
 // items this run still shows up with an honest "0", instead of
 // disappearing as if it didn't exist.
+// =====================================================================
+// Package B (13-Dec-2026) -- progress figures and messages come from
+// progress.metrics, built once in the pipeline (progress_metrics.py), so
+// the Overview tile, the drawers, the division views and the messages
+// always agree. The user's decisions (12-Dec-2026): Tamping in Km with UNI
+// in turnouts kept apart; her sheet's own % is the official figure (only
+// groupings the sheet has no row for are calculated); no median; Year-on-
+// Year on the same completed months; working division from the Daily
+// Progress sheet with a Home view; Dy.CE/CN and agencies with their own
+// messages; deputed machines counted in SWR totals. An older payload has
+// no metrics, and every function below then falls back to the previous
+// code unchanged.
+// =====================================================================
+function PMX(){ const p = (typeof DATA!=='undefined' && DATA && DATA.progress) || {}; return (p.metrics && p.metrics.version) ? p.metrics : null; }
+function pmxCls(p){ return p==null ? '' : (p>=1 ? 'good' : (p>=0.85 ? 'warn' : 'bad')); }
+function pmxNum(v){
+  if (v==null || !isFinite(v)) return '—';
+  if (Math.abs(v)>=1000) return Math.round(v).toLocaleString('en-US');
+  return Math.abs(v-Math.round(v))>1e-9 ? v.toFixed(1) : String(Math.round(v));
+}
+// A % to one decimal, half up from its stored digits (0.5045 -> 50.5%), never 100.0% when below 100%.
+function pmxPct(v){
+  if (v==null || !isFinite(v)) return '—';
+  let r = Math.round(parseFloat((v*1000).toFixed(6)))/10;
+  if (r===100 && v<1) r = 99.9;
+  return r.toFixed(1)+'%';
+}
+function pmxUnitWord(u){ return u==='T/O' ? 'turnouts' : (u||''); }
+function pmxScopeStats(sc){
+  const T = sc.tamping, N = sc.nonTamping, items = [{l:'Machines', v: String(sc.machineCount)}];
+  if (T.km) items.push({l:`Tamping Km (${T.km.types.join(', ')})`, v: T.km.pText, cls: pmxCls(T.km.p)});
+  (T.separate||[]).forEach(d=> items.push({l:`${d.type} (${pmxUnitWord(d.unit)})`, v: d.pText, cls: pmxCls(d.p)}));
+  if (N.typesN) items.push({l:'Non-tamping types on target', v: `${N.typesOn} of ${N.typesN}`});
+  return statRow(items);
+}
+function pmxTypeRow(d, onClick){
+  const label = d.main ? d.type : `${d.type} (${d.unit})`;
+  return breakRow(label, `${pmxNum(d.a)} of ${pmxNum(d.t)} ${esc(d.unit||'')}${d.fromSheet?' &bull; sheet&rsquo;s own total row':''}`, d.pText, d.p, onClick);
+}
+function pmxScopeLine(sc){
+  const T = sc.tamping, N = sc.nonTamping, bits = [];
+  if (T.km) bits.push(`Tamping ${T.km.pText} (Km)`);
+  (T.separate||[]).forEach(d=> bits.push(`${esc(d.type)} ${d.pText} (${esc(d.unit)})`));
+  if (N.typesN) bits.push(`non-tamping ${N.typesOn} of ${N.typesN} type${N.typesN===1?'':'s'} on target`);
+  bits.push(`${sc.machineCount} machine${sc.machineCount===1?'':'s'}`);
+  return bits.join(' &bull; ');
+}
+function pmxMachineRows(sc){
+  const X = PMX(), rows = [];
+  sc.machines.forEach(n=>{ ((X.machines[n]||{}).measures||[]).forEach(r=> rows.push(Object.assign({machine:n}, r))); });
+  rows.sort((a,b)=> (a.p==null?9:a.p) - (b.p==null?9:b.p));
+  return rows.map(r=>{
+    const ok = r.state==='assessed';
+    return breakRow(r.label, ok ? `${pmxNum(r.a)} of ${pmxNum(r.t)} ${esc(r.unit||'')}` : `Not assessed: ${esc(r.state)}`,
+      ok ? r.pText : '—', ok ? r.p : null, ()=>openMachineDetailDrawer(r.machine));
+  }).join('') || '<div class="emptynote">No machines.</div>';
+}
+function pmxYoyHtml(sc){
+  const Y = sc.yoy; if (!Y) return '';
+  const fp = v=> (v>=0?'+':'')+v.toFixed(1)+'%';
+  let h = (Y.lines||[]).map(l=>`<div class="drawer-row"><div class="t1">${esc(l.label)}</div><div class="t2">${pmxNum(l.prior)} &rarr; ${pmxNum(l.cur)} ${esc(l.unit)} (${fp(l.pct)})${l.lfl ? (l.lfl.pct!=null ? ` overall; like-for-like ${pmxNum(l.lfl.prior)} &rarr; ${pmxNum(l.lfl.cur)} (${fp(l.lfl.pct)}, ${l.lfl.n} machine${l.lfl.n===1?'':'s'})` : ' overall') : ''}</div></div>`).join('');
+  if (Y.ntAny) h += `<div class="drawer-row"><div class="t1">Non-tamping (by type)</div><div class="t2">${Y.ntDown.length ? 'down &mdash; '+Y.ntDown.map(x=>esc(x[0])+' '+fp(x[1])).join(', ') : 'none down'}${Y.ntUp.length ? ' | up &mdash; '+Y.ntUp.map(esc).join(', ') : ''}</div></div>`;
+  if ((Y.notCompared||[]).length) h += `<div class="drawer-row"><div class="t1">Not compared</div><div class="t2">${Y.notCompared.map(r=>esc(r.machine)+' ('+esc(r.status)+')').join('; ')}</div></div>`;
+  return h || '<div class="emptynote">Nothing to compare.</div>';
+}
+function openPmxScopeDrawer(key, title, cap, opts){
+  const X = PMX(), sc = X && X.scopes[key]; if (!sc) return;
+  opts = opts || {};
+  let html = opts.back ? backBtn(opts.back[0], opts.back[1]) : '';
+  html += pmxScopeStats(sc);
+  const T = sc.tamping, N = sc.nonTamping;
+  if (T.typesN) html += dcard('Tamping', 'Km types added together; a tamping type measured in another unit (UNI in turnouts) is shown on its own',
+    (T.km ? breakRow(`Km (${T.km.types.join(', ')})`, `${pmxNum(T.km.a)} of ${pmxNum(T.km.t)} Km${T.km.fromSheet?' &bull; sheet&rsquo;s own total row':''}`, T.km.pText, T.km.p) : '') +
+    T.types.map(d=>pmxTypeRow(d, ()=>openMachineTypeMonthlyDrawer(d.type))).join(''));
+  if (N.typesN) html += dcard('Non-tamping', 'Each type in its own unit', N.types.map(d=>pmxTypeRow(d, ()=>openMachineTypeMonthlyDrawer(d.type))).join(''));
+  html += dcard('Machines — lowest first', '% as in the Cumulative Progress sheet &bull; click a machine for its month-by-month detail', pmxMachineRows(sc));
+  if (sc.yoy) html += dcard('Year-on-Year', `${esc(sc.yoy.window)} last year vs this year &bull; machines now here`, pmxYoyHtml(sc));
+  if (opts.message && X.messages[key]) html += dcard('Drafted message', null, `<div class="msgbox">${esc(X.messages[key])}</div>`);
+  openDrawer(title, cap, html);
+}
+function pmxDivRows(view){
+  const X = PMX();
+  return Object.keys(X.scopes).filter(k=>k.indexOf(view+':')===0).map(k=>{
+    const sc = X.scopes[k], km = sc.tamping.km;
+    return breakRow(sc.label, pmxScopeLine(sc), km ? km.pText : '—', km ? km.p : null,
+      ()=>openPmxScopeDrawer(k, sc.label, `${view==='W'?'Working':'Home'} division &bull; ${esc(X.periodLabel)}, cumulative against pro-rata target`,
+        {back:['Back to Progress vs Target — SWR', ()=>openPmxOverallDrawer(view)]}));
+  }).join('');
+}
+function openPmxOverallDrawer(view){
+  const X = PMX(), F = X.scopes.fleet; view = view || 'W';
+  const km = F.tamping.km, kmTypes = new Set(km ? km.types : []);
+  let html = pmxScopeStats(F);
+  html += dcard(`Month-by-month: Target vs Progress — Tamping Km (${km ? km.types.join(', ') : '—'})`,
+    'Km tamping types only, so no units are mixed &bull; orange = target, green = met, red = shortfall',
+    `<div class="chartwrap" style="height:220px"><div id="pmxMonthChart" class="svgchart"></div></div>`);
+  html += dcard('By Machine Type', 'Fleet &bull; each type in its own unit &bull; where the sheet has its own total row for a type, that row is used',
+    F.tamping.types.concat(F.nonTamping.types).map(d=>pmxTypeRow(d, ()=>openMachineTypeMonthlyDrawer(d.type))).join(''));
+  html += dcard('By Division', 'Working division = where the Daily Progress Sr.DEN sheet places each machine today &bull; Home division = its parent division',
+    subNavHtml('pmxDivNav', ['Working division', 'Home division'], view==='W'?0:1) + `<div id="pmxDivRows">${pmxDivRows(view)}</div>`);
+  openDrawer('Progress vs Target — SWR', `${esc(X.periodLabel)}, cumulative against pro-rata target`, html);
+  wireSubNav('pmxDivNav', i=>{ const el = document.getElementById('pmxDivRows'); if (el) el.innerHTML = pmxDivRows(i===0?'W':'H'); });
+  const ms = DATA.progress.machines.filter(m=>m.tamping==='Tamping' && kmTypes.has(m.type) && m.unit==='Km');
+  const months = fyMonthsPresent(ms), lbls = fyMonthLabelsFor(months);
+  if (months.length) safe('pmxMonthChart', ()=> svgTargetProgress(document.getElementById('pmxMonthChart'), {
+    labels: lbls, targets: months.map(()=> ms.reduce((s,m)=>s+(m.targetMonth||0),0)),
+    actuals: months.map(k=> ms.reduce((s,m)=> s+(typeof m[k]==='number'?m[k]:0), 0))
+  }));
+}
+// Sheet check list (admins only -- the 'sheetchecks' data part is sent to admins only).
+function renderSheetChecks(where){
+  const host = document.getElementById('sheetChecks-'+where);
+  if (!host) return;
+  const sc = (typeof DATA!=='undefined' && DATA) ? DATA.sheetChecks : null;
+  if (!sc){ host.style.display = 'none'; host.innerHTML = ''; return; }
+  const list = sc[where] || [];
+  const sheet = where==='progress' ? 'Cumulative Progress' : 'Shortfall Reasons';
+  host.style.display = '';
+  host.innerHTML = `<div class="cardhead"><div><h3>Sheet checks &mdash; admins only</h3><div class="cap">Rows where the ${sheet} sheet disagrees with itself (data as on ${esc(sc.asOf||'—')}). The website and messages show the sheet&rsquo;s own figures; please correct these in the sheet. Other logins do not see this card.</div></div></div>` +
+    (list.length ? `<ol style="margin:6px 0 2px 20px;padding:0;font-size:13px;line-height:1.55;">${list.map(x=>`<li>${esc(String(x).replace(/^(Progress|Shortfall) — /,''))}</li>`).join('')}</ol>`
+                 : '<div class="emptynote">No disagreements found.</div>');
+}
+
 function progressSrdenKeys(){
   return [...new Set((DATA.progress.machines||[]).map(m=>m.srden).filter(Boolean))].sort();
 }
+// Package B: the Progress vs Target picker only -- jurisdictions from the Daily Progress
+// sheet incl. Dy.CE/CN and agencies. Other tabs keep progressSrdenKeys() unchanged.
+function pmxProgressKeys(){ const X = PMX(); return (X && (X.jurisdictionKeys||[]).length) ? X.jurisdictionKeys.slice() : progressSrdenKeys(); }
 function renderSrdenBannerInto(prefix, opts){
   opts = opts || {};
   const host = document.getElementById('srdenBanner-'+prefix);
@@ -4048,6 +4181,8 @@ function progressStatsForSrden(key){
   return {machines, expanded, totalTarget, totalActual, overallPct, behind, yoyRows, yoyPrior, yoyCurrent, yoyPctChange, yoySorted};
 }
 function buildProgressSrdenMessage(key){
+  const X = PMX();
+  if (X && X.messages && X.messages[key]) return X.messages[key];
   const s = progressStatsForSrden(key);
   const behindOnly = s.behind.filter(m=>m.pct!=null && m.pct<1);
   // A Sr.DEN jurisdiction can have machines of several types, each measured in a
@@ -4082,6 +4217,8 @@ function buildProgressSrdenMessage(key){
   return msg;
 }
 function openProgressSrdenDrawer(key){
+  const X = PMX();
+  if (X && X.scopes[key]) return openPmxScopeDrawer(key, key, `Jurisdiction &mdash; progress vs target &bull; ${esc(X.periodLabel)} &bull; machines as in the Daily Progress sheet of ${esc(X.jurisdictionAsOf||'—')}`, {message:true});
   const s = progressStatsForSrden(key);
   if (!s.machines.length) return;
   let html = statRow([
@@ -4876,8 +5013,8 @@ function drawProgressCharts(){
   renderSrdenBannerInto('progress', {
     heading: 'Sr.DEN Alert &mdash; Progress vs Target',
     cap: 'Cumulative progress against pro-rata target, plus year-on-year &bull; pick a jurisdiction below',
-    keysFn: progressSrdenKeys,
-    rankFn: k=>{ const s = progressStatsForSrden(k); return s.totalTarget ? (1 - s.overallPct) : -Infinity; },
+    keysFn: pmxProgressKeys,
+    rankFn: k=>{ const X = PMX(); if (X && X.scopes[k]) return X.scopes[k].below.length/(X.scopes[k].machineCount||1); const s = progressStatsForSrden(k); return s.totalTarget ? (1 - s.overallPct) : -Infinity; },
     // Fixed 24-Nov-2026: countFn/countLabel were missing here, so
     // renderSrdenBannerInto() fell back to its default countFn, which
     // reads bundle[k].machineCount off DATA.shortfall.srdenBundle --
@@ -4886,11 +5023,12 @@ function drawProgressCharts(){
     // progress.machines instead. That mismatch threw a TypeError before
     // the banner's HTML was ever written, leaving this card blank on
     // every load. Same pattern as drawFleetCharts()'s working call.
-    countFn: k=> progressStatsForSrden(k).machines.length,
+    countFn: k=>{ const X = PMX(); return (X && X.scopes[k]) ? X.scopes[k].machineCount : progressStatsForSrden(k).machines.length; },
     countLabel: 'machines',
     messageFn: buildProgressSrdenMessage,
     openFn: openProgressSrdenDrawer,
   });
+  safe('progress:sheetChecks', ()=>renderSheetChecks('progress'));
 }
 function setupTypeProgressPicker(){
   const sel = document.getElementById('pgTypePicker');
@@ -5091,12 +5229,25 @@ function sfrawBuildEntities(rows){
     const nm = row['Machine Type & No.'] || row['Machine No.'] || row['Machine Type and No.'];
     if (nm){
       cur = {name:String(nm).trim(), type: row.group || 'UNKNOWN', divisions: [],
-        mcAvailableDays:0, divDownDays:0, totalDays:0, totalDownDays:0};
+        mcAvailableDays:0, divDownDays:0, totalDays:0, totalDownDays:0,
+        // Package B: the sheet's own columns, kept as the sheet has them
+        rowsN:0, blockGranted:0, sheetMcDown:0, sheetDivDown:0, sheetTotalDown:0, mcBlank:false, divBlank:false, totBlank:false,
+        mOk:true, dOk:true, sheetAvail1:null, sheetUtil1:null};
       SFRAW_CATS_ALL.forEach(c=>{ cur[c[0]] = 0; });
       entities.push(cur);
     }
     if (!cur) return; // stray continuation row with nothing open yet -- shouldn't happen, skip defensively
     if (row.Div) cur.divisions.push(String(row.Div).trim());
+    cur.rowsN++;
+    cur.blockGranted += sfrawNum(row['Block Granted']);
+    const _mt = row['Total down Days'], _dt = row['Div down days'], _tt = row['Total Down Days'];
+    if (typeof _mt === 'number') cur.sheetMcDown += _mt; else cur.mcBlank = true;
+    if (typeof _dt === 'number') cur.sheetDivDown += _dt; else cur.divBlank = true;
+    if (typeof _tt === 'number') cur.sheetTotalDown += _tt; else cur.totBlank = true;
+    const _ms = SFRAW_TMO_CATS.reduce((s,c)=>s+sfrawNum(row[c[3]]),0), _ds = SFRAW_DIV_CATS.reduce((s,c)=>s+sfrawNum(row[c[3]]),0);
+    if (typeof _mt !== 'number' || Math.abs(_ms-_mt)>=0.5) cur.mOk = false;
+    if (typeof _dt !== 'number' || Math.abs(_ds-_dt)>=0.5) cur.dOk = false;
+    if (cur.rowsN===1){ cur.sheetAvail1 = (typeof row['%ge machine availability']==='number') ? row['%ge machine availability'] : null; cur.sheetUtil1 = (typeof row['%ge machine utilisation']==='number') ? row['%ge machine utilisation'] : null; }
     cur.mcAvailableDays += sfrawNum(row['M/c made available']);
     cur.divDownDays += sfrawNum(row['Div down days']);
     cur.totalDays += sfrawNum(row['Total days']);
@@ -5118,6 +5269,18 @@ function sfrawBuildEntities(rows){
     //    purpose, same as every other rollup in this pipeline.
     e.pctMachineAvailability = e.totalDays ? Math.round(1000*e.mcAvailableDays/e.totalDays)/10 : null;
     e.pctUtilisation = e.mcAvailableDays ? Math.round(1000*(e.mcAvailableDays-e.divDownDays)/e.mcAvailableDays)/10 : null;
+    // Package B (the user's decisions 2 and 9C, 12-Dec-2026): the sheet's own
+    // % for a machine on one row; for a machine on several division rows
+    // (no machine-level % in the sheet) the sheet's own formulas on summed
+    // days -- Availability = M/c made available / Total days, Utilisation =
+    // Block Granted / M/c made available.
+    e.sheetAvail = e.rowsN===1 ? e.sheetAvail1 : (e.totalDays ? e.mcAvailableDays/e.totalDays : null);
+    e.sheetUtil = e.rowsN===1 ? e.sheetUtil1 : (e.mcAvailableDays ? e.blockGranted/e.mcAvailableDays : null);
+    if (e.sheetAvail!=null) e.pctMachineAvailability = Math.round(parseFloat((e.sheetAvail*1000).toFixed(6)))/10;
+    if (e.sheetUtil!=null) e.pctUtilisation = Math.round(parseFloat((e.sheetUtil*1000).toFixed(6)))/10;
+    e.sheetMcDownShown = e.mcBlank ? null : e.sheetMcDown;
+    e.sheetDivDownShown = e.divBlank ? null : e.sheetDivDown;
+    if (!e.totBlank) e.totalDownDays = e.sheetTotalDown;
   });
   return entities;
 }
@@ -5129,10 +5292,16 @@ function sfrawBuildData(){
   const mws = sr.machineWiseShortfall || {};
   const entities = sfrawBuildEntities((mws.tamping||{}).rows).concat(sfrawBuildEntities((mws.nonTamping||{}).rows));
   const unmatched = [];
+  const _sheetTypeTotals = {};
+  ['tamping','nonTamping'].forEach(k=> (((mws[k]||{}).rows)||[]).forEach(r=>{ if (r.rowType==='total' && r.group) _sheetTypeTotals[r.group] = {a: (typeof r['%ge machine availability']==='number') ? r['%ge machine availability'] : null, u: (typeof r['%ge machine utilisation']==='number') ? r['%ge machine utilisation'] : null}; }));
+  const _X = PMX(), _JUR = ['Sr.DEN','Construction','Other agency'];
+  const _TAMP = new Set(['CSM','DTE','DUO','MPT','UNI','UNIMAT','PCT','PCTM']);
   entities.forEach(e=>{
     const pm = sfrawMatchProgress(e.name);
-    if (pm){ e.matchedMachine = pm.machine; e.srden = pm.srden || null; e.div = pm.div || (e.divisions[0]||null); }
-    else { e.matchedMachine = null; e.srden = null; e.div = e.divisions[0]||null; unmatched.push(e.name); }
+    // Package B: jurisdiction from the Daily Progress Sr.DEN sheet (progress.metrics), incl. Dy.CE/CN and agencies
+    const pl = (pm && _X && _X.machines[pm.machine]) ? _X.machines[pm.machine].placement : null;
+    if (pm){ e.matchedMachine = pm.machine; e.place = pl; e.srden = pl ? (_JUR.includes(pl.kind) ? pl.key : null) : (pm.srden || null); e.div = (pl && pl.div) || pm.div || (e.divisions[0]||null); e.tampingGroup = pm.tamping || (_TAMP.has(String(e.type).toUpperCase()) ? 'Tamping' : 'Non-Tamping'); }
+    else { e.matchedMachine = null; e.place = null; e.srden = null; e.div = e.divisions[0]||null; e.tampingGroup = _TAMP.has(String(e.type).toUpperCase()) ? 'Tamping' : 'Non-Tamping'; unmatched.push(e.name); }
   });
 
   const typeMap = {};
@@ -5141,10 +5310,17 @@ function sfrawBuildData(){
     const tr = typeMap[t] = typeMap[t] || {type:t, machineCount:0, mcAvailableDays:0, divDownDays:0, totalDays:0, totalDownDays:0};
     SFRAW_CATS_ALL.forEach(c=>{ tr[c[0]] = (tr[c[0]]||0) + e[c[0]]; });
     tr.machineCount++; tr.mcAvailableDays += e.mcAvailableDays; tr.divDownDays += e.divDownDays; tr.totalDays += e.totalDays; tr.totalDownDays += e.totalDownDays;
+    tr.blockGranted = (tr.blockGranted||0) + (e.blockGranted||0);
   });
   Object.values(typeMap).forEach(tr=>{
     tr.pctMachineAvailability = tr.totalDays ? Math.round(1000*tr.mcAvailableDays/tr.totalDays)/10 : null;
-    tr.pctUtilisation = tr.mcAvailableDays ? Math.round(1000*(tr.mcAvailableDays-tr.divDownDays)/tr.mcAvailableDays)/10 : null;
+    // Package B, decision 9C: the sheet's own utilisation formula on summed days
+    tr.pctUtilisation = tr.mcAvailableDays ? Math.round(parseFloat((1000*(tr.blockGranted||0)/tr.mcAvailableDays).toFixed(6)))/10 : null;
+    // ...and where the sheet has its own Total row for the type (decision 2), that row's % is used;
+    // a % above 100 cannot be right, so it is not used (it is in the admins' sheet checks instead).
+    const st = _sheetTypeTotals[tr.type];
+    if (st && st.a!=null && st.a>=0 && st.a<=1) tr.pctMachineAvailability = Math.round(parseFloat((st.a*1000).toFixed(6)))/10;
+    if (st && st.u!=null && st.u>=0 && st.u<=1) tr.pctUtilisation = Math.round(parseFloat((st.u*1000).toFixed(6)))/10;
   });
   const typeRollup = Object.values(typeMap).sort((a,b)=>(a.pctUtilisation??999)-(b.pctUtilisation??999));
 
@@ -5154,11 +5330,13 @@ function sfrawBuildData(){
     const s2 = srdenMap[e.srden] = srdenMap[e.srden] || {srden:e.srden, machineCount:0, machines:[], mcAvailableDays:0, divDownDays:0, totalDays:0, totalDownDays:0};
     SFRAW_CATS_ALL.forEach(c=>{ s2[c[0]] = (s2[c[0]]||0) + e[c[0]]; });
     s2.machineCount++; s2.mcAvailableDays += e.mcAvailableDays; s2.divDownDays += e.divDownDays; s2.totalDays += e.totalDays; s2.totalDownDays += e.totalDownDays;
+    s2.blockGranted = (s2.blockGranted||0) + (e.blockGranted||0);
     s2.machines.push(e);
   });
   Object.values(srdenMap).forEach(s2=>{
     s2.pctMachineAvailability = s2.totalDays ? Math.round(1000*s2.mcAvailableDays/s2.totalDays)/10 : null;
-    s2.pctUtilisation = s2.mcAvailableDays ? Math.round(1000*(s2.mcAvailableDays-s2.divDownDays)/s2.mcAvailableDays)/10 : null;
+    // Package B, decision 9C: the sheet's own utilisation formula on summed days
+    s2.pctUtilisation = s2.mcAvailableDays ? Math.round(parseFloat((1000*(s2.blockGranted||0)/s2.mcAvailableDays).toFixed(6)))/10 : null;
     s2.machines.sort((a,b)=>(a.pctUtilisation??999)-(b.pctUtilisation??999));
   });
   const srdenRollup = Object.values(srdenMap).sort((a,b)=>(a.pctUtilisation??999)-(b.pctUtilisation??999));
@@ -5187,7 +5365,17 @@ function sfrawBuildData(){
     asOf: (sr.divisionAvailability||{}).period || '',
     machineShortfall: entities, typeRollup, srdenRollup,
     availability: {rows: avRows}, utilisation: {rows: utilRows},
-    matchStats: {matched: entities.length - unmatched.length, total: entities.length, unmatched}
+    matchStats: {matched: entities.length - unmatched.length, total: entities.length, unmatched},
+    recon: (function(){
+      const rows = ['tamping','nonTamping'].reduce((s,k)=> s + (((mws[k]||{}).rows||[]).filter(r=>r.rowType==='machine').length), 0);
+      const byJur = {}; const order = (_X && _X.jurisdictionKeys) || [];
+      entities.filter(e=>e.srden).forEach(e=>{ byJur[e.srden] = (byJur[e.srden]||0)+1; });
+      const sorted = {}; Object.keys(byJur).sort((a,b)=>{ const ia = order.indexOf(a), ib = order.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib) || a.localeCompare(b); }).forEach(k=> sorted[k] = byJur[k]);
+      const why = e=> !e.place ? 'no jurisdiction' : (e.place.kind==='Deputed' ? 'deputed — '+e.place.key : (e.place.kind==='Not placed' ? 'not in the Daily Progress sheet' : 'no Sr.DEN in the Daily Progress sheet'));
+      return {rows, machines: entities.length, matched: entities.length - unmatched.length, unmatched,
+        inMessages: entities.filter(e=>e.srden).length, byJur: sorted,
+        notInMessages: entities.filter(e=>e.matchedMachine && !e.srden).map(e=>[e.matchedMachine, why(e)])};
+    })()
   };
 }
 
@@ -5227,7 +5415,80 @@ function sfrawMachineRowHtml(e){
   </div>`;
 }
 
+// ---------------------------------------------------------------------
+// Package B (13-Dec-2026) -- Machine Shortfall message in the approved
+// format (SAMARTH_PackageB_Message_Formats.pdf, 12-Dec-2026): the sheet's
+// own % and totals for each machine (the user's decision: her sheet
+// calculation supersedes); jurisdiction totals from summed days with the
+// sheet's own formulas (Availability = M/c made available / Total days,
+// Utilisation = Block Granted / M/c made available, decision 9C); where a
+// row's reasons do not add up to its total, that side shows the total
+// only (option 9A(a)) and the row is listed in the admins' sheet checks;
+// no "couldn't be matched" note (it is on the Shortfall tab instead).
+// ---------------------------------------------------------------------
+const SFRAW_MSG_M = [['iohPoh','IOH/POH'],['underRepair','repair'],['schMaint','sch. maint.'],['staffAccount','staff'],['shiftChange','shift change']];
+const SFRAW_MSG_D = [['blockNotGiven','block not given'],['blockNotPlanned','block not planned'],['badWeather','bad weather'],['mcShifting','M/c shifting'],['depotWork','depot work'],['txrExam','TXR exam'],['others','others']];
+function sfrawTop(vals, side, n){
+  return side.map(([k,lab])=>[Math.round(vals[k]||0), lab]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]).slice(0,n).map(([v,lab])=>`${lab} ${v}`).join(', ');
+}
+function sfrawRatio(a, b){ return b ? a/b : null; }
+function sfrawJurStats(ms){
+  const A = ms.reduce((s,e)=>s+e.totalDays,0), M = ms.reduce((s,e)=>s+e.mcAvailableDays,0), G = ms.reduce((s,e)=>s+(e.blockGranted||0),0);
+  return {avail: sfrawRatio(M, A), util: sfrawRatio(G, M)};
+}
+function sfrawBuildSrdenMessageB(key){
+  const ms = (SFRAW.machineShortfall||[]).filter(e=>e.srden===key);
+  if (!ms.length) return '';
+  const L = [`*Machine Shortfall — ${key}*`];
+  const mp = String(SFRAW.asOf||'').match(/(\d{2})\/(\d{2})\/(\d{4})\s*to\s*(\d{2})\/(\d{2})\/(\d{4})\s*\((\d+)\s*DAYS\)/i);
+  if (mp){
+    const d = +mp[4], mo = +mp[5], y = +mp[6];
+    const valid = mo>=1 && mo<=12 && d>=1 && d<=new Date(y, mo, 0).getDate();
+    L.push(`Shortfall Reasons sheet, cumulative ${mp[1]}.${mp[2]}.${mp[3]}` + (valid ? ` to ${mp[4]}.${mp[5]}.${mp[6]} (${mp[7]} days)` : ` (${mp[7]} days); end date under verification (sheet shows ${mp[4]}/${mp[5]}/${mp[6]})`));
+  } else if (SFRAW.asOf){
+    L.push(`Shortfall Reasons sheet, cumulative (${SFRAW.asOf})`);
+  }
+  const nt = ms.filter(e=>e.tampingGroup==='Tamping').length;
+  L.push(`Machines: ${ms.length} (${nt} tamping, ${ms.length-nt} non-tamping)`, '');
+  const J = sfrawJurStats(ms);
+  L.push(`Availability ${pmxPct(J.avail)} | Utilisation ${pmxPct(J.util)} (from day totals)`);
+  const sum = (arr, f)=> arr.reduce((s,e)=>s+(f(e)||0),0);
+  const aggM = {}, aggD = {};
+  SFRAW_MSG_M.forEach(([k])=> aggM[k] = sum(ms.filter(e=>e.mOk), e=>e[k]));
+  SFRAW_MSG_D.forEach(([k])=> aggD[k] = sum(ms.filter(e=>e.dOk), e=>e[k]));
+  L.push(`Machine-side down days: ${Math.round(sum(ms, e=>e.sheetMcDown))} — main reasons: ${sfrawTop(aggM, SFRAW_MSG_M, 3) || 'none'}`);
+  L.push(`Division-side down days: ${Math.round(sum(ms, e=>e.sheetDivDown))} — main reasons: ${sfrawTop(aggD, SFRAW_MSG_D, 3) || 'none'}`);
+  L.push('', '*Machines, lowest utilisation first* (main 2 reasons each side)');
+  ms.slice().sort((a,b)=>(a.sheetUtil==null?9:a.sheetUtil)-(b.sheetUtil==null?9:b.sheetUtil)).forEach(e=>{
+    const side = (tot, ok, cats, lab)=>{
+      const t = tot==null ? '—' : `${Math.round(tot)} d`;
+      const b = ok ? sfrawTop(e, cats, 2) : '';
+      return `${lab} ${t}` + (b ? ` (${b})` : '');
+    };
+    L.push(`• ${e.matchedMachine||e.name} — util. ${pmxPct(e.sheetUtil)}, avail. ${pmxPct(e.sheetAvail)}`);
+    L.push(`  ${side(e.sheetMcDownShown, e.mOk, SFRAW_MSG_M, 'M/c-side')} | ${side(e.sheetDivDownShown, e.dOk, SFRAW_MSG_D, 'Div-side')}`);
+  });
+  return L.join('\n');
+}
+// Live reconciliation of the sheet's rows with SAMARTH's machine list and
+// the jurisdiction messages (Shortfall tab, every login).
+function sfrawRenderRecon(){
+  const host = document.getElementById('sfRawRecon');
+  if (!host) return;
+  if (!SFRAW || !SFRAW.recon){ host.style.display = 'none'; return; }
+  const R = SFRAW.recon;
+  const jur = Object.entries(R.byJur).map(([k,n])=>`${esc(k)} ${n}`).join(', ');
+  host.style.display = '';
+  host.innerHTML = `<div class="cardhead"><div><h3>How the sheet&rsquo;s rows are counted</h3><div class="cap">Worked out live from the Shortfall Reasons sheet and SAMARTH&rsquo;s machine list</div></div></div>
+    <div class="drawer-row"><div class="t1">Rows read</div><div class="t2">${R.rows} &mdash; ${R.machines} machines${R.rows>R.machines?` (${R.rows-R.machines} extra division row${R.rows-R.machines===1?'':'s'} for machines that worked in more than one division)`:''}</div></div>
+    <div class="drawer-row"><div class="t1">Matched to SAMARTH&rsquo;s machine list</div><div class="t2">${R.matched}</div></div>
+    ${R.unmatched.length?`<div class="drawer-row"><div class="t1">In the sheet but not in SAMARTH&rsquo;s current machine list (e.g. returned to parent railway)</div><div class="t2">${R.unmatched.map(esc).join(', ')}</div></div>`:''}
+    <div class="drawer-row"><div class="t1">In jurisdiction messages</div><div class="t2">${R.inMessages}${jur?` &mdash; ${jur}`:''}</div></div>
+    ${R.notInMessages.length?`<div class="drawer-row"><div class="t1">Matched, but in no jurisdiction message</div><div class="t2">${R.notInMessages.map(x=>esc(x[0])+' ('+esc(x[1])+')').join(', ')}</div></div>`:''}`;
+}
+
 function sfrawBuildSrdenMessage(key){
+  if (PMX()) return sfrawBuildSrdenMessageB(key);
   const r = sfrawFindSrden(key);
   if (!r) return '';
   const worst = r.machines.slice(0,5);
@@ -5258,7 +5519,8 @@ function sfrawDrawSrdenBanner(){
   renderSrdenBannerInto('shortfallRaw', {
     heading: 'Sr.DEN Alert &mdash; Machine Shortfall &amp; Down Days',
     cap: 'Auto-drafted per jurisdiction from the Machine-wise Shortfall sheet (FY-to-date, cumulative) &bull; pick a jurisdiction below',
-    keysFn: ()=> SFRAW.srdenRollup.map(r=>r.srden).sort(),
+    keysFn: ()=>{ const ks = SFRAW.srdenRollup.map(r=>r.srden); const X = PMX(), order = (X && X.jurisdictionKeys) || [];
+      return X ? ks.sort((a,b)=>{ const ia = order.indexOf(a), ib = order.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib) || a.localeCompare(b); }) : ks.sort(); },
     rankFn: k=>{ const r = sfrawFindSrden(k); return r ? (100-r.pctUtilisation) : 0; },
     countFn: k=>{ const r = sfrawFindSrden(k); return r ? r.machineCount : 0; },
     countLabel: 'machines',
@@ -5378,6 +5640,8 @@ function drawShortfallRawCards(){
   sfrawSetupTypePicker();
   sfrawRenderTypeStats();
   sfrawRenderTypeChart();
+  safe('shortfall:recon', sfrawRenderRecon);
+  safe('shortfall:sheetChecks', ()=>renderSheetChecks('shortfall'));
 }
 
 function drawShortfallCharts(){
@@ -11397,7 +11661,10 @@ window.NM = { closeDrawer, initMap, focusStation, setData: function(d){
     {kw:['commissioning'], ans:c=>`${c.underComm} machine(s) are currently Under Commissioning.`},
     {kw:['deputed'], ans:c=>`${c.deputed} machine(s) are currently deputed out.`},
     {kw:['overdue','ioh','poh'], ans:c=>`IOH/POH overdue: ${c.overdueCount} machine(s).`},
-    {kw:['overall progress','progress percent','% progress','progress so far'], ans:c=>`Overall progress against pro-rata target: ${fmtPct(c.overallPct)}.`},
+    {kw:['overall progress','progress percent','% progress','progress so far'], ans:c=>{ const X = (typeof PMX==='function') ? PMX() : null, F = X && X.scopes.fleet, km = F && F.tamping.km;
+      if (!km) return `Overall progress against pro-rata target: ${fmtPct(c.overallPct)}.`;
+      const sep = (F.tamping.separate||[]).map(d=>`${d.type} ${d.pText} in ${d.unit==='T/O'?'turnouts':d.unit}`).join('; ');
+      return `Tamping progress against pro-rata target (${X.periodLabel}): ${km.pText} in Km (${km.types.join(', ')})` + (sep?`; ${sep}`:'') + `. Non-tamping: ${F.nonTamping.typesOn} of ${F.nonTamping.typesN} types on target (each type in its own unit).`; }},
     {kw:['exception','downtime'], ans:c=>`Open exceptions right now: ${c.excOpen}.`},
     {kw:['shortfall'], ans:c=>`${c.shortfallCount} Sr.DEN jurisdiction(s) currently carry a shortfall flag.`},
     {kw:['double shift','double-shift','fatigue'], ans:c=>`${c.dsCount} shift record(s) over 12 hours are on record.`},
