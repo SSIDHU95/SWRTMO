@@ -68,12 +68,20 @@ def _parse_date(s):
 
 
 def _day_key(as_of_date):
-    """'17.09.2026' (or '2026-09-17', or an ISO timestamp) -> '17-Sep',
-    matching run_pipeline.py's dt.strftime('%d-%b').lstrip('0') exactly."""
+    """'17.09.2026' (or '2026-09-17', or an ISO timestamp) -> '17-Sep-2026'.
+
+    Changed 5-Dec-2026 (audit finding F06): the key used to be '17-Sep'
+    with no year, and aggregate.py re-attached the CURRENT year to every
+    key when sorting. From 1-Jan-2027 that would have sorted '31-Dec'
+    (read as 31-Dec-2027) after '1-Jan-2027', so the website would have
+    kept showing 31 December as the "latest" Exception Sheet day, and a
+    day would have collided with the same date a year earlier. The year
+    is now part of the key; aggregate.py still shows the short '17-Sep'
+    label on the website."""
     dt = _parse_date(as_of_date)
     if not dt:
         return None
-    return dt.strftime('%d-%b').lstrip('0')
+    return dt.strftime('%d-%b-%Y').lstrip('0')
 
 
 def extract_exceptions(all_rows):
