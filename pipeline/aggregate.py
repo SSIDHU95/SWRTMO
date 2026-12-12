@@ -76,6 +76,7 @@ import sys, os, re, json, datetime, difflib
 from collections import defaultdict, Counter
 
 import pipeline_helpers as ph
+import progress_metrics
 import supabase_client
 from sources import (
     swr_machine_details, cumulative_progress, daily_positions, double_shift_roster,
@@ -1678,6 +1679,26 @@ def run(outdir, as_of=None):
     _yoy_fy_year = as_of.year if as_of.month >= 4 else as_of.year - 1
     _yoy_cum_as_of = _cum_as_of_date(cum_records, _yoy_fy_year)
     elapsed_months, yoy_period_phrase = _elapsed_fy_months(_yoy_cum_as_of, _yoy_fy_year)
+    # Package B, 13-Dec-2026 (the user's decision 4): compare the same
+    # COMPLETED months on both sides. _elapsed_fy_months() above includes
+    # the month the sheet's target has only just reached (e.g. December
+    # when the target runs to 30 Nov), so last year's side summed Apr-Dec
+    # while this year's December was still empty -- every YoY figure was
+    # understated. progress_metrics.period_info() reads the sheet title
+    # ('up to November-2026', 'up to 8th December-2026') and keeps only the
+    # months fully covered; the old helper stays as the fallback.
+    _yoy_prior_label = _yoy_current_label = None
+    try:
+        _cum_years = (_cached_payload(cumulative_progress) or {}).get('years') or {}
+        _cur_title = (_cum_years.get(max(_cum_years)) or {}).get('title') if _cum_years else None
+        _pinfo = progress_metrics.period_info(_cur_title, _yoy_cum_as_of, _yoy_fy_year)
+        if _pinfo['completed']:
+            elapsed_months = _pinfo['completed']
+            yoy_period_phrase = _pinfo['completedLabel']
+            _yoy_prior_label = progress_metrics.window_label(elapsed_months, _yoy_fy_year - 1)
+            _yoy_current_label = progress_metrics.window_label(elapsed_months, _yoy_fy_year)
+    except Exception as e:
+        log(f"WARN: YoY completed-month window not derived ({e}) - using the previous window.")
     elapsed_months_lower = [a.lower() for a in elapsed_months]
     prior_by_type, prior_total, prior_by_machine, prior_by_type_secondary, prior_by_machine_secondary = \
         extract_prior_year_by_type(base, months=elapsed_months)
@@ -1747,15 +1768,43 @@ def run(outdir, as_of=None):
         # dynamic window without parsing it back out of `label` -- every
         # "Apr–Sep 2025"/"Apr–Sep 2026" literal in index.html's renderYoy()
         # and its drawers gets swapped for these.
+        _pl = _yoy_prior_label or f'{yoy_period_phrase} {as_of.year-1}'
+        _cl = _yoy_current_label or f'{yoy_period_phrase} {as_of.year}'
         p['progress']['yoy'] = dict(
-            label=f'{yoy_period_phrase} {as_of.year-1} vs {yoy_period_phrase} {as_of.year} '
-                  f'(cumulative progress, same period)',
-            priorPeriodLabel=f'{yoy_period_phrase} {as_of.year-1}',
-            currentPeriodLabel=f'{yoy_period_phrase} {as_of.year}',
+            label=f'{_pl} vs {_cl} (cumulative progress, same completed months)' if _yoy_prior_label
+                  else f'{_pl} vs {_cl} (cumulative progress, same period)',
+            priorPeriodLabel=_pl,
+            currentPeriodLabel=_cl,
             priorTotal=round(prior_total, 2), currentTotal=round(cur_total, 2),
             totalDelta=round(cur_total - prior_total, 2),
             totalPctChange=round((cur_total - prior_total) / prior_total * 100, 1) if prior_total else None,
             byType=yoy_by_type, byMachine=yoy_by_machine)
+
+    # ---- Package B (13-Dec-2026): progress metrics ----
+    # One calculation of every progress figure (tiles, drawers, divisions,
+    # Sr.DEN / Dy.CE/CN / agency messages) -- see progress_metrics.py for
+    # the user's decisions 1-9. Added under progress.metrics only; if it
+    # fails, the website keeps its previous behaviour.
+    _progress_sheet_checks = []
+    try:
+        try:
+            _dps_raw = _cached_payload(daily_progress_srden)
+        except Exception as e:
+            log(f"WARN: daily_progress_srden not available for metrics ({e}).")
+            _dps_raw = None
+        _metrics = progress_metrics.build_metrics(p['progress']['machines'], _cached_payload(cumulative_progress), _dps_raw,
+                                    _yoy_cum_as_of, _yoy_fy_year, as_of.strftime('%d-%b-%Y'))
+        # The sheet check list goes to admins only (its own payload part,
+        # 'sheetchecks', which no tab grants) -- option 9A(a).
+        _progress_sheet_checks = _metrics.pop('checks', [])
+        p['progress']['metrics'] = _metrics
+        if _metrics.get('periodLabel'):
+            p['meta']['periodCovered'] = _metrics['periodLabel']
+        log(f"Progress metrics: {len(_metrics['scopes'])} scopes, {len(_metrics['messages'])} messages "
+            f"({', '.join(_metrics['jurisdictionKeys'])}), period '{_metrics['periodLabel']}', "
+            f"YoY {_metrics.get('yoyWindow')}, {len(_progress_sheet_checks)} sheet check(s) for admins.")
+    except Exception as e:
+        log(f"WARN: progress metrics not built ({e}) - the website falls back to its previous figures.")
 
     # ---- IOH/POH days-elapsed AND days-designated ----
     for m in p['progress']['machines']:
@@ -2009,6 +2058,21 @@ def run(outdir, as_of=None):
             f"{len(p['assistant']['stations'])} places).")
     except Exception as e:
         log(f"WARN: assistant answer pack failed ({e}) - the chat box falls back to its basic answers.")
+
+    # ---- Sheet check list (Package B, 13-Dec-2026; admins only) ----
+    # Rows where a source sheet disagrees with itself (a % cell that does
+    # not follow from its own figures, reasons that do not add up to the
+    # row's total, ...). The website shows the sheet's figures as they are
+    # (the user's decision: her sheet calculation supersedes) and lists
+    # these for admins so they can be corrected at source. Counts only are
+    # logged -- the list itself never goes to the public Actions log.
+    try:
+        _sf_checks = progress_metrics.shortfall_checks((p.get('rawSources') or {}).get('shortfallReasonsRaw'))
+    except Exception as e:
+        log(f"WARN: shortfall sheet checks failed ({e}).")
+        _sf_checks = []
+    p['sheetChecks'] = dict(asOf=as_of.strftime('%d-%b-%Y'), progress=_progress_sheet_checks, shortfall=_sf_checks)
+    log(f"Sheet checks for admins: {len(_progress_sheet_checks)} progress, {len(_sf_checks)} shortfall.")
 
     out_path = os.path.join(outdir, 'dashboard_payload.json')
     with open(out_path, 'w') as f:

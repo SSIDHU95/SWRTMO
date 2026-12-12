@@ -49,6 +49,10 @@ PART_SPECS = [
     ("raw_shortfall", ["shortfall", "livesources"], None, {"rawSources": ["shortfallReasonsRaw"]}),
     ("raw_other", ["livesources"], None, {"rawSources": "__all_but_shortfallReasonsRaw__"}),
     ("assistant", OPS_TABS, "assistant", {"assistant": None}),
+    # Package B (13-Dec-2026): rows where a source sheet disagrees with
+    # itself, for correcting at source. No tab grants it, so only admins
+    # (who receive every part) get it.
+    ("sheetchecks", [], None, {"sheetChecks": None}),
 ]
 
 
