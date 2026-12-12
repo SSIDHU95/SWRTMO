@@ -1753,7 +1753,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
     <div class="card">
       <div class="cardhead">
-        <div><h3>Cumulative Progress &mdash; by Machine Type</h3><div class="cap">Actual vs pro-rata target, FY 2026-27 to date, against each type's own annual target &bull; click a bar for the machines of that type &bull; figures shown per unit of measure (Km/R-S/T-O/Unit) &mdash; fleet-wide totals are a breakdown since types mix units</div></div>
+        <div><h3>Cumulative Progress &mdash; by Machine Type</h3><div class="cap">Actual vs pro-rata target, FY 2026-27 to date, against each type's own annual target &bull; orange = target, green = met, red = short of target &bull; click a bar for the machines of that type &bull; figures shown per unit of measure (Km/R-S/T-O/Unit) &mdash; fleet-wide totals are a breakdown since types mix units</div></div>
       </div>
       <div id="ovTypeBox"></div>
       <div class="ctrlrow" style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 8px;">
@@ -2766,7 +2766,7 @@ function svgTargetProgress(el, {labels, targets, actuals, onBarClick, horizontal
     labels, horizontal, scaleMode, unitSuffix,
     series: [
       {label:'Target', data: targets, color: orange},
-      {label:'Progress', data: actuals, colors: actuals.map((a,i)=> (a>= (targets[i]||0)) ? c.palette[1] : c.palette[3])},
+      {label:'Progress', data: actuals, colors: actuals.map((a,i)=> (a>= (targets[i]||0)) ? c.palette[1] : c.palette[2])}, // red shortfall (was amber, too close to the orange target -- 5-Dec-2026)
     ],
     onBarClick
   });
@@ -4411,7 +4411,7 @@ function renderOvTypeChart(){
     labels, horizontal:true, scaleMode, unitSuffix: (i)=>rowUnit(rows[i]),
     series: [
       {label:'Target to date', data: rows.map(d=>d.targetToDate||0), color: cssVar('--target')},
-      {label:'Actual to date', data: rows.map(d=>d.actualToDate||0), colors: rows.map(d=> (d.actualToDate||0)>=(d.targetToDate||0) ? c.palette[1] : c.palette[3])},
+      {label:'Actual to date', data: rows.map(d=>d.actualToDate||0), colors: rows.map(d=> (d.actualToDate||0)>=(d.targetToDate||0) ? c.palette[1] : c.palette[2])}, // red shortfall (5-Dec-2026)
     ],
     onBarClick
   });
@@ -4551,7 +4551,7 @@ function renderYoy(){
   svgBar(el, {
     labels, horizontal:true, scaleMode, unitSuffix: (i)=>rowUnit(rows[i]),
     series: [
-      {label:priorLbl, data: rows.map(r=>r.priorYear), color:c.palette[4]},
+      {label:priorLbl, data: rows.map(r=>r.priorYear), color:'#94A3B8'}, // last year in grey, this year in navy (purple vs blue looked alike -- 5-Dec-2026)
       {label:currentLbl, data: rows.map(r=>r.currentYear), color:c.palette[0]},
     ],
     onBarClick

@@ -2017,7 +2017,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
     <div class="card">
       <div class="cardhead">
-        <div><h3>Cumulative Progress &mdash; by Machine Type</h3><div class="cap">Actual vs pro-rata target, FY 2026-27 to date, against each type's own annual target &bull; click a bar for the machines of that type &bull; figures shown per unit of measure (Km/R-S/T-O/Unit) &mdash; fleet-wide totals are a breakdown since types mix units</div></div>
+        <div><h3>Cumulative Progress &mdash; by Machine Type</h3><div class="cap">Actual vs pro-rata target, FY 2026-27 to date, against each type's own annual target &bull; orange = target, green = met, red = short of target &bull; click a bar for the machines of that type &bull; figures shown per unit of measure (Km/R-S/T-O/Unit) &mdash; fleet-wide totals are a breakdown since types mix units</div></div>
       </div>
       <div id="ovTypeBox"></div>
       <div class="ctrlrow" style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 8px;">
@@ -3032,7 +3032,7 @@ function svgTargetProgress(el, {labels, targets, actuals, onBarClick, horizontal
     labels, horizontal, scaleMode, unitSuffix,
     series: [
       {label:'Target', data: targets, color: orange},
-      {label:'Progress', data: actuals, colors: actuals.map((a,i)=> (a>= (targets[i]||0)) ? c.palette[1] : c.palette[3])},
+      {label:'Progress', data: actuals, colors: actuals.map((a,i)=> (a>= (targets[i]||0)) ? c.palette[1] : c.palette[2])}, // red shortfall (was amber, too close to the orange target -- 5-Dec-2026)
     ],
     onBarClick
   });
@@ -4677,7 +4677,7 @@ function renderOvTypeChart(){
     labels, horizontal:true, scaleMode, unitSuffix: (i)=>rowUnit(rows[i]),
     series: [
       {label:'Target to date', data: rows.map(d=>d.targetToDate||0), color: cssVar('--target')},
-      {label:'Actual to date', data: rows.map(d=>d.actualToDate||0), colors: rows.map(d=> (d.actualToDate||0)>=(d.targetToDate||0) ? c.palette[1] : c.palette[3])},
+      {label:'Actual to date', data: rows.map(d=>d.actualToDate||0), colors: rows.map(d=> (d.actualToDate||0)>=(d.targetToDate||0) ? c.palette[1] : c.palette[2])}, // red shortfall (5-Dec-2026)
     ],
     onBarClick
   });
@@ -4817,7 +4817,7 @@ function renderYoy(){
   svgBar(el, {
     labels, horizontal:true, scaleMode, unitSuffix: (i)=>rowUnit(rows[i]),
     series: [
-      {label:priorLbl, data: rows.map(r=>r.priorYear), color:c.palette[4]},
+      {label:priorLbl, data: rows.map(r=>r.priorYear), color:'#94A3B8'}, // last year in grey, this year in navy (purple vs blue looked alike -- 5-Dec-2026)
       {label:currentLbl, data: rows.map(r=>r.currentYear), color:c.palette[0]},
     ],
     onBarClick
@@ -9503,6 +9503,7 @@ const chartDrawers = {
 };
 let currentModule = 'overview';
 function redrawCurrent(skipMotion){
+  if (!tabHasData(currentModule)) return; // tab not sent to this login (F04); the first allowed tab is opened instead
   safe('draw:'+currentModule, chartDrawers[currentModule]);
   safe('dlbtns', injectDownloadButtons);
   if (!skipMotion) safe('motionPolish', ()=>applyMotionPolish(document.getElementById('mod-'+currentModule)));
@@ -9638,7 +9639,7 @@ document.getElementById('tabNav').addEventListener('click', e=>{
 function renderTabBadges(){
   const nav = document.getElementById('tabNav');
   if (!nav) return;
-  const bundle = DATA.shortfall.srdenBundle||{};
+  const bundle = (DATA.shortfall||{}).srdenBundle||{};
   const shortfallCount = Object.values(bundle).filter(b=>
     (b.topCategories||[]).some(([k,v])=> k!=='Productive Work - Full Progress' && v>0)
   ).length;
@@ -9646,7 +9647,7 @@ function renderTabBadges(){
   const dsCount = ds ? (ds.over12hRecords||[]).length : 0;
   const apIns = ((DATA.actionPlan53||{}).insights)||null;
   const apCount = apIns ? new Set([...(apIns.stalledPoints||[]).map(p=>p.sno), ...(apIns.flaggedNilPoints||[]).map(p=>p.sno)]).size : 0;
-  const overdueCount = (DATA.fleet.iohPohOverdue||[]).length;
+  const overdueCount = ((DATA.fleet||{}).iohPohOverdue||[]).length;
   const infra = DATA.infra;
   let infraCount = 0;
   if (infra && (infra.srdenTable||[]).length){
@@ -9657,7 +9658,7 @@ function renderTabBadges(){
   }
   const ip = DATA.indentPosition;
   const ipCount = ip ? (ip.attention||[]).length : 0;
-  const excCount = (DATA.exceptions.latest||[]).length;
+  const excCount = ((DATA.exceptions||{}).latest||[]).length;
 
   const counts = {
     exceptions: {n: excCount, critical: true},
@@ -9711,9 +9712,13 @@ window.addEventListener('resize', ()=>{
   resizeTimer = setTimeout(()=>redrawCurrent(true), 150);
 });
 
-safe('hydrateDynamicCaptions', hydrateDynamicCaptions);
-safe('kpis', renderKpis);
-safe('setupExceptionsTable', setupExceptionsTable);
+// These three draw Overview/Exceptions content, so they need the shared
+// "ops" data part; a login without those tabs doesn't receive it (F04).
+if (tabHasData('overview')){
+  safe('hydrateDynamicCaptions', hydrateDynamicCaptions);
+  safe('kpis', renderKpis);
+  safe('setupExceptionsTable', setupExceptionsTable);
+}
 safe('setupInfraStationTable', setupInfraStationTable);
 safe('setupUcTable', setupUcTable);
 safe('setupSancTable', setupSancTable);
@@ -9876,6 +9881,7 @@ function logMyLogin(){
 }
 
 function tabAllowed(modKey){
+  if (!tabHasData(modKey)) return false; // its data wasn't sent to this login (F04)
   if (!MY_PERMS) return true; // fail open
   return MY_PERMS.tabs.includes(modKey);
 }
@@ -9897,6 +9903,7 @@ function widgetAllowed(modKey, widgetId){
 // admin portal from 3-Dec-2026 onwards carries widgets._known and the
 // 'assistant' key in tabs decides; older saved logins keep the Assistant.
 function assistantAllowed(){
+  if (DATA_PARTS && !(DATA && DATA.assistant)) return false; // its data wasn't sent (F04)
   if (!MY_PERMS) return true; // fail open, like the tabs
   const w = MY_PERMS.widgets || {};
   if (!w._known) return true;
@@ -10098,7 +10105,53 @@ function hideLoginError(){ loginError.style.display = 'none'; }
   el.hidden = false;
 })();
 
+// Audit finding F04 (5-Dec-2026): the data now arrives split by tab, from
+// the `dashboard_parts` table. A database rule (row-level security) sends
+// each login only the parts for the tabs ticked for it in the admin portal
+// (admins get every part), so a hidden tab's data never reaches the
+// browser. Until that table exists and has been filled once, the old
+// single full payload below is still used.
+let DATA_PARTS = null;   // Set of part names received; null = old full payload in use
+const TAB_PARTS = {
+  overview:'ops', progress:'ops', shortfall:'ops', exceptions:'ops', fleet:'ops',
+  doubleshift:'doubleshift', actionplan53:'actionplan53', unitcost:'unitcost',
+  infra:'infra', tenders:'tenders', indent:'indent', livesources:'raw_other',
+};
+function mergeDataParts(rows){
+  const out = {};
+  rows.forEach(r=>{
+    Object.entries(r.payload || {}).forEach(([k, v])=>{
+      const isObj = x => x && typeof x === 'object' && !Array.isArray(x);
+      if (isObj(out[k]) && isObj(v)) Object.assign(out[k], v);
+      else out[k] = v;
+    });
+  });
+  return out;
+}
+async function loadDashboardParts(){
+  try{
+    const { data, error } = await sb.from('dashboard_parts').select('part,payload');
+    if (error || !data || !data.length) return null;
+    const merged = mergeDataParts(data);
+    if (!merged.meta) return null;
+    DATA_PARTS = new Set(data.map(r=>r.part));
+    return merged;
+  }catch(e){
+    return null;
+  }
+}
+// A tab whose data part was not sent to this login stays hidden, whatever
+// else happens (fails closed).
+function tabHasData(modKey){
+  if (!DATA_PARTS) return true;
+  const part = TAB_PARTS[modKey];
+  return !part || DATA_PARTS.has(part);
+}
+
 async function loadDashboardData(){
+  const parts = await loadDashboardParts();
+  if (parts) return parts;
+  DATA_PARTS = null;
   const { data, error } = await sb
     .from('dashboard_payload')
     .select('payload')
