@@ -32,6 +32,7 @@ def payload():
         "networkMap": {"stations": {}},
         "infraMap": {"mapStations": []},
         "assistant": {"machines": {}},
+        "sheetChecks": {"asOf": "13-Dec-2026", "progress": ["x"], "shortfall": []},
     }
 
 
@@ -49,6 +50,13 @@ class TestSplit(unittest.TestCase):
 
     def test_merging_parts_gives_back_the_original(self):
         self.assertEqual(pp.merge_parts(pp.split_payload(payload())), payload())
+
+    def test_sheet_checks_admins_only(self):
+        """Package B: the sheet check list goes in its own part that no tab
+        grants, so only admins (who receive every part) get it."""
+        self.assertEqual(self.parts["sheetchecks"]["tabs"], [])
+        self.assertIn("sheetChecks", self.parts["sheetchecks"]["payload"])
+        self.assertFalse(any("sheetChecks" in p["payload"] for n, p in self.parts.items() if n != "sheetchecks"))
 
     def test_staff_names_only_in_double_shift_part(self):
         """Double-shift staff names were reaching every login (F04)."""

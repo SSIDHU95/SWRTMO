@@ -150,3 +150,32 @@ class TestLossReasonsPassThrough(unittest.TestCase):
             lossReasons=[dict(label='Setting up time', minutes=5)])])
         pos = daily_positions.extract_positions(payload)['positions']
         self.assertEqual(pos['MPT 56943']['lossReasons'], [dict(label='Setting up time', minutes=5)])
+
+
+class TestUsesProgressMetrics(unittest.TestCase):
+    """Package B (13-Dec-2026): when progress.metrics is present the Assistant
+    quotes the same figures as the website -- the sheet's own % (the user's
+    decision 2), Tamping in Km with UNI turnouts apart (decision 1), and
+    jurisdictions from the Daily Progress sheet incl. Dy.CE/CN (decision 6)."""
+
+    def setUp(self):
+        import datetime
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import test_progress_metrics as tpm
+        import progress_metrics as pmod
+        machines, cum, dps = tpm.fixture()
+        metrics = pmod.build_metrics(machines, cum, dps, datetime.date(2026, 12, 1), 2026, '12-Dec-2026')
+        self.pk = ap.build_assistant_pack(dict(meta=dict(asOf='12-Dec-2026', periodCovered=metrics['periodLabel']),
+                                               progress=dict(machines=machines, metrics=metrics)))
+
+    def test_tamping_lines(self):
+        t = self.pk['lists']['tampingProgress']['text']
+        self.assertIn('Tamping in Km (DUO): 93.8%', t)
+        self.assertIn('UNI (T/O, kept separate from Km): 50.0%', t)
+
+    def test_machine_shows_sheet_percent(self):
+        self.assertIn('(0.0%)', self.pk['machines'][ap.key('DUO-2')]['parts']['prog']['text'])
+        self.assertIn('not assessed: sheet shows #VALUE! in target', self.pk['machines'][ap.key('UNI-9')]['parts']['prog']['text'])
+
+    def test_construction_jurisdiction_listed(self):
+        self.assertIn('Dy.CE/CN/III/BNC', self.pk['srden'])
