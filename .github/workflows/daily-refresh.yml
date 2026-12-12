@@ -99,8 +99,10 @@ jobs:
       - name: Build dashboard_payload.json from live Supabase sources
         working-directory: pipeline
         env:
+          # Reads use the service key since 5-Dec-2026 (audit F03), so the
+          # public anon key no longer needs read access to the source tables.
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           AS_OF_ARGS=""
           if [ -n "${{ github.event.inputs.as_of }}" ]; then
