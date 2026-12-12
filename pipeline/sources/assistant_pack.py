@@ -127,6 +127,20 @@ def build_assistant_pack(payload):
 
     machines = {}   # key -> record
 
+    # Package B (13-Dec-2026): when the pipeline has built progress.metrics,
+    # the Assistant quotes the same figures as the website -- the sheet's own
+    # % for each machine (the user's decision: "my excel sheet calculation
+    # supersedes"), Tamping in Km with UNI in turnouts kept apart, and
+    # jurisdictions from the Daily Progress sheet (incl. Dy.CE/CN, agencies).
+    mx = prog.get('metrics') or {}
+    mx_mach = mx.get('machines') or {}
+
+    def _mx_main(m):
+        e = mx_mach.get(m.get('machine'))
+        if not e or not e.get('measures'):
+            return None
+        return e['measures'][0]
+
     def rec(name, kind_hint=None):
         k = key(name)
         if not k:
@@ -140,10 +154,18 @@ def build_assistant_pack(payload):
         if r is None:
             continue
         r['name'] = m.get('machine')
+        _pl = (mx_mach.get(m.get('machine')) or {}).get('placement') or {}
         r.update(type=ph.disp_type(m.get('type') or ''), typeName=m.get('typeFullName') or m.get('type'),
-                 cat=_cat(m), div=m.get('div'), srden=m.get('srden'))
+                 cat=_cat(m), div=m.get('div'), srden=(_pl.get('key') if _pl.get('kind') in ('Sr.DEN', 'Construction', 'Other agency') else None) if mx_mach else m.get('srden'))
         unit = m.get('unit') or ''
-        if _num(m.get('targetToDate')):
+        _mm = _mx_main(m)
+        if _mm is not None and _mm.get('state') != 'assessed':
+            txt = (f"{period}: {_fmt(_mm.get('a'))} of {_fmt(_mm.get('t'))} {unit} target to date "
+                   f"(not assessed: {_mm.get('state')}). Annual target {_fmt(m.get('annualTarget'))} {unit}.")
+        elif _mm is not None:
+            txt = (f"{period}: {_fmt(_mm.get('a'))} of {_fmt(_mm.get('t'))} {unit} "
+                   f"target to date ({_mm.get('pText')}). Annual target {_fmt(m.get('annualTarget'))} {unit}.")
+        elif _num(m.get('targetToDate')):
             a, t = _num(m.get('actualToDate')), _num(m.get('targetToDate'))
             pc = (a / t) if a is not None else _num(m.get('pct'))
             txt = (f"{period}: {_fmt(a)} of {_fmt(t)} {unit} "
@@ -257,7 +279,11 @@ def build_assistant_pack(payload):
     # sheet's % column is occasionally wrong, e.g. 0% for 341 of 309 Km)
     for m in prog.get('machines') or []:
         a, t = _num(m.get('actualToDate')), _num(m.get('targetToDate'))
-        m['_pct'] = (a / t) if (a is not None and t) else _num(m.get('pct'))
+        _mm = _mx_main(m)
+        if _mm is not None:
+            m['_pct'] = _mm.get('p') if _mm.get('state') == 'assessed' else None
+        else:
+            m['_pct'] = (a / t) if (a is not None and t) else _num(m.get('pct'))
     active = [m for m in prog.get('machines') or []
               if m.get('status') == 'Active' and m.get('_pct') is not None and _num(m.get('targetToDate'))]
 
@@ -274,9 +300,27 @@ def build_assistant_pack(payload):
         f"{len(ahead)} of {len(active)} active machines are at or ahead of their target to date ({period}). Furthest ahead:",
         [prog_line(m) for m in ahead]))
 
-    div_lines = [f"{_div(r.get('div'))}: {_pct(r.get('pct'))} of target to date ({r.get('count')} machines)"
-                 for r in sorted(prog.get('divRollup') or [], key=lambda r: -(_num(r.get('pct')) or 0))]
-    lists['divProgress'] = dict(tab='progress', text=_list_text(f"Division-wise progress ({period}):", div_lines))
+    scopes = mx.get('scopes') or {}
+
+    def _scope_line(name, sc):
+        bits = []
+        km = (sc.get('tamping') or {}).get('km')
+        if km:
+            bits.append(f"Tamping {km.get('pText')} of target in Km ({', '.join(km.get('types') or [])})")
+        for d in (sc.get('tamping') or {}).get('separate') or []:
+            bits.append(f"{d['type']} {d.get('pText')} in {d['unit']}")
+        nt = sc.get('nonTamping') or {}
+        if nt.get('typesN'):
+            bits.append(f"non-tamping {nt.get('typesOn')} of {nt.get('typesN')} types on target")
+        return f"{name}: " + ('; '.join(bits) or 'no assessed targets') + f" ({sc.get('machineCount')} machines)"
+    if scopes:
+        div_lines = [_scope_line(k[2:], v) for k, v in scopes.items() if k.startswith('W:')]
+        lists['divProgress'] = dict(tab='progress', text=_list_text(
+            f"Division-wise progress, by the division each machine is working in ({period}):", div_lines))
+    else:
+        div_lines = [f"{_div(r.get('div'))}: {_pct(r.get('pct'))} of target to date ({r.get('count')} machines)"
+                     for r in sorted(prog.get('divRollup') or [], key=lambda r: -(_num(r.get('pct')) or 0))]
+        lists['divProgress'] = dict(tab='progress', text=_list_text(f"Division-wise progress ({period}):", div_lines))
 
     tr = prog.get('tampingRollup')
     t_lines = []
@@ -288,6 +332,19 @@ def build_assistant_pack(payload):
         for nm_, r in tr.items():
             if isinstance(r, dict):
                 t_lines.append(f"{nm_}: {_pct(r.get('pct'))} of target to date ({r.get('count')} machines)")
+    fl = scopes.get('fleet')
+    if fl:
+        t_lines = []
+        km = (fl.get('tamping') or {}).get('km')
+        if km:
+            t_lines.append(f"Tamping in Km ({', '.join(km.get('types') or [])}): {km.get('pText')} "
+                           f"({_fmt(km.get('a'))} of {_fmt(km.get('t'))} Km)")
+        for d in (fl.get('tamping') or {}).get('separate') or []:
+            t_lines.append(f"{d['type']} ({d['unit']}, kept separate from Km): {d.get('pText')} ({_fmt(d.get('a'))} of {_fmt(d.get('t'))} {d['unit']})")
+        nt = fl.get('nonTamping') or {}
+        if nt.get('typesN'):
+            t_lines.append(f"Non-tamping: {nt.get('typesOn')} of {nt.get('typesN')} types on target, "
+                           f"{nt.get('machinesOn')} of {nt.get('machinesN')} machines (each type in its own unit)")
     if not t_lines:
         for c in ('tamping', 'nontamping'):
             grp = [m for m in active if _cat(m) == c]
@@ -298,10 +355,15 @@ def build_assistant_pack(payload):
 
     # Sr.DEN groups (progress machines carry e.g. "UBL Sr.DEN/W")
     srden = {}
-    for m in prog.get('machines') or []:
-        s = m.get('srden')
-        if s:
-            srden.setdefault(s, []).append(m)
+    if mx.get('jurisdictionKeys'):
+        by_name = {m.get('machine'): m for m in prog.get('machines') or []}
+        for s_ in mx['jurisdictionKeys']:
+            srden[s_] = [by_name[n] for n in (scopes.get(s_) or {}).get('machines') or [] if n in by_name]
+    else:
+        for m in prog.get('machines') or []:
+            s = m.get('srden')
+            if s:
+                srden.setdefault(s, []).append(m)
     srden_out = {}
     for s, ms in sorted(srden.items()):
         act = [m for m in ms if m in active]
