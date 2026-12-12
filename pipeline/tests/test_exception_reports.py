@@ -37,7 +37,7 @@ class TestExtractExceptionsDaysUnderFallback(unittest.TestCase):
     def _rows(self, rows, as_of="24.11.2026"):
         payload = {"asOfDate": as_of, "reportTitle": "t", "rows": rows}
         out = exception_reports.extract_exceptions([(payload, "2026-11-24T12:00:00Z")])
-        return out["24-Nov"]
+        return out["24-Nov-2026"]
 
     def test_computes_days_under_from_under_since_when_sheet_column_blank(self):
         # The exact real row from the user's uploaded sheet: UnderSince
@@ -82,6 +82,44 @@ class TestExtractExceptionsDaysUnderFallback(unittest.TestCase):
              "underSince": "30.11.2026", "tentative": None, "daysUnder": None},
         ])
         self.assertIsNone(rows[0]["DaysUnder"])
+
+
+
+class TestNewYearDayKeysF06(unittest.TestCase):
+    """Audit finding F06 (fixed 5-Dec-2026): day keys used to drop the
+    year, so from 1-Jan-2027 '31-Dec' sorted after '1-Jan' and stayed the
+    'latest' Exception Sheet day."""
+
+    def _payload(self, as_of, machine):
+        return {"asOfDate": as_of, "reportTitle": "t", "rows": [
+            {"category": "c", "machine": machine, "division": "UBL", "location": "x",
+             "remarks": "", "underSince": None, "tentative": None, "daysUnder": None}]}
+
+    def test_key_carries_the_year(self):
+        out = exception_reports.extract_exceptions([(self._payload("31.12.2026", "A"), "t")])
+        self.assertEqual(list(out), ["31-Dec-2026"])
+
+    def test_same_date_a_year_apart_does_not_collide(self):
+        out = exception_reports.extract_exceptions([
+            (self._payload("05.12.2026", "A"), "t1"), (self._payload("05.12.2027", "B"), "t2")])
+        self.assertEqual(sorted(out), ["5-Dec-2026", "5-Dec-2027"])
+
+    def test_latest_day_after_new_year(self):
+        import datetime
+        import aggregate
+        ex = exception_reports.extract_exceptions([
+            (self._payload("30.12.2026", "A"), "t1"),
+            (self._payload("31.12.2026", "B"), "t2"),
+            (self._payload("01.01.2027", "C"), "t3"),
+        ])
+        p, latest_key = aggregate.build_base_payload([], [], ex, {}, datetime.date(2027, 1, 1))
+        e = p["exceptions"]
+        self.assertEqual(latest_key, "1-Jan-2027")
+        self.assertEqual(e["latestDay"], "1-Jan")
+        self.assertEqual(e["latestDayLabel"], "01-Jan-2027")
+        self.assertEqual([r["Machine"] for r in e["latest"]], ["C"])
+        self.assertEqual([t["day"] for t in e["trend"]], ["30-Dec", "31-Dec", "1-Jan"])
+        self.assertEqual(e["trendRangeLabel"], "30-Dec-2026–01-Jan-2027")
 
 
 if __name__ == "__main__":

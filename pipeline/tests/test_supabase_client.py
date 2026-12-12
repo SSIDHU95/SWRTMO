@@ -150,5 +150,38 @@ class TestMaybeGunzipHelper(_EnvBase):
         self.assertEqual(sc._maybe_gunzip(resp, compressed), raw)
 
 
+class TestReadKeyF03(unittest.TestCase):
+    """Audit finding F03 (5-Dec-2026): the anon key is public (it sits in
+    index.html), so the raw source tables are being closed to it. The
+    pipeline must therefore read with the service_role key when it is
+    available, and only fall back to the anon key before the revoke."""
+
+    def test_service_key_preferred(self):
+        with patch.dict(os.environ, {"SUPABASE_SERVICE_ROLE_KEY": "svc", "SUPABASE_ANON_KEY": "anon"}):
+            self.assertEqual(sc._read_key(), "svc")
+
+    def test_anon_fallback(self):
+        with patch.dict(os.environ, {"SUPABASE_ANON_KEY": "anon"}, clear=True):
+            self.assertEqual(sc._read_key(), "anon")
+
+    def test_neither_set_raises(self):
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaises(sc.SupabaseFetchError):
+                sc._read_key()
+
+    def test_request_sends_service_key(self):
+        captured = {}
+        def fake_urlopen(req, timeout=None):
+            captured["apikey"] = req.get_header("Apikey")
+            captured["auth"] = req.get_header("Authorization")
+            return _resp(json.dumps([{"payload": {"a": 1}, "updated_at": "t"}]).encode())
+        with patch.dict(os.environ, {"SUPABASE_URL": "https://x.supabase.co",
+                                     "SUPABASE_SERVICE_ROLE_KEY": "svc", "SUPABASE_ANON_KEY": "anon"}):
+            with patch.object(sc.urllib.request, "urlopen", side_effect=fake_urlopen):
+                sc.fetch_latest_payload("some_table")
+        self.assertEqual(captured["apikey"], "svc")
+        self.assertEqual(captured["auth"], "Bearer svc")
+
+
 if __name__ == "__main__":
     unittest.main()
