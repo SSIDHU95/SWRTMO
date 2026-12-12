@@ -3,11 +3,12 @@ Pushes a built dashboard_payload.json to the `dashboard_payload` Supabase
 table that the live SAMARTH website (GitHub Pages `index.html`, Supabase-
 auth-gated) reads from (`select * order by updated_at desc limit 1`).
 
-This is the ONE place in the whole project that ever touches the
-service_role key -- deliberately kept separate from every read-only
-adapter in sources/*.py (which only ever use the anon key via
-supabase_client.fetch_latest_payload/fetch_all_payloads/fetch_rows), so a
-bug in a read path can never accidentally touch write credentials. This
+This is the only place in the pipeline that WRITES with the service_role
+key. (Since 5-Dec-2026, audit F03, the read-only adapters in sources/*.py
+also read with that key via supabase_client.py, so the public anon key no
+longer needs access to the raw tables -- but they only ever send GETs.)
+Since the same date (F04) it also writes the per-tab parts table
+`dashboard_parts` -- see push_parts() at the bottom. This
 mirrors the hand-rolled `curl` push pattern used throughout this project's
 history (see docs/supabase-live-deployment-notes.md) -- same endpoint,
 same request shape (`{"payload": <dashboard_payload.json>}`), same table
@@ -202,8 +203,67 @@ def push(payload_path, table=TABLE):
     return row
 
 
+# ---------------------------------------------------------------------------
+# Added 5-Dec-2026 (audit finding F04): per-tab parts.
+# The same payload is also written, split by tab, to `dashboard_parts`
+# (see payload_parts.py). A row-level-security rule on that table gives
+# each login only the parts for its ticked tabs. All parts go up in ONE
+# bulk upsert (a single statement, so the website never sees a mix of two
+# days), then parts that were not produced this run are deleted so no
+# stale data lingers.
+PARTS_TABLE = "dashboard_parts"
+
+
+def _upsert_parts(base_url, service_key, rows, timeout=120):
+    body = json.dumps(rows).encode("utf-8")
+    url = f"{base_url.rstrip('/')}/rest/v1/{PARTS_TABLE}?on_conflict=part"
+    req = urllib.request.Request(url, data=body, method="POST", headers=_headers(service_key, {
+        "Content-Type": "application/json",
+        "Prefer": "resolution=merge-duplicates,return=minimal",
+    }))
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.status
+
+
+def _delete_parts_not_in(base_url, service_key, names, timeout=60):
+    in_list = ",".join(names)
+    url = f"{base_url.rstrip('/')}/rest/v1/{PARTS_TABLE}?part=not.in.({in_list})"
+    req = urllib.request.Request(url, method="DELETE", headers=_headers(service_key, {"Prefer": "return=minimal"}))
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.status
+
+
+def push_parts(payload_path):
+    import datetime
+    import payload_parts
+    base_url = os.environ.get("SUPABASE_URL")
+    service_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+    if not base_url or not service_key:
+        raise RuntimeError("SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY is not set")
+    with open(payload_path) as f:
+        dashboard_payload = json.load(f)
+    parts = payload_parts.split_payload(dashboard_payload)
+    if not parts:
+        raise RuntimeError("Payload produced no parts -- not touching dashboard_parts.")
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    rows = [dict(p, updated_at=now) for p in parts]
+    try:
+        status = _upsert_parts(base_url, service_key, rows)
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"Push to '{PARTS_TABLE}' failed: HTTP {e.code} -- "
+                           f"{e.read().decode(errors='replace')}") from e
+    names = [p["part"] for p in parts]
+    try:
+        _delete_parts_not_in(base_url, service_key, names)
+    except (urllib.error.HTTPError, urllib.error.URLError) as e:
+        log(f"Warning: parts pushed, but removing old parts failed: {e}")
+    log(f"Pushed {len(parts)} part(s) to '{PARTS_TABLE}': HTTP {status} -- " + ", ".join(names))
+    return names
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         print("Usage: python3 push_to_supabase.py <path-to-dashboard_payload.json>", file=sys.stderr)
         sys.exit(1)
     push(sys.argv[1])
+    push_parts(sys.argv[1])

@@ -5,16 +5,20 @@ table, shaped {id, payload (jsonb), updated_at}. We only ever need the
 LATEST row per table (no history needed for the merge), so this is the one
 function every source adapter calls.
 
-Auth: reads use the anon key (every sync table grants anon SELECT per the
-project's standard grants convention - see live-sheet-cron-notes.md), so no
-service_role key is needed or read by this module. The service_role key is
-only needed for the final WRITE to dashboard_payload, which lives in
-push_to_supabase.py, kept deliberately separate so a bug in a read path can
-never accidentally touch write credentials.
+Auth (changed 5-Dec-2026, audit finding F03): reads now use the
+service_role key (SUPABASE_SERVICE_ROLE_KEY, already a GitHub Actions
+secret for the push step) so that the anon key -- which is public, being
+inside index.html -- no longer needs any read access to the raw source
+tables. If SUPABASE_SERVICE_ROLE_KEY is not set, reads fall back to
+SUPABASE_ANON_KEY, so this file works both before and after the anon
+grants are revoked (the upload order then doesn't matter). This module
+still only ever READS (GET); the only write, to dashboard_payload, stays
+in push_to_supabase.py.
 
-Env vars (same two names used by every .gs script in this project):
+Env vars:
   SUPABASE_URL
-  SUPABASE_ANON_KEY
+  SUPABASE_SERVICE_ROLE_KEY   (preferred)
+  SUPABASE_ANON_KEY           (fallback only)
 """
 import gzip
 import os
@@ -57,10 +61,11 @@ def _base_url():
     return url.rstrip("/")
 
 
-def _anon_key():
-    key = os.environ.get("SUPABASE_ANON_KEY")
+def _read_key():
+    """Key used for every read: service_role if available (F03), else anon."""
+    key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or os.environ.get("SUPABASE_ANON_KEY")
     if not key:
-        raise SupabaseFetchError("SUPABASE_ANON_KEY is not set")
+        raise SupabaseFetchError("Neither SUPABASE_SERVICE_ROLE_KEY nor SUPABASE_ANON_KEY is set")
     return key
 
 
@@ -79,8 +84,8 @@ def fetch_latest_payload(table, required=True):
     req = urllib.request.Request(
         url,
         headers={
-            "apikey": _anon_key(),
-            "Authorization": f"Bearer {_anon_key()}",
+            "apikey": _read_key(),
+            "Authorization": f"Bearer {_read_key()}",
             "Accept-Encoding": "gzip",
         },
     )
@@ -123,8 +128,8 @@ def fetch_all_payloads(table, limit=2000):
     req = urllib.request.Request(
         url,
         headers={
-            "apikey": _anon_key(),
-            "Authorization": f"Bearer {_anon_key()}",
+            "apikey": _read_key(),
+            "Authorization": f"Bearer {_read_key()}",
             "Accept-Encoding": "gzip",
         },
     )
@@ -205,8 +210,8 @@ def fetch_rows(table, select="*", params="", limit=20000, page_size=1000, order=
         req = urllib.request.Request(
             base_url,
             headers={
-                "apikey": _anon_key(),
-                "Authorization": f"Bearer {_anon_key()}",
+                "apikey": _read_key(),
+                "Authorization": f"Bearer {_read_key()}",
                 "Range-Unit": "items",
                 "Range": f"{offset}-{offset + page_size - 1}",
                 "Accept-Encoding": "gzip",

@@ -68,8 +68,9 @@ Usage:
     python3 aggregate.py <OutputDir> [--as-of YYYY-MM-DD]
 
 Produces <OutputDir>/dashboard_payload.json. Requires SUPABASE_URL and
-SUPABASE_ANON_KEY in the environment (the same two env vars every
-adapter's supabase_client call already uses).
+SUPABASE_SERVICE_ROLE_KEY in the environment (reads use the service key
+since 5-Dec-2026, audit F03; SUPABASE_ANON_KEY still works as a fallback
+until the anon read grants are revoked).
 """
 import sys, os, re, json, datetime, difflib
 from collections import defaultdict, Counter
@@ -782,18 +783,35 @@ def build_base_payload(cum_records, shortfall_records, exception_data, age_profi
         totalEntries=sum(cat_counts.values()),
     )
 
-    days_sorted = sorted(exception_data.keys(),
-                          key=lambda k: datetime.datetime.strptime(k + f"-{as_of.year}", '%d-%b-%Y'))
-    trend = [dict(day=d, count=len(exception_data[d])) for d in days_sorted]
-    latest_day = days_sorted[-1] if days_sorted else None
-    latest_rows = exception_data.get(latest_day, []) if latest_day else []
+    # Exception Sheet day keys carry their own year ('5-Dec-2026') since
+    # 5-Dec-2026 (audit F06) -- previously the current year was glued on
+    # here, which would have made 31-Dec look newer than 1-Jan from
+    # 1-Jan-2027 onwards. Sorted by the real date; the website still gets
+    # the short '5-Dec' label it always showed.
+    def _key_date(k):
+        return datetime.datetime.strptime(k, '%d-%b-%Y')
+
+    def _short(k):
+        return _key_date(k).strftime('%d-%b').lstrip('0')
+
+    def _fmt_day(k):
+        return _key_date(k).strftime('%d-%b-%Y') if k else None
+
+    days_sorted = sorted(exception_data.keys(), key=_key_date)
+    trend = [dict(day=_short(d), date=_key_date(d).strftime('%Y-%m-%d'), count=len(exception_data[d]))
+             for d in days_sorted]
+    latest_key = days_sorted[-1] if days_sorted else None
+    latest_rows = exception_data.get(latest_key, []) if latest_key else []
     latest_cat_counts = Counter(ph.classify_exc_category(r['Category'])[1] for r in latest_rows if r.get('Category'))
 
-    def _fmt_day(d):
-        return datetime.datetime.strptime(d + f"-{as_of.year}", '%d-%b-%Y').strftime('%d-%b-%Y') if d else None
-    latest_day_label = _fmt_day(latest_day)
-    trend_range_label = (f"{days_sorted[0]}–{_fmt_day(days_sorted[-1])}" if len(days_sorted) > 1
-                          else (latest_day_label or ''))
+    latest_day = _short(latest_key) if latest_key else None
+    latest_day_label = _fmt_day(latest_key)
+    if len(days_sorted) > 1:
+        first = days_sorted[0]
+        same_year = _key_date(first).year == _key_date(latest_key).year
+        trend_range_label = f"{_short(first) if same_year else _fmt_day(first)}–{latest_day_label}"
+    else:
+        trend_range_label = latest_day_label or ''
 
     exceptions = dict(trend=trend, latest=latest_rows, latestCatCounts=dict(latest_cat_counts),
                        latestDay=latest_day, latestDayLabel=latest_day_label, trendRangeLabel=trend_range_label)
@@ -812,7 +830,7 @@ def build_base_payload(cum_records, shortfall_records, exception_data, age_profi
     age_buckets = Counter(age_bucket(a.get('AgeYears')) for a in age_profile if age_bucket(a.get('AgeYears')))
     fleet = dict(ageBuckets=dict(age_buckets))
 
-    return dict(meta=meta, progress=progress, shortfall=shortfall, exceptions=exceptions, fleet=fleet), latest_day
+    return dict(meta=meta, progress=progress, shortfall=shortfall, exceptions=exceptions, fleet=fleet), latest_key
 
 
 def run(outdir, as_of=None):
