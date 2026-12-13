@@ -106,6 +106,18 @@ class TestPipelineHelpers(unittest.TestCase):
         self.assertEqual(ph.machine_key('UTV-058'), ph.machine_key('UTV 058'))
         self.assertEqual(ph.machine_key('UTV-003'), ph.machine_key('UTV-003 (SAN)'))
 
+    def test_machine_key_aliased_links_unimat_spellings(self):
+        """13-Dec-2026: sheets write Unimat as UNI, UNIMAT, U or by model (PCT / PCTM);
+        all must give the same join key, without touching other types (UTV)."""
+        k = ph.machine_key_aliased
+        self.assertEqual(k('UNI 8409'), k('UNIMAT-8409'))
+        self.assertEqual(k('UNI 8409'), k('U 8409'))
+        self.assertEqual(k('PCT-027'), k('PCTM 27'))
+        self.assertEqual(k('PCTM-9062'), k('UNI 9062'))
+        self.assertEqual(k('DUO 8090'), k('DUOMATIC 8090'))
+        self.assertEqual(k('SQRS 51&52'), k('PQRS 51 & 52'))
+        self.assertNotEqual(k('UTV 103'), k('UNI 103'))
+
     def test_machine_key_aliased_bridges_progress_vs_shortfall_prefixes(self):
         # 07-Oct-2026 user-confirmed cross-sheet prefix aliases.
         self.assertEqual(ph.machine_key_aliased('SBCM-1889'), ph.machine_key_aliased('FRM 1889'))

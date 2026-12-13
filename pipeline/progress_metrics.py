@@ -4,11 +4,11 @@ Every progress figure the website shows -- the Overview tile, the overall
 and division drawers, the Sr.DEN / Dy.CE/CN / agency messages -- is worked
 out here once, so they always agree. The website only displays them.
 
-Decisions taken by the user (12-Dec-2026), all applied below:
+Decisions of 12-Dec-2026, all applied below:
   1. Tamping in Km = the Km tamping types (CSM, DTE, DUO, MPT). A tamping
      type measured in another unit (UNI in turnouts, T/O) gets its own line
      and is never added to Km. Units come from the sheet's own Unit cells.
-  2. "My excel sheet calculation supersedes": each machine shows the sheet's
+  2. The sheet's own calculation supersedes: each machine shows the sheet's
      own '% of Prog.' cell; where the sheet has its own total row (the fleet
      'GT- Cumulative Plain Track' row, a type block's 'Total' row) that row
      is used. Only groupings the sheet has no row for (Sr.DEN, Dy.CE/CN,

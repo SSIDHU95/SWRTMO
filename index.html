@@ -3985,8 +3985,8 @@ function sortRows(rows, state){
 // Package B (13-Dec-2026) -- progress figures and messages come from
 // progress.metrics, built once in the pipeline (progress_metrics.py), so
 // the Overview tile, the drawers, the division views and the messages
-// always agree. The user's decisions (12-Dec-2026): Tamping in Km with UNI
-// in turnouts kept apart; her sheet's own % is the official figure (only
+// always agree. Decisions of 12-Dec-2026: Tamping in Km with UNI in
+// turnouts kept apart; the sheet's own % is the official figure (only
 // groupings the sheet has no row for are calculated); no median; Year-on-
 // Year on the same completed months; working division from the Daily
 // Progress sheet with a Home view; Dy.CE/CN and agencies with their own
@@ -5157,11 +5157,14 @@ const SFRAW_CATS_ALL = SFRAW_TMO_CATS.concat(SFRAW_DIV_CATS);
 
 // ---- name matching against DATA.progress.machines (srden resolution only --
 // type comes straight from the sheet's own 'group' field, never from here) ----
-const SFRAW_ALIASES = {SBCM:'FRM', BRM:'PBR', PCTM:'PCT', PQRS:'SQRS'};
+// Machine-type spellings that mean the same family (matching only; names shown are unchanged). Unimat is
+// written as UNI, UNIMAT, U or by model PCT / PCTM -- one family (same rule as the pipeline, 13-Dec-2026).
+const SFRAW_ALIASES = {SBCM:'FRM', BRM:'PBR', PCTM:'UNI', PCT:'UNI', UNIMATE:'UNI', UNIMAT:'UNI', PQRS:'SQRS', DUOMATIC:'DUO', DUOMAT:'DUO'};
 function sfrawStripParen(s){ return String(s||'').replace(/\([^)]*\)/g,''); }
 function sfrawNorm(s){ return sfrawStripParen(s).toUpperCase().replace(/&/g,' AND ').replace(/[^A-Z0-9]+/g,''); }
 function sfrawDezero(s){ return s.replace(/(?<![0-9])0+(?=[0-9])/g,''); }
 function sfrawAliasPrefix(s){
+  if (/^U\d/.test(s)) return 'UNI' + s.slice(1);
   for (const pref in SFRAW_ALIASES){ if (s.indexOf(pref)===0) return SFRAW_ALIASES[pref] + s.slice(pref.length); }
   return s;
 }
@@ -5269,7 +5272,7 @@ function sfrawBuildEntities(rows){
     //    purpose, same as every other rollup in this pipeline.
     e.pctMachineAvailability = e.totalDays ? Math.round(1000*e.mcAvailableDays/e.totalDays)/10 : null;
     e.pctUtilisation = e.mcAvailableDays ? Math.round(1000*(e.mcAvailableDays-e.divDownDays)/e.mcAvailableDays)/10 : null;
-    // Package B (the user's decisions 2 and 9C, 12-Dec-2026): the sheet's own
+    // Package B (decisions 2 and 9C, 12-Dec-2026): the sheet's own
     // % for a machine on one row; for a machine on several division rows
     // (no machine-level % in the sheet) the sheet's own formulas on summed
     // days -- Availability = M/c made available / Total days, Utilisation =
@@ -5418,7 +5421,7 @@ function sfrawMachineRowHtml(e){
 // ---------------------------------------------------------------------
 // Package B (13-Dec-2026) -- Machine Shortfall message in the approved
 // format (SAMARTH_PackageB_Message_Formats.pdf, 12-Dec-2026): the sheet's
-// own % and totals for each machine (the user's decision: her sheet
+// own % and totals for each machine (decision 2: the sheet's own
 // calculation supersedes); jurisdiction totals from summed days with the
 // sheet's own formulas (Availability = M/c made available / Total days,
 // Utilisation = Block Granted / M/c made available, decision 9C); where a

@@ -154,8 +154,7 @@ class TestLossReasonsPassThrough(unittest.TestCase):
 
 class TestUsesProgressMetrics(unittest.TestCase):
     """Package B (13-Dec-2026): when progress.metrics is present the Assistant
-    quotes the same figures as the website -- the sheet's own % (the user's
-    decision 2), Tamping in Km with UNI turnouts apart (decision 1), and
+    quotes the same figures as the website -- the sheet's own % (decision 2), Tamping in Km with UNI turnouts apart (decision 1), and
     jurisdictions from the Daily Progress sheet incl. Dy.CE/CN (decision 6)."""
 
     def setUp(self):

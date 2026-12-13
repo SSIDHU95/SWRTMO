@@ -129,8 +129,8 @@ def build_assistant_pack(payload):
 
     # Package B (13-Dec-2026): when the pipeline has built progress.metrics,
     # the Assistant quotes the same figures as the website -- the sheet's own
-    # % for each machine (the user's decision: "my excel sheet calculation
-    # supersedes"), Tamping in Km with UNI in turnouts kept apart, and
+    # % for each machine (decision 2: the sheet's own calculation
+    # supersedes), Tamping in Km with UNI in turnouts kept apart, and
     # jurisdictions from the Daily Progress sheet (incl. Dy.CE/CN, agencies).
     mx = prog.get('metrics') or {}
     mx_mach = mx.get('machines') or {}

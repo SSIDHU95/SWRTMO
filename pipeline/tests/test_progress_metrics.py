@@ -1,9 +1,9 @@
 """Tests for progress_metrics.py (Package B, 13-Dec-2026).
 
 Synthetic fixtures only, no network. Each class names the decision or the
-real sheet situation that motivated it (decisions 1-9 taken by the user on
-12-Dec-2026; sheet situations seen in her 12-Dec Cumulative Progress and
-Daily Progress workbooks)."""
+real sheet situation that motivated it (decisions 1-9 of 12-Dec-2026;
+sheet situations seen in the 12-Dec Cumulative Progress and Daily Progress
+workbooks)."""
 import datetime
 import json
 import os
@@ -258,7 +258,7 @@ if __name__ == '__main__':
 
 class TestShortfallSheetChecks(unittest.TestCase):
     """Option 9A(a): rows of the Shortfall Reasons sheet that disagree with
-    themselves are listed for admins (seen in her 07.12.2026 sheet: MPT 56591
+    themselves are listed for admins (seen in the 07.12.2026 sheet: MPT 56591
     IOH/POH 185 vs Total down Days 66; BCM 392's UBL division row with more
     days available than total days; 'Total down Days' vs 'Total Down Days'
     headers that differ only in capitals)."""

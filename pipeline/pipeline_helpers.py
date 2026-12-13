@@ -136,7 +136,13 @@ def machine_key(m):
     return s
 
 
-MACHINE_PREFIX_ALIASES = {'SBCM': 'FRM', 'BRM': 'PBR', 'PCTM': 'PCT'}
+# Machine-type spellings that mean the same machine family. Used for join keys
+# only (displayed names are unchanged). Unimat appears as UNI, UNIMAT, U and as
+# its model names PCT / PCTM -- one family; machine numbers do not repeat within
+# it (PCT-026/027, UNI-8269/8277/8409/8427, PCTM-9062). Extended 13-Dec-2026 so a
+# sheet writing "UNIMAT 8409" or "U 8409" still links to UNI-8409.
+MACHINE_PREFIX_ALIASES = {'SBCM': 'FRM', 'BRM': 'PBR', 'PCTM': 'UNI', 'PCT': 'UNI', 'UNIMAT': 'UNI',
+                          'UNIMATE': 'UNI', 'U': 'UNI', 'PQRS': 'SQRS', 'DUOMATIC': 'DUO', 'DUOMAT': 'DUO'}
 
 
 def machine_key_aliased(m):

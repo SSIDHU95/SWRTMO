@@ -1679,7 +1679,7 @@ def run(outdir, as_of=None):
     _yoy_fy_year = as_of.year if as_of.month >= 4 else as_of.year - 1
     _yoy_cum_as_of = _cum_as_of_date(cum_records, _yoy_fy_year)
     elapsed_months, yoy_period_phrase = _elapsed_fy_months(_yoy_cum_as_of, _yoy_fy_year)
-    # Package B, 13-Dec-2026 (the user's decision 4): compare the same
+    # Package B, 13-Dec-2026 (decision 4): compare the same
     # COMPLETED months on both sides. _elapsed_fy_months() above includes
     # the month the sheet's target has only just reached (e.g. December
     # when the target runs to 30 Nov), so last year's side summed Apr-Dec
@@ -1783,7 +1783,7 @@ def run(outdir, as_of=None):
     # ---- Package B (13-Dec-2026): progress metrics ----
     # One calculation of every progress figure (tiles, drawers, divisions,
     # Sr.DEN / Dy.CE/CN / agency messages) -- see progress_metrics.py for
-    # the user's decisions 1-9. Added under progress.metrics only; if it
+    # decisions 1-9. Added under progress.metrics only; if it
     # fails, the website keeps its previous behaviour.
     _progress_sheet_checks = []
     try:
@@ -2063,7 +2063,7 @@ def run(outdir, as_of=None):
     # Rows where a source sheet disagrees with itself (a % cell that does
     # not follow from its own figures, reasons that do not add up to the
     # row's total, ...). The website shows the sheet's figures as they are
-    # (the user's decision: her sheet calculation supersedes) and lists
+    # (decision 2: the sheet's own calculation supersedes) and lists
     # these for admins so they can be corrected at source. Counts only are
     # logged -- the list itself never goes to the public Actions log.
     try:
