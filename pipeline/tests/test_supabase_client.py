@@ -185,3 +185,144 @@ class TestReadKeyF03(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestFetchRowsPageRetry(_EnvBase):
+    """Added 19-Dec-2026. On the 18-Dec-2026 daily run one rdps_points page
+    took longer than the old 30-second limit ("The read operation timed
+    out"), so the whole fetch failed and the Network Map was dropped from
+    the payload. A temporary failure on one page is now retried after a
+    short wait; a permanent error still fails at once."""
+
+    def setUp(self):
+        super().setUp()
+        self.waits = []
+        patcher = patch.object(sc, "_sleep", side_effect=lambda s: self.waits.append(s))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def _pages(self, *items):
+        seq = list(items)
+
+        def fake_urlopen(req, timeout=30):
+            self.timeouts.append(timeout)
+            item = seq.pop(0)
+            if isinstance(item, BaseException):
+                raise item
+            return _resp(json.dumps(item).encode(), gzipped=True)
+        self.timeouts = []
+        return fake_urlopen
+
+    def test_read_timeout_on_one_page_is_retried_and_all_rows_returned(self):
+        page1 = [{"id": i} for i in range(1000)]
+        page2 = [{"id": i} for i in range(1000, 1200)]
+        fake = self._pages(page1, TimeoutError("The read operation timed out"), page2)
+        with patch("urllib.request.urlopen", side_effect=fake):
+            rows = sc.fetch_rows("rdps_points", select="id", limit=500000)
+        self.assertEqual(len(rows), 1200)
+        self.assertEqual(rows[-1]["id"], 1199)
+        self.assertEqual(self.waits, [sc.RETRY_WAITS_SECONDS[0]])
+
+    def test_each_page_gets_the_longer_timeout(self):
+        fake = self._pages([{"id": 1}])
+        with patch("urllib.request.urlopen", side_effect=fake):
+            sc.fetch_rows("rdps_points", select="id")
+        self.assertEqual(self.timeouts, [sc.PAGE_TIMEOUT_SECONDS])
+        self.assertGreaterEqual(sc.PAGE_TIMEOUT_SECONDS, 60)
+
+    def test_server_busy_503_is_retried(self):
+        err = sc.urllib.error.HTTPError("u", 503, "busy", {}, None)
+        err.read = lambda: b"busy"
+        fake = self._pages(err, [{"id": 1}])
+        with patch("urllib.request.urlopen", side_effect=fake):
+            rows = sc.fetch_rows("rdps_points", select="id")
+        self.assertEqual(rows, [{"id": 1}])
+
+    def test_gives_up_after_the_last_attempt_with_a_clear_error(self):
+        fake = self._pages(*[TimeoutError("The read operation timed out")] * sc.PAGE_ATTEMPTS)
+        with patch("urllib.request.urlopen", side_effect=fake):
+            with self.assertRaises(sc.SupabaseFetchError) as cm:
+                sc.fetch_rows("rdps_points", select="id")
+        self.assertIn("after 3 attempts", str(cm.exception))
+        self.assertEqual(len(self.waits), sc.PAGE_ATTEMPTS - 1)
+
+    def test_permanent_error_is_not_retried(self):
+        err = sc.urllib.error.HTTPError("u", 401, "no", {}, None)
+        err.read = lambda: b"bad key"
+        fake = self._pages(err)
+        with patch("urllib.request.urlopen", side_effect=fake):
+            with self.assertRaises(sc.SupabaseFetchError):
+                sc.fetch_rows("rdps_points", select="id")
+        self.assertEqual(self.waits, [])
+
+    def test_416_is_still_a_clean_end_of_table(self):
+        page1 = [{"id": i} for i in range(1000)]
+        err = sc.urllib.error.HTTPError("u", 416, "range", {}, None)
+        err.read = lambda: b""
+        fake = self._pages(page1, err)
+        with patch("urllib.request.urlopen", side_effect=fake):
+            rows = sc.fetch_rows("rdps_points", select="id", limit=500000)
+        self.assertEqual(len(rows), 1000)
+        self.assertEqual(self.waits, [])
+
+
+class TestFetchRowsTimeBudget(_EnvBase):
+    """Added 19-Dec-2026, with the page retry. Retries must never stretch
+    one fetch past the caller's time budget: the daily workflow stops at
+    15 minutes, and a run stopped there pushes nothing at all, which is
+    worse than leaving one section out for the day."""
+
+    def setUp(self):
+        super().setUp()
+        self.now = [0.0]
+        p1 = patch.object(sc, "_monotonic", side_effect=lambda: self.now[0])
+        p2 = patch.object(sc, "_sleep", side_effect=lambda s: self.now.__setitem__(0, self.now[0] + s))
+        p1.start(); p2.start()
+        self.addCleanup(p1.stop); self.addCleanup(p2.stop)
+
+    def test_stops_before_the_next_page_once_the_budget_is_used(self):
+        calls = []
+
+        def slow_full_page(req, timeout=30):
+            calls.append(1)
+            self.now[0] += 50  # each page takes 50 s on this bad day
+            return _resp(json.dumps([{"id": 1}] * 1000).encode())
+        with patch("urllib.request.urlopen", side_effect=slow_full_page):
+            with self.assertRaises(sc.SupabaseFetchError) as cm:
+                sc.fetch_rows("rdps_points", select="id", limit=500000, time_budget_seconds=240)
+        self.assertIn("time limit", str(cm.exception))
+        self.assertEqual(len(calls), 5)          # 0,50,..,200 s started; 250 s > 240 s stops
+        self.assertLessEqual(self.now[0], 240 + sc.PAGE_TIMEOUT_SECONDS)
+
+    def test_no_retry_is_started_past_the_budget(self):
+        def times_out(req, timeout=30):
+            self.now[0] += timeout
+            raise TimeoutError("The read operation timed out")
+        with patch("urllib.request.urlopen", side_effect=times_out):
+            with self.assertRaises(sc.SupabaseFetchError) as cm:
+                sc.fetch_rows("rdps_points", select="id", time_budget_seconds=100)
+        # attempt 1 ends at 60 s; the 5 s wait still fits (65 s), so attempt
+        # 2 runs and ends at 125 s; the next wait would end past 100 s, so
+        # no third attempt is started.
+        self.assertIn("time limit", str(cm.exception))
+        self.assertEqual(self.now[0], 125)
+
+    def test_without_a_budget_behaviour_is_unchanged(self):
+        pages = [[{"id": i} for i in range(1000)], [{"id": 1000}]]
+
+        def fake(req, timeout=30):
+            self.now[0] += 500
+            return _resp(json.dumps(pages.pop(0)).encode())
+        with patch("urllib.request.urlopen", side_effect=fake):
+            rows = sc.fetch_rows("rdps_points", select="id", limit=500000)
+        self.assertEqual(len(rows), 1001)
+
+    def test_rdps_fetch_uses_a_budget_that_keeps_the_workflow_inside_15_minutes(self):
+        from sources import rdps_points
+        # Two full fetches (map, then infra map) each at most budget + one page.
+        worst = 2 * (rdps_points.RDPS_FETCH_BUDGET_SECONDS + sc.PAGE_TIMEOUT_SECONDS)
+        self.assertLessEqual(worst, 11 * 60)
+        seen = {}
+        with patch.object(sc, "fetch_rows", side_effect=lambda *a, **k: seen.update(k) or []):
+            rdps_points.fetch_rows()
+        self.assertEqual(seen.get("time_budget_seconds"), rdps_points.RDPS_FETCH_BUDGET_SECONDS)

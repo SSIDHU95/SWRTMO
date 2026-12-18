@@ -83,7 +83,7 @@ from sources import (
     exception_reports, indent_position, ioh_poh_planning, monthly_machine,
     shortfall_reasons, sidings_rest_house, tenders_contracts, unit_cost,
     action_plan_53, cumulative_failure, rdps_points, network_map,
-    daily_progress_srden, infra_map, assistant_pack,
+    daily_progress_srden, infra_map, assistant_pack, depot_locations,
 )
 # hq_summary is deliberately NOT imported/fetched here - see the module
 # docstring above (01-Nov-2026, the user's explicit request; never consumed
@@ -576,6 +576,27 @@ def _cached_rdps_rows():
     return _RDPS_ROWS_CACHE
 
 
+def _fetch_depots_payload():
+    """Added 19-Dec-2026: the office's separate Depots sheet (exact depot
+    coordinates and names -- see sources/depot_locations.py). Never stops
+    the run: if the table is missing, empty or unreadable, the map keeps
+    its built-in depot positions and this says so in the log."""
+    try:
+        payload, updated_at = depot_locations.fetch_payload()
+    except Exception as e:
+        log(f"WARN: depot_locations fetch failed ({e}) - the map uses its built-in depot positions.")
+        return None
+    if payload is None:
+        log("WARN: depot_locations has no rows yet - the map uses its built-in depot positions.")
+        return None
+    got = depot_locations.extract_depots(payload)
+    # Counts only: this log is public, so no names or coordinates in it.
+    log(f"Fetched '{depot_locations.TABLE}' (updated_at={updated_at}): "
+        f"{len(got['depots'])} depot(s) from the Depots sheet"
+        + (f", {len(got['skipped'])} row(s) skipped as unusable" if got['skipped'] else "") + ".")
+    return payload
+
+
 def extract_network_map():
     try:
         rdps_rows = _cached_rdps_rows()
@@ -605,8 +626,10 @@ def extract_network_map():
             f"will simply have no 'srDen' field this run (its own jump box degrades "
             f"to \"No Sr.DEN jurisdiction data\", same as it always has until now).")
         srden_payload = None
+    depots_payload = _fetch_depots_payload()
     try:
-        return network_map.build_network_map(rdps_rows, positions_payload, srden_payload)
+        return network_map.build_network_map(rdps_rows, positions_payload, srden_payload,
+                                             depots_payload)
     except Exception as e:
         log(f"WARN: network_map.build_network_map() failed ({e}) - 'networkMap' omitted from payload.")
         return None

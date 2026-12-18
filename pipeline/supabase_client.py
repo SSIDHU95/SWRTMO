@@ -21,8 +21,11 @@ Env vars:
   SUPABASE_ANON_KEY           (fallback only)
 """
 import gzip
+import http.client
 import os
+import socket
 import sys
+import time
 import urllib.request
 import urllib.error
 import json
@@ -147,7 +150,71 @@ def fetch_all_payloads(table, limit=2000):
     return [(row["payload"], row["updated_at"]) for row in rows]
 
 
-def fetch_rows(table, select="*", params="", limit=20000, page_size=1000, order=None):
+# ---------------------------------------------------------------------
+# Page retry (added 19-Dec-2026). fetch_rows() reads rdps_points in ~430
+# pages of 1,000 rows. On the 18-Dec-2026 run one page took longer than
+# the old 30-second limit ("The read operation timed out"), the whole
+# fetch failed, and the Network Map was dropped from that day's payload
+# (the website then showed its built-in fallback copy instead). A slow
+# page is now given 60 seconds and, if it still fails for a temporary
+# reason (timeout, dropped connection, HTTP 408/429/5xx), is tried again
+# after a short wait, up to PAGE_ATTEMPTS times in all. A permanent error
+# (e.g. HTTP 401/404) still fails at once, exactly as before.
+# ---------------------------------------------------------------------
+#
+# A caller can also give fetch_rows() an overall time budget
+# (time_budget_seconds). Once it is used up, no further page or retry is
+# started and SupabaseFetchError is raised, so the caller's existing
+# "leave this section out today" path runs while the daily refresh still
+# finishes well inside the workflow's own 15-minute limit. Without a
+# budget, retries could otherwise stretch a bad day past that limit, and
+# then nothing at all would be pushed.
+PAGE_TIMEOUT_SECONDS = 60
+PAGE_ATTEMPTS = 3
+RETRY_WAITS_SECONDS = (5, 15)
+RETRYABLE_HTTP_CODES = (408, 429, 500, 502, 503, 504)
+_sleep = time.sleep        # replaced in tests
+_monotonic = time.monotonic  # replaced in tests
+
+
+def _out_of_time(deadline, extra=0):
+    return deadline is not None and _monotonic() + extra > deadline
+
+
+def _fetch_page_with_retry(req, table, offset, page_size, deadline=None):
+    """-> the page's (decompressed) body bytes, or None on HTTP 416 (end
+    of table). Raises SupabaseFetchError once retries are used up, when a
+    retry would overrun `deadline`, or at once for a non-temporary
+    error."""
+    rows_label = f"rows {offset}-{offset + page_size - 1} of '{table}'"
+    for attempt in range(1, PAGE_ATTEMPTS + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=PAGE_TIMEOUT_SECONDS) as resp:
+                return _maybe_gunzip(resp, resp.read())
+        except urllib.error.HTTPError as e:
+            if e.code == 416:
+                return None
+            detail = f"HTTP {e.code} -- {e.read().decode(errors='replace')}"
+            if e.code not in RETRYABLE_HTTP_CODES or attempt == PAGE_ATTEMPTS:
+                raise SupabaseFetchError(f"Fetching {rows_label} failed: {detail}") from e
+        except (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError,
+                http.client.HTTPException) as e:
+            detail = str(getattr(e, 'reason', None) or e)
+            if attempt == PAGE_ATTEMPTS:
+                raise SupabaseFetchError(
+                    f"Fetching {rows_label} failed after {PAGE_ATTEMPTS} attempts: {detail}") from e
+        wait = RETRY_WAITS_SECONDS[min(attempt - 1, len(RETRY_WAITS_SECONDS) - 1)]
+        if _out_of_time(deadline, wait):
+            raise SupabaseFetchError(
+                f"Fetching {rows_label} failed and the time limit for this fetch is used up: {detail}")
+        log(f"Retrying {rows_label} in {wait} s (attempt {attempt + 1} of {PAGE_ATTEMPTS}) "
+            f"after: {detail}")
+        _sleep(wait)
+    return None  # not reached
+
+
+def fetch_rows(table, select="*", params="", limit=20000, page_size=1000, order=None,
+               time_budget_seconds=None):
     """Fetches raw rows from a table that does NOT follow the standard
     {id, payload jsonb, updated_at} shape - so far, only rdps_points (one
     real row per survey point: division, route, km, distance_m, lat, lon,
@@ -206,7 +273,12 @@ def fetch_rows(table, select="*", params="", limit=20000, page_size=1000, order=
     base_url = f"{_base_url()}/rest/v1/{table}?select={select}{params}{order_param}"
     rows = []
     offset = 0
+    deadline = (_monotonic() + time_budget_seconds) if time_budget_seconds else None
     while True:
+        if _out_of_time(deadline):
+            raise SupabaseFetchError(
+                f"Fetching rows of '{table}' stopped at row {offset}: the {time_budget_seconds} s "
+                f"time limit for this fetch is used up.")
         req = urllib.request.Request(
             base_url,
             headers={
@@ -217,20 +289,12 @@ def fetch_rows(table, select="*", params="", limit=20000, page_size=1000, order=
                 "Accept-Encoding": "gzip",
             },
         )
-        try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                body = _maybe_gunzip(resp, resp.read())
-        except urllib.error.HTTPError as e:
-            # A 416 here means the table has fewer rows than `offset` -
-            # i.e. we already read every row on the previous page - treat
-            # it as a clean end-of-table, not an error.
-            if e.code == 416:
-                break
-            raise SupabaseFetchError(
-                f"Fetching rows of '{table}' failed: HTTP {e.code} -- {e.read().decode(errors='replace')}"
-            ) from e
-        except urllib.error.URLError as e:
-            raise SupabaseFetchError(f"Fetching rows of '{table}' failed: {e}") from e
+        body = _fetch_page_with_retry(req, table, offset, page_size, deadline)
+        if body is None:
+            # A 416 means the table has fewer rows than `offset` - i.e. we
+            # already read every row on the previous page - a clean
+            # end-of-table, not an error.
+            break
         page = json.loads(body)
         rows.extend(page)
         if len(page) < page_size or len(rows) >= limit:

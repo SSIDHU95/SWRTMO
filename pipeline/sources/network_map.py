@@ -111,6 +111,19 @@ sources/__init__.py's own docstring), fetching is left to the caller
 function over already-fetched rdps_points rows + a daily_positions
 payload, so it is fully unit-testable with synthetic data and never
 touches the network itself. See tests/test_network_map.py.
+
+DEPOTS FROM THE OFFICE'S OWN SHEET (19-Dec-2026): the office now keeps
+the exact latitude/longitude and name of every track machine depot in a
+separate "Depots" Google Sheet (sources/depot_locations.py). When that
+list is available, each depot pin uses its coordinates and name and is
+tagged 'confirmed'; the hand-researched DEPOTS entries below stay only as
+the fallback for any depot the sheet does not list, or for a run where
+the sheet could not be read. A depot is never assigned to the division
+whose file it once sat in -- every depot stays under 'SHARED' (the map's
+"Depots / Workshops" group). Stabling text is also matched more
+tolerantly now (match_machine_to_station): "At STMRD/UBL", "STMRD / UBL",
+"CPOH-RYP" or just "STMRD" all land on the depot, instead of falling
+through to the station half of the code (e.g. Hubballi Jn for "UBL").
 """
 import math
 import re
@@ -126,6 +139,7 @@ from . import rdps_points
 from . import daily_positions
 from . import daily_progress_srden
 from . import track_network
+from . import depot_locations
 
 # ---------------------------------------------------------------------
 # Static reference tables -- copied verbatim from the last baked
@@ -477,19 +491,38 @@ def build_tracks_from_rdps(rdps_by_div):
     return track_network.build_tracks(rdps_by_div)
 
 
-def merge_supplement_stations(stations):
+SHEET_DEPOT_SOURCE = ("Exact location from the office's own depot list (the separate "
+                      "Depots sheet), with the depot's name as given there.")
+
+
+def merge_supplement_stations(stations, sheet_depots=None):
     """Overlays DEPOTS/APPROX_STATIONS on top of the live RDPS-derived
     `stations` dict, exactly as rebuild_data.py's own map_stations loop
     order did (RDPS stations first, depots next, approx stations last --
     so the hand-curated supplement always wins on a code collision,
     though none is expected in practice: these codes have no RDPS point
-    at all)."""
+    at all).
+
+    `sheet_depots` (added 19-Dec-2026) is depot_locations.extract_depots()'s
+    "depots" dict. Each depot listed there takes its position and name
+    from the office's sheet ('confirmed'); a built-in DEPOTS entry is used
+    only for a depot the sheet does not list. Depots new to the sheet are
+    added too. Every depot is div 'SHARED'."""
     out = dict(stations)
+    sheet_depots = sheet_depots or {}
     for code, info in DEPOTS.items():
+        if depot_locations.canon_code(code) in sheet_depots:
+            continue
         conf = 'confirmed' if code in ('STMRD/UBL', 'ZBD/YPR') else 'approximate'
         out[code] = dict(lat=info['lat'], lon=info['lon'], code=code, div='SHARED',
                           confidence=conf, kind='depot', depotLabel=info['label'],
                           source=info['source'])
+    for code, d in sheet_depots.items():
+        builtin = DEPOTS.get(code) or {}
+        out[code] = dict(lat=d['lat'], lon=d['lon'], code=code, div='SHARED',
+                          confidence='confirmed', kind='depot',
+                          depotLabel=d.get('name') or builtin.get('label') or code,
+                          source=SHEET_DEPOT_SOURCE)
     for code, info in APPROX_STATIONS.items():
         # div=None here, same as the old approx_stations.json convention --
         # filled in per-machine below from whichever machine is placed here,
@@ -501,16 +534,58 @@ def merge_supplement_stations(stations):
     return out
 
 
+_AT_PREFIX = re.compile(r'^\s*(?:at|@)\s+', re.I)
+
+
+def _depot_match(text, stations):
+    """-> the depot code `text` names, or None. `text` is already in
+    canonical form. Matches the full code written with '-' or a space
+    instead of '/' ("CPOH-RYP", "STMRD UBL") or the depot's own short
+    name alone ("STMRD", "ZBD", "CPOH"). Never matches on the second half
+    of a depot code ("UBL", "YPR"): those are real stations."""
+    tokens = [t for t in re.split(r'[/\-\s]+', text) if t]
+    if not tokens:
+        return None
+    joined = '/'.join(tokens)
+    for code, info in stations.items():
+        if info.get('kind') != 'depot':
+            continue
+        parts = [p for p in depot_locations.canon_code(code).split('/') if p]
+        if not parts:
+            continue
+        if joined == '/'.join(parts) or (len(tokens) == 1 and tokens[0] == parts[0]):
+            return code
+    return None
+
+
 def match_machine_to_station(stabled_at, stations):
     """-> (found_code, found_info) or (None, None). Exact code match
     first, then (if the code contains '/') each slash-separated part --
-    identical matching order to rebuild_data.py's own logic."""
+    identical matching order to rebuild_data.py's own logic.
+
+    Made more tolerant 19-Dec-2026. Every result the old rule found is
+    unchanged, except that text naming a depot now lands on the depot
+    rather than on the station half of its code. After the exact match,
+    the text is tried again
+    with a leading "At " removed, upper-cased and with spaces around '/'
+    removed ("At STMRD / UBL" -> "STMRD/UBL"), then against the depots by
+    their own short name or with '-'/space for '/' (see _depot_match),
+    and only then split on '/'. So a depot written slightly differently
+    lands on the depot rather than on the station half of its code."""
     if not stabled_at:
         return None, None
     code = str(stabled_at).strip()
     if not code:
         return None, None
-    candidates = [code] + (code.split('/') if '/' in code else [])
+    if code in stations:
+        return code, stations[code]
+    canon = depot_locations.canon_code(_AT_PREFIX.sub('', code))
+    if canon and canon in stations:
+        return canon, stations[canon]
+    depot = _depot_match(canon, stations)
+    if depot:
+        return depot, stations[depot]
+    candidates = (code.split('/') if '/' in code else []) + (canon.split('/') if '/' in canon else [])
     for c in candidates:
         c = c.strip()
         if c and c in stations:
@@ -531,7 +606,21 @@ def _is_header_leakage(machine, stabled_at):
     return m == 'machine' or s == 'stabled at'
 
 
-def build_network_map(rdps_rows, positions_payload, srden_payload=None):
+def _div_names(sheet_depots):
+    """DIV_NAME, with the depot group's label listing the depots in the
+    office's sheet order when that list is available (e.g. "Depots /
+    Workshops (CPOH, ZBD, STMRD)"); unchanged otherwise."""
+    if not sheet_depots:
+        return DIV_NAME
+    short = []
+    for code in sheet_depots:
+        first = code.split('/')[0]
+        if first and first not in short:
+            short.append(first)
+    return dict(DIV_NAME, SHARED=f"Depots / Workshops ({', '.join(short)})")
+
+
+def build_network_map(rdps_rows, positions_payload, srden_payload=None, depots_payload=None):
     """Pure function: combines already-fetched `rdps_points` rows (as
     rdps_points.fetch_rows() returns them), an already-fetched
     `daily_positions` payload (as daily_positions.fetch_payload()
@@ -580,7 +669,10 @@ def build_network_map(rdps_rows, positions_payload, srden_payload=None):
     """
     rdps_by_div = rdps_points.extract_points(rdps_rows)
     stations_geo = build_stations_from_rdps(rdps_by_div)
-    stations_geo = merge_supplement_stations(stations_geo)
+    # Added 19-Dec-2026: the office's own depot list, when available (see
+    # the module docstring's "DEPOTS FROM THE OFFICE'S OWN SHEET").
+    sheet_depots = depot_locations.extract_depots(depots_payload)['depots']
+    stations_geo = merge_supplement_stations(stations_geo, sheet_depots)
     tracks_by_div = build_tracks_from_rdps(rdps_by_div)
 
     positions = daily_positions.extract_positions(positions_payload)
@@ -645,7 +737,7 @@ def build_network_map(rdps_rows, positions_payload, srden_payload=None):
         mtype=_build_mtype(all_entries),
         catMeta=CAT_META,
         divColor=DIV_COLOR,
-        divName=DIV_NAME,
+        divName=_div_names(sheet_depots),
         typeGroup=TYPE_GROUP,
         kpi=_compute_kpi(stations_out, unmatched, as_of_date),
     )

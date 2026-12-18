@@ -14,9 +14,14 @@ aggregation payload).
 Uses supabase_client.fetch_rows() rather than fetch_latest_payload() since
 this table has no `payload` column to unwrap.
 """
+import re
+
 import supabase_client
 
 TABLE = "rdps_points"
+
+
+RDPS_FETCH_BUDGET_SECONDS = 240
 
 
 def fetch_rows(division=None):
@@ -49,7 +54,17 @@ def fetch_rows(division=None):
         params=params,
         limit=500000,
         order="division,route,km,id",
+        # Added 19-Dec-2026: a normal full fetch takes about 2 minutes. If
+        # Supabase is so slow that it needs more than 4, this fetch gives
+        # up (the map/infra map are left out for the day) rather than let
+        # page retries push the whole daily refresh past its 15-minute
+        # limit. Worst case, both callers each use 4 min + one page.
+        time_budget_seconds=RDPS_FETCH_BUDGET_SECONDS,
     )
+
+
+def _is_depot_tab(route):
+    return bool(re.match(r'^\s*depots?\s*$', str(route or ''), re.I))
 
 
 def extract_points(rows):
@@ -62,6 +77,13 @@ def extract_points(rows):
     for r in rows or []:
         div = r.get('division')
         if not div:
+            continue
+        # Added 19-Dec-2026: depots are kept in their own sheet
+        # (sources/depot_locations.py), never in a division's RDPS sheet.
+        # If a "Depots" tab was ever synced in with the survey routes, its
+        # rows are not track or station points -- leave them out so they
+        # can never draw a false track line or count under a division.
+        if _is_depot_tab(r.get('route')):
             continue
         out.setdefault(div, []).append(dict(
             id=r.get('id'), route=r.get('route'), km=r.get('km'), distanceM=r.get('distance_m'),
