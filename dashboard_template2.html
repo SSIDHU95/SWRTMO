@@ -28,6 +28,9 @@
     --target:#F59E0B; --badge-accent-bg:#E8EEF7; --badge-accent-text:#17365D;
     --wf-long-bg:#EEF2F7; --wf-long-border:#C9D3E0;
     --hdr-sub:#94A3B8;
+    /* Chart colours (Dec-2026 redesign): one meaning per colour */
+    --ch-actual:#2455A4; --ch-prior:#94A3B8; --ch-target-bg:#E2E8F0; --ch-target:#334155;
+    --ch-good:#15803D; --ch-bad:#C03939; --ch-flag:#B7791F;
     --canvas-bg:#FFFFFF; --canvas-text:#1F2937; --canvas-border:#DDE2E8; --canvas-accent:#17365D;
     --shadow-sm:0 0 0 transparent; --shadow-md:0 4px 12px rgba(17,24,39,.10);
     --mono:'Noto Sans',system-ui,-apple-system,sans-serif;
@@ -313,7 +316,7 @@
      and .msgbtns are unchanged siblings in the markup everywhere they're used. ---- */
   .srden-picker{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;}
   .srden-picker select{font-family:var(--sans); font-size:12.5px; padding:7px 10px; border-radius:7px; border:1px solid var(--border); background:var(--surface); color:var(--text); flex:1; min-width:180px;}
-  .msgbox{position:relative; background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:36px 16px 14px; font-family:var(--mono); font-size:12px; white-space:pre-wrap; line-height:1.65; max-height:340px; overflow-y:auto;}
+  .msgbox{position:relative; background:var(--surface-2); border:1px solid var(--border); border-radius:8px; padding:36px 16px 14px; font-family:var(--mono); font-size:12.5px; white-space:pre-wrap; line-height:1.7; max-height:380px; overflow-y:auto; color:var(--text);}
   .msgbtns{display:flex; align-items:center; gap:8px; justify-content:flex-end; margin:-34px 4px 12px auto; position:relative; z-index:2; flex-wrap:wrap;}
   .btn{font-family:var(--sans); font-size:12px; font-weight:600; padding:7px 13px; border-radius:7px; border:1px solid var(--border); background:var(--surface); color:var(--text); cursor:pointer; transition:border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-spring);}
   .btn.primary{background:var(--steel); border-color:var(--steel); color:#fff;}
@@ -1458,6 +1461,102 @@ svg.leaflet-image-layer.leaflet-interactive path {
      cards (added 25-Nov-2026), built from DATA.rawSources.shortfallReasonsRaw.
      Reuses .dstat-row/.dstat, .yoy-row/.yoy-num, .srden-picker/.msgbox (all
      pre-existing, same tokens) -- these few classes are the only new ones. ----- */
+  /* ---- Package A components (Dec-2026 redesign) ---- */
+  .ch-legend{display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:8px; font-size:10.5px; color:var(--muted); justify-content:center;}
+  .ch-legend span{display:inline-flex; align-items:center; gap:5px;}
+  .ch-legend i{display:inline-block; width:10px; height:10px; border-radius:2px; flex:none;}
+  .ch-flag{display:inline-block; font-size:9.5px; font-weight:700; letter-spacing:.03em; color:#8A5A12; background:#FFF8EB; border:1px dashed #E3C384; border-radius:3px; padding:0 5px; margin-left:6px; vertical-align:1px; white-space:nowrap;}
+  .ch-seg{display:inline-flex; border:1px solid var(--border); border-radius:6px; overflow:hidden; margin:0 0 8px;}
+  /* Progress vs Target summary (Dec-2026 redesign, point 3E) */
+  .psum-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:4px 0 14px;}
+  .psum-box{border:1px solid var(--border); border-radius:6px; padding:14px 16px; background:var(--surface); cursor:pointer;}
+  .psum-box:hover, .psum-row:hover{border-color:#9FB3D1;}
+  .psum-box h4{margin:0; font-size:14px; font-weight:700; color:var(--text);}
+  .psum-box .s{font-size:11.5px; color:var(--muted); margin-top:1px;}
+  .psum-big{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin:8px 0 6px;}
+  .psum-big .v{font-size:30px; font-weight:700; line-height:1.1; font-variant-numeric:tabular-nums;}
+  .psum-big .q{font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums;}
+  .psum-bar{position:relative; height:10px; background:var(--ch-target-bg); border-radius:2px; margin:2px 0 8px;}
+  .psum-bar i{position:absolute; left:0; top:1px; bottom:1px; background:var(--ch-actual); border-radius:1px;}
+  .psum-bar b{position:absolute; top:-3px; bottom:-3px; width:2px; background:var(--ch-target);}
+  .psum-line{font-size:12.5px; color:var(--text); margin-top:3px; font-variant-numeric:tabular-nums;}
+  .psum-line.m{color:var(--muted); font-size:12px;}
+  .psum-good{color:var(--ch-good);} .psum-bad{color:var(--ch-bad);}
+  .psum-div{border:1px solid var(--border); border-radius:6px; padding:12px 16px 8px;}
+  .psum-divhead{display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;}
+  .psum-divhead h4{margin:2px 0 0; font-size:14px; font-weight:700;}
+  .psum-row{display:grid; grid-template-columns:70px 1fr 64px minmax(150px,auto); align-items:center; gap:10px; padding:7px 4px; border:1px solid transparent; border-top-color:var(--border); cursor:pointer;}
+  .psum-row .dl{font-weight:700; font-size:13px;} .psum-row .dl small{display:block; font-weight:400; font-size:10.5px; color:var(--muted);}
+  .psum-row .dp{font-weight:700; font-size:13px; text-align:right; font-variant-numeric:tabular-nums;}
+  .psum-row .dq{font-size:12px; color:var(--muted); text-align:right; font-variant-numeric:tabular-nums;}
+  .psum-row .psum-bar{margin:0;}
+  .psum-box{cursor:default;}
+  .psum-box .s{margin-bottom:6px;}
+  .psum-trow{display:grid; grid-template-columns:78px 1fr 58px minmax(118px,auto); align-items:center; gap:8px; padding:5px 4px; border-top:1px solid var(--border); cursor:pointer; border-radius:3px;}
+  .psum-trow:hover{background:#F5F8FC;}
+  .psum-trow .tl{font-weight:700; font-size:12.5px;}
+  .psum-trow .tp{font-weight:700; font-size:12.5px; text-align:right; font-variant-numeric:tabular-nums;}
+  .psum-trow .tq{font-size:11.5px; color:var(--muted); text-align:right; font-variant-numeric:tabular-nums;}
+  .psum-trow .psum-bar{margin:0;}
+  .psum-dtabs{display:flex; flex-wrap:wrap; gap:10px; padding:6px 0 4px;}
+  .psum-dtab{font-family:var(--sans); text-align:left; min-width:150px; padding:10px 14px; border:1px solid var(--border); border-radius:6px; background:var(--surface); cursor:pointer; color:var(--text);}
+  .psum-dtab:hover{border-color:#17365D; background:#F5F8FC;}
+  .psum-dtab b{display:block; font-size:14px;} .psum-dtab span{display:block; font-size:11px; color:var(--muted); margin-top:1px;}
+  @media (max-width:760px){ .psum-trow{grid-template-columns:64px 1fr 54px;} .psum-trow .tq{grid-column:2 / 4; text-align:left; margin-top:-3px;} .psum-dtab{flex:1 1 40%; min-width:0;} }
+  .ctrlrow select{max-width:100%;}
+  @media (max-width:760px){
+    .psum-grid{grid-template-columns:1fr;}
+    .psum-row{grid-template-columns:52px 1fr 58px; }
+    .psum-row .dq{grid-column:2 / 4; text-align:left; margin-top:-4px;}
+  }
+  .ch-seg button{font-family:var(--sans); font-size:12px; padding:5px 12px; border:0; background:var(--surface); color:var(--muted); cursor:pointer;}
+  .ch-seg button.on{background:#17365D; color:#fff;}
+  .attn{border:1px solid #E9D3A6; background:#FFF8EB; border-radius:6px; padding:8px 12px; margin:0 0 10px;}
+  .attn .ah{font-size:10.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; margin:2px 0 3px;}
+  .attn .ah.op{color:#9F1D1D;} .attn .ah.dq{color:#8A5A12;} .attn .ah.mi{color:#475569;}
+  .attn ul{margin:0 0 4px; padding-left:16px;} .attn li{font-size:12px; line-height:1.45; margin:2px 0;}
+  .attn .grp + .grp{border-top:1px dashed #E9D3A6; margin-top:6px; padding-top:4px;}
+  details.dsec{background:var(--surface); border:1px solid var(--border); border-radius:8px; margin:0 0 10px;}
+  details.dsec > summary{list-style:none; cursor:pointer; padding:10px 14px; display:flex; justify-content:space-between; gap:12px; align-items:baseline;}
+  details.dsec > summary::-webkit-details-marker{display:none;}
+  details.dsec > summary b{font-size:13px;} details.dsec > summary span{font-size:11.5px; color:var(--muted); text-align:right;}
+  details.dsec > summary span::after{content:' \25B8';} details.dsec[open] > summary span::after{content:' \25BE';}
+  details.dsec > .dsbody{padding:0 14px 12px;}
+  details.dsec > .dsbody > .dcard{border:0; padding:0; margin:0; box-shadow:none;}
+  details.dsec > .dsbody > .dcard:first-child > h4{display:none;}
+  .srn{margin-top:8px; border:1px solid #E9D3A6; background:#FFF8EB; border-radius:6px; padding:7px 10px;}
+  .srn .t{font-size:10.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#8A5A12; margin-bottom:2px;}
+  .srn ul{margin:0; padding-left:16px;} .srn li{font-size:12px; line-height:1.45; margin:2px 0;}
+  .sf-cover{border:1px solid var(--border); border-left:4px solid #17365D; background:var(--surface-2); border-radius:4px; padding:7px 10px; font-size:12px; line-height:1.5; margin:0 0 10px;}
+  .sfx-head, .sfx-row{display:grid; grid-template-columns:minmax(0,1fr) 150px 64px 78px; gap:10px; align-items:center;}
+  .sfx-head{font-size:10.5px; color:var(--muted); padding:0 0 4px; border-bottom:1px solid var(--border);}
+  .sfx-head > div:nth-child(n+3), .sfx-row > div:nth-child(n+3){text-align:right;}
+  .sfx-row{padding:7px 0; border-bottom:1px solid var(--border); cursor:pointer; font-size:12.5px;}
+  .sfx-row:hover{background:var(--surface-2);}
+  .sfx-name{font-weight:700; color:var(--text);} .sfx-sub{font-size:10.5px; color:var(--muted);}
+  .sfx-util{display:flex; align-items:center; gap:7px;} .sfx-track{flex:1; height:8px; background:#E2E8F0; border-radius:2px; overflow:hidden;} .sfx-fill{height:100%; background:#2455A4;}
+  .sfx-num{font-family:var(--mono); font-variant-numeric:tabular-nums;}
+  .sfx-kpis{display:flex; gap:8px; margin-bottom:10px;} .sfx-kpis > div{flex:1; background:var(--surface-2); border-radius:6px; padding:8px 10px;} .sfx-kpis .l{font-size:10.5px; color:var(--muted);} .sfx-kpis .v{font-size:19px; font-weight:700; font-variant-numeric:tabular-nums;} .sfx-kpis .s{font-size:10px; color:var(--muted);}
+  .sfx-rb{display:grid; grid-template-columns:130px 1fr 44px; gap:8px; align-items:center; font-size:12px; margin:4px 0;} .sfx-rb .tr{height:9px; background:var(--surface-2); border-radius:2px; overflow:hidden;} .sfx-rb .fl{height:100%;} .sfx-rb .n{text-align:right; font-family:var(--mono);}
+  .sfx-sec{font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:12px 0 4px;}
+  .sfx-note{font-size:11.5px; line-height:1.45; color:#8A5A12; background:#FFF8EB; border:1px solid #E9D3A6; border-radius:6px; padding:7px 10px; margin:8px 0;}
+  .sfx-avail{display:flex; border:1px solid var(--border); border-radius:6px; overflow:hidden;} .sfx-avail > div{flex:1; padding:10px 14px; cursor:pointer; min-width:0; border-left:1px solid var(--border);} .sfx-avail > div:first-child{border-left:0;} .sfx-avail > div:hover{background:var(--surface-2);} .sfx-avail .l{font-size:11px; color:var(--muted);} .sfx-avail .v{font-size:24px; font-weight:700; color:var(--text); font-variant-numeric:tabular-nums;} .sfx-avail .s{font-size:10px; color:var(--muted); font-variant-numeric:tabular-nums;} .sfx-avail .cn{border-left:1px dashed #94A3B8;} .sfx-avail .tot{background:#F1F5F9; border-left:2px solid #334155;}
+  .sfb-row{display:grid; grid-template-columns:minmax(0,190px) 1fr 132px; gap:10px; align-items:center; padding:7px 0; border-bottom:1px solid var(--border); cursor:pointer;}
+  .sfb-row:hover{background:var(--surface-2);}
+  .sfb-row .nm{font-weight:700; font-size:12.5px;} .sfb-row .sb{font-size:10.5px; color:var(--muted);}
+  .sfb-bars > div{display:flex; height:11px; margin:2px 0;} .sfb-bars .sd{font-size:9.5px; color:var(--muted); width:22px; flex:none; line-height:11px;}
+  .sfb-bars .seg{height:11px; border-right:1px solid #fff;} .sfb-bars .hatch{height:11px; background:repeating-linear-gradient(45deg,#3F5F8F 0 3px,#fff 3px 6px);}
+  .sfb-num{font-family:var(--mono); font-size:12px; text-align:right; font-variant-numeric:tabular-nums; line-height:1.35;}
+  .sfb-warn{font-size:10.5px; color:#8A5A12; margin-top:2px;}
+  .sfr{display:grid; grid-template-columns:130px 1fr 48px; gap:8px; align-items:center; margin:5px 0; font-size:12px; cursor:pointer;}
+  .sfr .tr{height:11px; background:var(--surface-2);} .sfr .n{text-align:right; font-family:var(--mono);}
+  @media (max-width:760px){
+    .sfx-avail{flex-wrap:wrap;} .sfx-avail > div{flex:1 1 30%;} .sfx-avail .v{font-size:20px;}
+    .sfx-head, .sfx-row{grid-template-columns:minmax(0,1fr) 96px 52px 62px; gap:6px; font-size:12px;}
+    .sfb-row{grid-template-columns:1fr; gap:4px;} .sfb-num{text-align:left;}
+    #sfRawReasonGroup, #sfRawTypePicker{max-width:100%; min-width:0 !important;}
+    .msgbox{font-size:12.5px; max-height:60vh;}
+  }
   .sfraw-barrow{display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid var(--border); cursor:pointer;}
   .sfraw-barrow:last-child{border-bottom:none;}
   .sfraw-barrow:hover{background:var(--surface-2);}
@@ -1743,6 +1842,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   <!-- ============ PROGRESS VS TARGET ============ -->
   <section class="module" id="mod-progress">
+    <div class="card" id="pmxSummary" style="display:none;"></div>
     <div class="card" id="srdenBanner-progress"></div>
     <div class="card">
       <div class="cardhead">
@@ -1753,11 +1853,20 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
     <div class="card">
       <div class="cardhead">
-        <div><h3>Cumulative Progress &mdash; by Machine Type</h3><div class="cap">Actual vs pro-rata target, FY 2026-27 to date, against each type's own annual target &bull; orange = target, green = met, red = short of target &bull; click a bar for the machines of that type &bull; figures shown per unit of measure (Km/R-S/T-O/Unit) &mdash; fleet-wide totals are a breakdown since types mix units</div></div>
+        <div><h3>Cumulative Progress &mdash; by Machine Type</h3><div class="cap">Actual vs pro-rata target, FY 2026-27 to date &bull; <b>Achievement %</b> puts every type on one scale (100% = on target) with its own quantities and unit alongside; <b>Quantities</b> shows target and actual bars in each type's unit &bull; click a row for the machines of that type</div></div>
       </div>
       <div id="ovTypeBox"></div>
       <div class="ctrlrow" style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 8px;">
         <select id="ovTypeFocus" style="font-family:var(--sans);font-size:12.5px;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--text);"><option value="">All machine types</option></select>
+        <select id="ovTypeView" style="font-family:var(--sans);font-size:12.5px;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--text);">
+          <option value="achv" selected>% achievement (common scale)</option>
+          <option value="qty">Quantities (paired bars)</option>
+        </select>
+        <select id="ovTypeSort" style="font-family:var(--sans);font-size:12.5px;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--text);">
+          <option value="behind" selected>Sort: furthest behind first</option>
+          <option value="az">Sort: A&ndash;Z</option>
+          <option value="target">Sort: largest target first</option>
+        </select>
         <select id="ovTypeScale" style="font-family:var(--sans);font-size:12.5px;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--text);">
           <option value="shared">Shared scale (compare across types)</option>
           <!-- Defaulted to "perRow" 25-Nov-2026 per the user. -->
@@ -1774,6 +1883,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <div id="yoyBox"></div>
       <div class="ctrlrow" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px;">
         <select id="ovYoyFocus" style="font-family:var(--sans);font-size:12.5px;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--text);"><option value="">All machine types</option></select>
+        <select id="ovYoyView" style="font-family:var(--sans);font-size:12.5px;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--text);">
+          <option value="pct" selected>% change (common scale)</option>
+          <option value="achv">% achievement (this year as % of last year)</option>
+          <option value="qty">Quantities (paired bars)</option>
+        </select>
         <select id="ovYoyScale" style="font-family:var(--sans);font-size:12.5px;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--text);">
           <option value="shared">Shared scale (compare across types)</option>
           <!-- Defaulted to "perRow" 25-Nov-2026 per the user. -->
@@ -1814,12 +1928,15 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 12px;">
         <select id="sfRawTypePicker" style="font-family:var(--sans);font-size:12.5px;padding:7px 11px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--text);flex:1;min-width:200px;"></select>
         <select id="sfRawReasonGroup" style="font-family:var(--sans);font-size:12.5px;padding:7px 11px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--text);">
-          <option value="tmo">Machine-side reasons (IOH/POH, repair, maintenance...)</option>
-          <option value="div">Division-side reasons (block not given, bad weather...)</option>
+          <option value="both" selected>Side: machine-side and division-side</option>
+          <option value="tmo">Machine-side reasons only (IOH/POH, repair, maintenance...)</option>
+          <option value="div">Division-side reasons only (block not given, bad weather...)</option>
         </select>
+        <span class="ch-seg" id="sfRawView" style="margin:0;"><button type="button" data-v="abs" class="on">Absolute days</button><button type="button" data-v="reason">By reason</button></span>
       </div>
       <div class="dstat-row" id="sfRawTypeStats"></div>
       <div class="sfraw-remark" id="sfRawTypeRemark" style="display:none;"></div>
+      <div id="sfRawCover"></div>
       <div class="sfraw-legend" id="sfRawChartLegend"></div>
       <div id="sfRawTypeChart"></div>
     </div>
@@ -2756,12 +2873,138 @@ function svgLine(el, {labels, series, onPointClick, showValues}){
 }
 function lab_at(labels,i){ return labels[i]!=null? labels[i] : ''; }
 
+// =====================================================================
+// Chart kit (Package A, Dec 2026 chart redesign). One meaning per colour
+// across the dashboard: navy = actual / this year, grey = last year,
+// slate = target, green / red only for at-or-above / below target and for
+// rises / falls, amber only for data that is being verified. Everything is
+// drawn as SVG inside .svgchart so the existing PNG export keeps working;
+// colours are resolved to literal values at draw time.
+// Package A changes presentation only: every figure shown is the same
+// figure the dashboard showed before (sheet values and existing totals).
+// =====================================================================
+function chKit(){
+  return {
+    actual: cssVar('--ch-actual') || '#2455A4', prior: cssVar('--ch-prior') || '#94A3B8',
+    tbg: cssVar('--ch-target-bg') || '#E2E8F0', tmark: cssVar('--ch-target') || '#334155',
+    good: cssVar('--ch-good') || '#15803D', bad: cssVar('--ch-bad') || '#C03939', flag: cssVar('--ch-flag') || '#B7791F',
+    text: cssVar('--text') || '#1F2937', muted: cssVar('--muted') || '#64748B', faint: cssVar('--faint') || '#94A3B8',
+    grid: '#EEF1F5', font: "'Noto Sans', system-ui, sans-serif"
+  };
+}
+function chText(svg, x, y, txt, attrs){
+  const t = svgEl('text', Object.assign({x, y, 'font-family': chKit().font}, attrs||{}));
+  t.textContent = txt;
+  svg.appendChild(t);
+  return t;
+}
+function chFmt(v){
+  if (v == null || !isFinite(v)) return '—';
+  const a = Math.abs(v);
+  if (a >= 10000) return (v/1000).toFixed(1) + 'k';
+  if (a >= 1000) return Math.round(v).toLocaleString('en-IN');
+  if (a < 10) return String(Math.round(v*100)/100);
+  return String(Math.round(v*10)/10);
+}
+// Exact figure as the sheet gives it (no k-abbreviation), for warnings.
+function chExact(v){ return (typeof v === 'number' && isFinite(v)) ? v.toLocaleString('en-IN', {maximumFractionDigits: 3}) : '—'; }
+function chLegend(el, items){
+  const d = document.createElement('div');
+  d.className = 'ch-legend';
+  d.innerHTML = items.map(it=>`<span>${it.sw ? `<i style="background:${it.sw};${it.swStyle||''}"></i>` : ''}${it.label}</span>`).join('');
+  el.appendChild(d);
+}
+function chTrimName(s){ return String(s||'').split(' (')[0]; }
+
 // ---------------------------------------------------------------------
-// Standard Target/Progress dual-bar pattern (added 28-Sep-2026 per the user's
-// explicit instruction, applied consistently across the dashboard): one month
-// = two bars, Target in orange, Progress in green when the target is met that
-// month and red when it isn't.
+// Month state from the payload's own date (meta.cumAsOfDate, else
+// meta.asOf) -- never the browser clock -- compared in financial-year
+// order (Apr = 0 ... Mar = 11). Months before the as-of month are
+// completed, the as-of month is open (in progress), later months future.
 // ---------------------------------------------------------------------
+function chPayloadDate(){
+  const m = (DATA && DATA.meta) || {};
+  if (m.cumAsOfDate && /^\d{4}-\d{2}-\d{2}/.test(m.cumAsOfDate)){
+    const p = m.cumAsOfDate.split('-').map(Number); return new Date(p[0], p[1]-1, p[2]);
+  }
+  const s = String(m.asOf||'');
+  const mm = s.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/);
+  if (mm){ const mon = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(mm[2].toLowerCase()); if (mon>=0) return new Date(+mm[3], mon, +mm[1]); }
+  return null;
+}
+function chFyIndexOfDate(d){ return d ? ((d.getMonth() - 3 + 12) % 12) : null; }
+function chMonthState(key, asOfDate){
+  const i = FY_MONTH_KEYS.indexOf(key);
+  const cur = chFyIndexOfDate(asOfDate === undefined ? chPayloadDate() : asOfDate);
+  if (cur == null) return 'done';
+  return i < cur ? 'done' : (i === cur ? 'open' : 'future');
+}
+
+// ---------------------------------------------------------------------
+// Rounding and reconciliation rule (one rule, used everywhere a warning
+// is shown): two figures that should agree are treated as agreeing when
+// their difference is no larger than the rounding of the figures as they
+// arrive from the sheet -- half a unit in the last decimal place used,
+// added up over every figure involved. For a row of month cells the
+// decimal places are the most used in that row (a 0 or whole number in a
+// row of decimals is read at the row's precision). Anything larger is
+// shown as "being verified", with both figures; neither is replaced.
+// ---------------------------------------------------------------------
+function chDecimals(v){
+  if (typeof v !== 'number' || !isFinite(v)) return 0;
+  const s = String(v);
+  if (/e/i.test(s)) return 6;
+  const i = s.indexOf('.');
+  return i < 0 ? 0 : s.length - i - 1;
+}
+function chHalfUnit(p){ return 0.5 * Math.pow(10, -p); }
+function chSumAgrees(cells, total){
+  const nums = (cells||[]).filter(v=> typeof v === 'number' && isFinite(v));
+  if (!nums.length || typeof total !== 'number') return {agree: true, sum: null};
+  const p = Math.max(...nums.map(chDecimals));
+  const sum = nums.reduce((s,v)=>s+v, 0);
+  const tol = nums.length * chHalfUnit(p) + chHalfUnit(chDecimals(total)) + 1e-9;
+  return {agree: Math.abs(sum - total) <= tol, sum: Math.round(sum*1000)/1000};
+}
+function chPctAgrees(actual, target, sheetPct){
+  if (!(typeof target === 'number' && target > 0) || typeof actual !== 'number' || typeof sheetPct !== 'number') return true;
+  const ha = chHalfUnit(chDecimals(actual)), ht = chHalfUnit(chDecimals(target));
+  const lo = (actual - ha) / (target + ht), hi = (actual + ha) / Math.max(target - ht, 1e-9);
+  const hp = chHalfUnit(Math.max(chDecimals(sheetPct), 4));
+  return sheetPct >= lo - hp - 1e-9 && sheetPct <= hi + hp + 1e-9;
+}
+// Data-verification notes for one Progress-sheet machine (Cumulative
+// Progress sheet only). Returns [{text}] -- empty when everything agrees.
+function dqMachineNotes(m){
+  if (!m) return [];
+  const out = [], u = m.unit || '';
+  if (!chPctAgrees(m.actualToDate, m.targetToDate, m.pct)){
+    out.push({kind:'pct', text:`Cumulative Progress sheet: the % of progress (${fmtPct(m.pct||0)}) does not agree with the same row's Actual (${chExact(m.actualToDate)} ${esc(u)}) and Target to date (${chExact(m.targetToDate)} ${esc(u)}). Shown as in the sheet; being verified.`});
+  }
+  const s = chSumAgrees(FY_MONTH_KEYS.map(k=>m[k]), m.actualToDate);
+  if (!s.agree){
+    out.push({kind:'sum', text:`Cumulative Progress sheet: the month entries add up to ${chExact(s.sum)} ${esc(u)}, but the cumulative Actual column shows ${chExact(m.actualToDate)} ${esc(u)}. Both shown; being verified.`});
+  }
+  const sec = m.secondary;
+  if (sec){
+    const su = sec.unit || '';
+    if (!chPctAgrees(sec.actualToDate, sec.targetToDate, sec.pct)) out.push({kind:'pct', text:`${esc(su)} line: the % of progress (${fmtPct(sec.pct||0)}) does not agree with its Actual (${chExact(sec.actualToDate)}) and Target to date (${chExact(sec.targetToDate)}). Being verified.`});
+    const s2 = chSumAgrees(FY_MONTH_KEYS.map(k=>sec[k]), sec.actualToDate);
+    if (!s2.agree) out.push({kind:'sum', text:`${esc(su)} line: the month entries add up to ${chExact(s2.sum)} ${esc(su)}, but the cumulative column shows ${chExact(sec.actualToDate)} ${esc(su)}. Being verified.`});
+  }
+  return out;
+}
+function dqFlagChip(title){ return `<span class="ch-flag" title="${esc(title||'Figures being verified with the sheet owner')}">BEING VERIFIED</span>`; }
+
+// ---------------------------------------------------------------------
+// Month-by-month: progress columns + one dashed Target / Month line.
+// States: completed month (value and % of target), recorded 0, no entry
+// (blank cell -- never drawn as 0), open month (hatched, compared with
+// the full Target / Month, no %), future month (empty).
+// actuals[i] = number or null.
+// ---------------------------------------------------------------------
+// Kept until every month chart has moved to svgMonthTarget/svgMonthCum
+// (machine drawer: step 2 of the redesign).
 function svgTargetProgress(el, {labels, targets, actuals, onBarClick, horizontal, scaleMode, unitSuffix}){
   const c = chartColors();
   const orange = cssVar('--target');
@@ -2774,6 +3017,457 @@ function svgTargetProgress(el, {labels, targets, actuals, onBarClick, horizontal
     onBarClick
   });
 }
+
+function svgMonthTarget(el, {keys, targets, actuals, unitSuffix, onBarClick}){
+  const k = chKit();
+  keys = keys || FY_MONTH_KEYS;
+  const n = keys.length;
+  const {w, h: hFull} = clearAndSize(el, 200);
+  const h = Math.max(hFull - 40, 150);
+  const unit = unitSuffix || '';
+  const svg = svgEl('svg', {viewBox:`0 0 ${w} ${h}`, width:'100%', height:h, preserveAspectRatio:'xMidYMid meet'});
+  const hatchId = 'chHatch' + Math.random().toString(36).slice(2, 9);
+  const defs = svgEl('defs', {});
+  const pat = svgEl('pattern', {id: hatchId, width: 4, height: 4, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)'});
+  pat.appendChild(svgEl('rect', {width: 2, height: 4, fill: k.actual}));
+  defs.appendChild(pat); svg.appendChild(defs);
+  const left = 36, right = 6, top = 18, bottom = 40;
+  const plotW = Math.max(w - left - right, 50), plotH = Math.max(h - top - bottom, 60);
+  const vals = actuals.map(v => (typeof v === 'number' && isFinite(v)) ? v : null);
+  const tgtAll = targets.map(t => (typeof t === 'number' && isFinite(t)) ? t : 0);
+  const dataMax = Math.max(0, ...tgtAll, ...vals.filter(v => v != null));
+  const rawMax = (dataMax > 0 ? dataMax : 1) * 1.18;   // all-zero data: nominal 0-1 scale
+  const mag = Math.pow(10, Math.floor(Math.log10(rawMax / 4)));
+  const step = [1, 2, 2.5, 5, 10].map(f => f * mag).find(st => st * 4 >= rawMax) || 10 * mag;
+  const nTicks = Math.ceil(rawMax / step), maxV = step * nTicks;
+  const Y = v => top + plotH - plotH * v / maxV;
+  for (let i = 0; i <= nTicks; i++){
+    const v = step * i, y = Y(v);
+    svg.appendChild(svgEl('line', {x1: left, x2: w - right, y1: y, y2: y, stroke: k.grid, 'stroke-width': 1}));
+    chText(svg, left - 5, y + 3, chFmt(v), {'font-size': 9, fill: k.faint, 'text-anchor': 'end'});
+  }
+  const slot = plotW / n, bw = Math.min(slot * 0.56, 26);
+  const asOf = chPayloadDate();
+  let curIdx = -1;
+  keys.forEach((key, i) => {
+    const cx = left + slot * i + slot / 2, x = cx - bw / 2;
+    const st = chMonthState(key, asOf);
+    if (st === 'open') curIdx = i;
+    const t = tgtAll[i], v = vals[i];
+    const g = svgEl('g', {});
+    if (onBarClick) g.setAttribute('style', 'cursor:pointer');
+    const lbl = FY_MONTH_LABELS[key] || key;
+    let pctTxt = '', pctCol = k.faint, pctW = 400;
+    if (st === 'done'){
+      if (v != null && v > 0){
+        g.appendChild(svgEl('rect', {x, y: Y(v), width: bw, height: Y(0) - Y(v), fill: k.actual, rx: 1}));
+        chText(g, cx, Y(v) - 4, chFmt(v), {'font-size': 9, 'font-weight': 600, fill: k.actual, 'text-anchor': 'middle'});
+      } else if (v === 0){
+        g.appendChild(svgEl('rect', {x, y: Y(0) - 2.5, width: bw, height: 2.5, fill: k.actual}));
+        chText(g, cx, Y(0) - 6, '0', {'font-size': 9, 'font-weight': 600, fill: k.actual, 'text-anchor': 'middle'});
+      } else {
+        g.appendChild(svgEl('rect', {x, y: Y(0) - 14, width: bw, height: 14, fill: 'none', stroke: k.faint, 'stroke-dasharray': '2 2'}));
+        if (slot >= 46) chText(g, cx, Y(0) - 18, 'no entry', {'font-size': 8.5, fill: k.muted, 'text-anchor': 'middle'});
+      }
+      if (v != null && t > 0){ const p = 100 * v / t; pctTxt = Math.round(p) + '%'; pctCol = p >= 100 ? k.good : k.bad; pctW = 700; }
+      else if (v != null){ pctTxt = 'n/a'; }
+      else pctTxt = '…';
+    } else if (st === 'open'){
+      if (v != null){
+        g.appendChild(svgEl('rect', {x, y: Y(Math.max(v,0)), width: bw, height: Math.max(Y(0) - Y(Math.max(v,0)), 1.5), fill: `url(#${hatchId})`, stroke: k.actual, 'stroke-width': 0.8, rx: 1}));
+        chText(g, cx, Y(Math.max(v,0)) - 4, chFmt(v), {'font-size': 9, 'font-weight': 600, fill: k.actual, 'text-anchor': 'middle'});
+      } else {
+        chText(g, cx, Y(0) - 8, 'none yet', {'font-size': 8.5, fill: k.muted, 'text-anchor': 'middle'});
+      }
+      pctTxt = 'open'; pctCol = k.muted;
+    }
+    chText(g, cx, top + plotH + 14, lbl, {'font-size': 10, fill: st === 'future' ? k.faint : k.muted, 'text-anchor': 'middle'});
+    if (pctTxt) chText(g, cx, top + plotH + 28, pctTxt, {'font-size': 9.5, 'font-weight': pctW, fill: pctCol, 'text-anchor': 'middle'});
+    const tip = svgEl('title', {});
+    tip.textContent = st === 'future' ? `${lbl}: month not reached yet` :
+      (v == null ? `${lbl}: ${st === 'open' ? 'month in progress, no entry yet' : 'no entry in the sheet (blank, not zero)'}${t > 0 ? ` (Target / Month ${chFmt(t)} ${unit})` : ''}` :
+       `${lbl}${st === 'open' ? ' (month in progress)' : ''}: ${chExact(v)} ${unit}${t > 0 ? ` against Target / Month ${chExact(t)} ${unit}${st === 'done' ? ' (' + Math.round(100 * v / t) + '%)' : ''}` : ' (no target)'}`);
+    g.appendChild(tip);
+    g.appendChild(svgEl('rect', {x: left + slot * i, y: top, width: slot, height: plotH + 30, fill: 'transparent'}));
+    if (onBarClick) g.addEventListener('click', () => onBarClick(i, 1, keys[i], v));
+    svg.appendChild(g);
+  });
+  // One dashed target line (the sheet's Target / Month). Drawn per month so a
+  // month with a different target still shows its own level.
+  keys.forEach((key, i) => {
+    const t = tgtAll[i];
+    if (!(t > 0)) return;
+    svg.appendChild(svgEl('line', {x1: left + slot * i, x2: left + slot * (i + 1), y1: Y(t), y2: Y(t), stroke: k.tmark, 'stroke-width': 1.6, 'stroke-dasharray': '5 3'}));
+  });
+  const tLast = tgtAll.filter(t => t > 0);
+  if (tLast.length && tLast.every(t => Math.abs(t - tLast[0]) < 1e-9)){
+    chText(svg, w - right, Y(tLast[0]) - 5, `Target / Month ${chFmt(tLast[0])} ${unit}`, {'font-size': 9.5, fill: k.tmark, 'font-weight': 600, 'text-anchor': 'end'});
+  }
+  if (curIdx >= 0) svg.appendChild(svgEl('line', {x1: left + slot * curIdx, x2: left + slot * curIdx, y1: top, y2: Y(0), stroke: '#CBD5E1', 'stroke-dasharray': '2 2'}));
+  el.appendChild(svg);
+  chLegend(el, [
+    {sw: k.actual, label: 'Progress entered for the month'},
+    {sw: k.tmark, swStyle: 'height:2px;', label: 'Target / Month (sheet)'},
+    {sw: `repeating-linear-gradient(45deg,${k.actual} 0 2px,#fff 2px 4px)`, label: 'Open month (no % until it ends)'},
+    {label: '0 = zero entered &bull; dashed box = no entry (blank cell, not zero)'}
+  ]);
+}
+
+// ---------------------------------------------------------------------
+// Cumulative view of the same month cells. The line is built only from
+// months that have an entry: a blank month breaks the line (it is never
+// counted as 0). The sheet's own Target to date and cumulative Actual are
+// marked as they are, not recomputed; where the month entries don't add up
+// to the sheet's cumulative Actual (rounding rule above) both are shown.
+// ---------------------------------------------------------------------
+function svgMonthCum(el, {keys, targets, actuals, unitSuffix, targetToDate, actualToDate}){
+  const k = chKit();
+  keys = keys || FY_MONTH_KEYS;
+  const n = keys.length;
+  const {w, h: hFull} = clearAndSize(el, 200);
+  const h = Math.max(hFull - 40, 150);
+  const unit = unitSuffix || '';
+  const svg = svgEl('svg', {viewBox:`0 0 ${w} ${h}`, width:'100%', height:h, preserveAspectRatio:'xMidYMid meet'});
+  const left = 40, right = 6, top = 14, bottom = 24;
+  const plotW = Math.max(w - left - right, 50), plotH = Math.max(h - top - bottom, 60);
+  const asOf = chPayloadDate();
+  const states = keys.map(key => chMonthState(key, asOf));
+  const vals = actuals.map(v => (typeof v === 'number' && isFinite(v)) ? v : null);
+  const cum = []; let c = 0, blanks = [];
+  vals.forEach((v, i) => {
+    if (states[i] === 'future'){ cum.push(null); return; }
+    if (v == null){ cum.push(null); if (states[i] === 'done') blanks.push(FY_MONTH_LABELS[keys[i]]); return; }
+    c += v; cum.push(c);
+  });
+  const ref = []; let r = 0;
+  (targets||[]).forEach((t, i) => { r += (typeof t === 'number' ? t : 0); ref.push(r); });
+  const sumCheck = chSumAgrees(vals, actualToDate);
+  const cMax = Math.max(0, ...cum.filter(x => x != null), ...ref, targetToDate || 0, actualToDate || 0);
+  const maxV0 = (cMax > 0 ? cMax : 1) * 1.08;
+  const mag = Math.pow(10, Math.floor(Math.log10(maxV0 / 4)));
+  const step = [1, 2, 2.5, 5, 10].map(f => f * mag).find(st => st * 4 >= maxV0) || 10 * mag;
+  const nT = Math.ceil(maxV0 / step), maxV = step * nT;
+  const X = i => left + plotW * (i + 0.5) / n, Y = v => top + plotH - plotH * v / maxV;
+  for (let i = 0; i <= nT; i++){
+    const v = step * i;
+    svg.appendChild(svgEl('line', {x1: left, x2: w - right, y1: Y(v), y2: Y(v), stroke: k.grid}));
+    chText(svg, left - 5, Y(v) + 3, chFmt(v), {'font-size': 9, fill: k.faint, 'text-anchor': 'end'});
+  }
+  // reference: Target / Month added up month by month from April
+  svg.appendChild(svgEl('polyline', {points: ref.map((v, i) => `${X(i)},${Y(v)}`).join(' '), fill: 'none', stroke: k.tmark, 'stroke-width': 1.2, 'stroke-dasharray': '5 3', opacity: 0.55}));
+  // actual line: segments only between consecutive months that have entries
+  let seg = [];
+  const flush = () => { if (seg.length > 1) svg.appendChild(svgEl('polyline', {points: seg.join(' '), fill: 'none', stroke: k.actual, 'stroke-width': 2.4})); seg = []; };
+  cum.forEach((v, i) => { if (v == null){ flush(); return; } seg.push(`${X(i)},${Y(v)}`); svg.appendChild(svgEl('circle', {cx: X(i), cy: Y(v), r: states[i] === 'open' ? 3 : 2.2, fill: states[i] === 'open' ? '#fff' : k.actual, stroke: k.actual, 'stroke-width': 1.2})); });
+  flush();
+  // sheet figures at the last completed month
+  const lastDone = states.lastIndexOf('done');
+  if (lastDone >= 0){
+    if (typeof targetToDate === 'number'){
+      svg.appendChild(svgEl('circle', {cx: X(lastDone), cy: Y(targetToDate), r: 3.4, fill: '#fff', stroke: k.tmark, 'stroke-width': 1.6}));
+      chText(svg, X(lastDone) + 7, Y(targetToDate) - 4, `${chFmt(targetToDate)} target to date (sheet)`, {'font-size': 9.5, fill: k.tmark, 'font-weight': 600});
+    }
+    const lastCum = cum.slice(0, lastDone + 1).filter(x => x != null).pop();
+    if (lastCum != null) chText(svg, X(lastDone) + 7, Y(lastCum) + 12, `${chFmt(lastCum)} month entries added`, {'font-size': 9.5, fill: k.actual, 'font-weight': 700});
+    if (!sumCheck.agree && typeof actualToDate === 'number'){
+      svg.appendChild(svgEl('rect', {x: X(lastDone) - 3.4, y: Y(actualToDate) - 3.4, width: 6.8, height: 6.8, fill: k.flag}));
+      chText(svg, X(lastDone) - 7, Y(actualToDate) + 4, `${chFmt(actualToDate)} sheet's cumulative`, {'font-size': 9.5, fill: k.flag, 'font-weight': 700, 'text-anchor': 'end'});
+    }
+  }
+  keys.forEach((key, i) => chText(svg, X(i), h - 6, FY_MONTH_LABELS[key] || key, {'font-size': 9.5, fill: states[i] === 'future' ? k.faint : k.muted, 'text-anchor': 'middle'}));
+  el.appendChild(svg);
+  const leg = [
+    {sw: k.actual, swStyle: 'height:3px;', label: 'Month entries added up'},
+    {sw: k.tmark, swStyle: 'height:2px;opacity:.6;', label: 'Target / Month added up from April (reference)'},
+    {sw: '#fff', swStyle: `border:1.6px solid ${k.tmark};border-radius:50%;`, label: "Sheet's target to date"}
+  ];
+  if (!sumCheck.agree) leg.push({sw: k.flag, label: "Sheet's cumulative column (differs; being verified)"});
+  if (blanks.length) leg.push({label: `No entry for ${blanks.join(', ')}: the line breaks there, nothing is counted as 0`});
+  chLegend(el, leg);
+}
+
+// Month card with a Monthly / Cumulative toggle (drawers). Returns the HTML;
+// call chMonthCardDraw(id, opts) after the drawer is open.
+function chMonthCardHtml(id, title, cap){
+  return dcard(title, cap, `<div class="ch-seg" id="${id}-seg"><button type="button" data-v="m" class="on">Monthly</button><button type="button" data-v="c">Cumulative</button></div><div class="chartwrap" style="height:270px"><div id="${id}" class="svgchart"></div></div>`);
+}
+function chMonthCardDraw(id, opts){
+  const el = document.getElementById(id);
+  if (!el) return;
+  const seg = document.getElementById(id + '-seg');
+  // The chart is drawn at a fixed height, then its box grows to fit the
+  // legend under it (which wraps onto more lines in narrow drawers).
+  const draw = (v)=>{
+    const wrap = el.parentElement;
+    if (wrap) wrap.style.height = '270px';
+    safe(id, ()=> (v === 'c' ? svgMonthCum : svgMonthTarget)(document.getElementById(id), opts));
+    if (wrap) wrap.style.height = 'auto';
+  };
+  draw('m');
+  if (seg) Array.from(seg.querySelectorAll('button')).forEach(b=> b.addEventListener('click', ()=>{
+    Array.from(seg.querySelectorAll('button')).forEach(x=> x.classList.toggle('on', x === b));
+    draw(b.dataset.v);
+  }));
+}
+
+// ---------------------------------------------------------------------
+// Achievement bullet rows (Cumulative Progress): actual as % of the
+// pro-rata target on one common scale, with each row's own quantities and
+// unit. rows: [{label, sub, actual, target, unit, pct?, flag?}] -- when
+// pct is given (a machine's own % from the sheet) it is shown as given.
+// The axis runs to 125-200% from the data; a value beyond 200% is drawn to
+// the edge with a break mark and its value printed. Rows with no target
+// are listed as "No target set".
+// ---------------------------------------------------------------------
+function svgBulletRows(el, {rows, onRowClick, labels}){
+  const L = Object.assign({target: 'Pro-rata target (100%)', pct: 'at or above / below target', delta: 'short of / ahead of the pro-rata target, in the row&rsquo;s own unit', tipTarget: 'of pro-rata target', tipShort: 'short by', tipOver: 'ahead by', none: 'no target set'}, labels || {});
+  const k = chKit();
+  if (!rows || !rows.length){ el.innerHTML = '<div class="emptynote">No data</div>'; return; }
+  const wrap = el.parentElement;
+  const w0 = Math.max(Math.round(el.getBoundingClientRect().width), 240);
+  const narrow = w0 < 560;
+  const rowH = narrow ? 50 : 32, axisH = 22;
+  const hTot = rows.length * rowH + axisH + 4;
+  if (wrap) wrap.style.height = (hTot + (narrow ? 70 : 44)) + 'px';
+  const {w} = clearAndSize(el, hTot);
+  const svg = svgEl('svg', {viewBox:`0 0 ${w} ${hTot}`, width:'100%', height:hTot, preserveAspectRatio:'xMidYMid meet'});
+  const pctOf = r => (typeof r.pct === 'number') ? 100 * r.pct : ((typeof r.target === 'number' && r.target > 0) ? 100 * (r.actual || 0) / r.target : null);
+  const maxP = Math.max(100, ...rows.map(pctOf).filter(p => p != null));
+  const axisMax = Math.min(200, Math.max(125, Math.ceil(maxP / 25) * 25));
+  const labW = narrow ? 0 : Math.min(Math.round(w * 0.24), 190);
+  const dW = narrow ? 0 : 66;
+  const pctW = narrow ? 0 : 70, qtyW = narrow ? 0 : Math.min(Math.round(w * 0.2), 160) + dW;
+  const bx = narrow ? 2 : labW + 8, bw = narrow ? w - 6 : Math.max(w - labW - pctW - qtyW - 24, 80);
+  const X = p => bx + bw * Math.min(p, axisMax) / axisMax;
+  rows.forEach((r, i) => {
+    const y0 = i * rowH;
+    const g = svgEl('g', {});
+    if (onRowClick) g.setAttribute('style', 'cursor:pointer');
+    g.appendChild(svgEl('rect', {x: 0, y: y0, width: w, height: rowH, fill: 'transparent'}));
+    g.appendChild(svgEl('line', {x1: 0, x2: w, y1: y0 + rowH - 0.5, y2: y0 + rowH - 0.5, stroke: k.grid}));
+    const has = (typeof r.target === 'number' && r.target > 0);
+    const p = has ? pctOf(r) : null;
+    const qty = has ? `${chFmt(r.actual)} / ${chFmt(r.target)} ${r.unit||''}` : `${chFmt(r.actual)} ${r.unit||''}`;
+    // One decimal, half up from the stored digits, never 100.0% below 100 (same rule as the messages).
+    const pctTxt = p == null ? '' : (r.pText || (()=>{ let v = Math.round(parseFloat((p * 10).toFixed(6))) / 10; if (v === 100 && p < 100) v = 99.9; return v.toFixed(1) + '%'; })());
+    const pctCol = p == null ? k.muted : (p >= 100 ? k.good : k.bad);
+    // Short (-) / over (+) the pro-rata target, in the row's own unit.
+    const dlt = has ? (r.actual || 0) - r.target : null;
+    const dTxt = dlt == null ? '' : (dlt >= 0 ? '+' : '−') + chFmt(Math.abs(dlt));
+    const dCol = dlt == null ? k.muted : (dlt >= 0 ? k.good : k.bad);
+    const barY = narrow ? y0 + 20 : y0 + (rowH - 12) / 2;
+    const lbl = r.label + (r.flag ? '  ⚑' : '');
+    if (narrow){
+      chText(g, 2, y0 + 14, lbl, {'font-size': 12, 'font-weight': 700, fill: k.text});
+      chText(g, w - 2, y0 + 14, pctTxt, {'font-size': 11.5, 'font-weight': 700, fill: pctCol, 'text-anchor': 'end'});
+      const qt = chText(g, w - 2, y0 + 45, qty.trim() + (dTxt ? '   ' : ''), {'font-size': 10, fill: k.muted, 'text-anchor': 'end'});
+      if (dTxt){ const ts = svgEl('tspan', {fill: dCol, 'font-weight': 600}); ts.textContent = dTxt; qt.appendChild(ts); }
+    } else {
+      chText(g, 0, r.sub ? y0 + 14 : y0 + rowH / 2 + 4, lbl, {'font-size': 12, 'font-weight': 700, fill: k.text});
+      if (r.sub) chText(g, 0, y0 + 26, r.sub, {'font-size': 9.5, fill: k.muted});
+      chText(g, bx + bw + 8 + pctW - 4, y0 + rowH / 2 + 4, pctTxt, {'font-size': 11.5, 'font-weight': 700, fill: pctCol, 'text-anchor': 'end'});
+      chText(g, w - 2 - dW, y0 + rowH / 2 + 4, qty.trim(), {'font-size': 11, fill: k.text, 'text-anchor': 'end'});
+      if (dTxt) chText(g, w - 2, y0 + rowH / 2 + 4, dTxt, {'font-size': 11, 'font-weight': 600, fill: dCol, 'text-anchor': 'end'});
+    }
+    if (r.flag){ const ft = svgEl('title', {}); ft.textContent = r.flag; g.appendChild(ft); }
+    if (has){
+      g.appendChild(svgEl('rect', {x: bx, y: barY, width: bw, height: 12, fill: k.tbg, rx: 2}));
+      g.appendChild(svgEl('rect', {x: bx, y: barY + 2, width: Math.max(X(p) - bx, p > 0 ? 1 : 0), height: 8, fill: k.actual, rx: 1}));
+      g.appendChild(svgEl('rect', {x: X(100) - 1, y: barY - 3, width: 2, height: 18, fill: k.tmark}));
+      if (p > axisMax){
+        [14, 9].forEach(dx => g.appendChild(svgEl('rect', {x: bx + bw - dx, y: barY, width: 2.5, height: 12, fill: '#fff', transform: `skewX(-20)`, 'transform-origin': `${bx + bw - dx} ${barY + 6}`})));
+      }
+    } else {
+      chText(g, bx, barY + 10, r.note || 'No target set for this period', {'font-size': 10.5, fill: k.muted});
+    }
+    const tip = svgEl('title', {});
+    tip.textContent = `${r.label}: ${qty.trim()}${p != null ? ` (${pctTxt} ${L.tipTarget}; ${dlt < 0 ? L.tipShort : L.tipOver} ${chFmt(Math.abs(dlt))} ${r.unit || ''})` : ` (${r.note || L.none})`}${r.flag ? ' -- ' + r.flag : ''}`;
+    g.appendChild(tip);
+    if (onRowClick) g.addEventListener('click', () => onRowClick(i));
+    svg.appendChild(g);
+  });
+  const ay = rows.length * rowH + 14;
+  for (let v = 0; v <= axisMax; v += 25) chText(svg, X(v), ay, v + '%', {'font-size': 9.5, fill: k.muted, 'text-anchor': v === 0 ? 'start' : (v === axisMax ? 'end' : 'middle')});
+  el.appendChild(svg);
+  const leg = [
+    {sw: k.actual, label: labels ? 'This year' : 'Actual to date'}, {sw: k.tmark, swStyle: 'width:3px;', label: L.target},
+    {label: '<b style="color:' + k.good + '">green</b> / <b style="color:' + k.bad + '">red</b> % = ' + L.pct},
+    {label: '<b style="color:' + k.bad + '">−</b> / <b style="color:' + k.good + '">+</b> = ' + L.delta}
+  ];
+  if (rows.some(r => { const p = pctOf(r); return p != null && p > axisMax; })) leg.push({label: `break mark = beyond ${axisMax}% (value printed)`});
+  if (rows.some(r => r.flag)) leg.push({label: '⚑ = figures being verified (details in the machine drawer)'});
+  chLegend(el, leg);
+}
+
+// ---------------------------------------------------------------------
+// Year-on-Year, optional % change view: every row on one common scale.
+// The scale steps (+/-25, 50, 100%) to fit the rows; a rise above +100% is
+// drawn to the edge with a break mark and its value printed. Rows without
+// a valid comparison carry a state instead of a percentage.
+// rows: [{label, prior, current, pct, unit, state, flag?}]
+//   state: 'ok' | 'noprior' | 'none' | 'gone'
+// ---------------------------------------------------------------------
+function svgPctChangeRows(el, {rows, onRowClick, machineLevel}){
+  const k = chKit();
+  if (!rows || !rows.length){ el.innerHTML = '<div class="emptynote">No data</div>'; return; }
+  const wrap = el.parentElement;
+  const w0 = Math.max(Math.round(el.getBoundingClientRect().width), 240);
+  const narrow = w0 < 560;
+  const rowH = narrow ? 50 : 30, headH = 16, axisH = 18;
+  const hTot = rows.length * rowH + headH + axisH;
+  if (wrap) wrap.style.height = (hTot + (narrow ? 96 : 60)) + 'px';
+  const {w} = clearAndSize(el, hTot);
+  const svg = svgEl('svg', {viewBox:`0 0 ${w} ${hTot}`, width:'100%', height:hTot, preserveAspectRatio:'xMidYMid meet'});
+  const okVals = rows.filter(r => r.state === 'ok').map(r => r.pct);
+  const inside = okVals.filter(v => v <= 100).map(v => Math.abs(v));
+  const lim = [25, 50, 100].find(s => Math.max(0, ...inside) <= s) || 100;
+  const labW = narrow ? 0 : Math.min(Math.round(w * 0.16), 150);
+  const pctW = narrow ? 0 : 80, qtyW = narrow ? 0 : Math.min(Math.round(w * 0.24), 200);
+  const bx = narrow ? 2 : labW + 8, bw = narrow ? w - 6 : Math.max(w - labW - pctW - qtyW - 24, 80);
+  const mid = bx + bw / 2;
+  chText(svg, bx, 11, '◂ lower than last year', {'font-size': 9.5, fill: k.muted});
+  chText(svg, bx + bw, 11, 'higher ▸', {'font-size': 9.5, fill: k.muted, 'text-anchor': 'end'});
+  const stateTxt = {noprior: machineLevel ? 'no last-year figure found under this name' : 'nothing recorded for this type last year', none: 'no progress recorded in either period', gone: "not in this year's roster"};
+  rows.forEach((r, i) => {
+    const y0 = headH + i * rowH;
+    const g = svgEl('g', {});
+    if (onRowClick) g.setAttribute('style', 'cursor:pointer');
+    g.appendChild(svgEl('rect', {x: 0, y: y0, width: w, height: rowH, fill: 'transparent'}));
+    g.appendChild(svgEl('line', {x1: 0, x2: w, y1: y0 + rowH - 0.5, y2: y0 + rowH - 0.5, stroke: k.grid}));
+    const ok = r.state === 'ok';
+    const pc = ok ? r.pct : null;
+    const qty = `${chFmt(r.prior)} → ${chFmt(r.current)} ${r.unit||''}`.trim();
+    const col = pc == null ? k.muted : (pc > 0 ? k.good : (pc < 0 ? k.bad : k.muted));
+    const pctTxt = pc == null ? '—' : `${pc > 0 ? '+' : (pc < 0 ? '−' : '')}${Math.abs(pc)}%`;
+    const barY = narrow ? y0 + 20 : y0 + (rowH - 12) / 2;
+    const lbl = r.label + (r.flag ? '  ⚑' : '');
+    if (narrow){
+      chText(g, 2, y0 + 14, lbl, {'font-size': 12, 'font-weight': 700, fill: k.text});
+      chText(g, w - 2, y0 + 14, pctTxt, {'font-size': 11.5, 'font-weight': 700, fill: col, 'text-anchor': 'end'});
+      chText(g, w - 2, y0 + 45, qty, {'font-size': 10, fill: k.muted, 'text-anchor': 'end'});
+    } else {
+      chText(g, 0, y0 + rowH / 2 + 4, lbl, {'font-size': 12, 'font-weight': 700, fill: k.text});
+      chText(g, bx + bw + 8 + pctW - 4, y0 + rowH / 2 + 4, pctTxt, {'font-size': 11.5, 'font-weight': 700, fill: col, 'text-anchor': 'end'});
+      chText(g, w - 2, y0 + rowH / 2 + 4, qty, {'font-size': 11, fill: k.text, 'text-anchor': 'end'});
+    }
+    if (!ok){
+      chText(g, mid, barY + 10, r.note || stateTxt[r.state] || 'no comparison', {'font-size': 10, fill: k.muted, 'text-anchor': 'middle'});
+    } else {
+      g.appendChild(svgEl('line', {x1: mid, x2: mid, y1: barY - 4, y2: barY + 16, stroke: k.tmark, 'stroke-width': 1}));
+      const v = Math.max(-lim, Math.min(lim, pc)), len = Math.abs(v) / lim * (bw / 2);
+      g.appendChild(svgEl('rect', {x: v < 0 ? mid - len : mid, y: barY + 1, width: Math.max(len, pc !== 0 ? 1 : 0), height: 10, fill: col, rx: 1, opacity: 0.88}));
+      if (pc > lim){
+        [14, 9].forEach(dx => g.appendChild(svgEl('rect', {x: mid + len - dx, y: barY + 1, width: 2.5, height: 10, fill: '#fff', transform: 'skewX(-20)', 'transform-origin': `${mid + len - dx} ${barY + 6}`})));
+      }
+    }
+    const tip = svgEl('title', {});
+    tip.textContent = `${r.label}: ${qty} (${ok ? pctTxt : (r.note || stateTxt[r.state] || 'no comparison')})${r.cover ? ' -- ' + r.cover : ''}${r.flag ? ' -- ' + r.flag : ''}`;
+    g.appendChild(tip);
+    if (onRowClick) g.addEventListener('click', () => onRowClick(i));
+    svg.appendChild(g);
+  });
+  const ay = headH + rows.length * rowH + 13;
+  [-lim, -lim/2, 0, lim/2, lim].forEach(v => chText(svg, mid + v / lim * (bw / 2), ay, v === 0 ? '0' : `${v > 0 ? '+' : '−'}${Math.abs(v)}%`, {'font-size': 9.5, fill: k.muted, 'text-anchor': 'middle'}));
+  el.appendChild(svg);
+  const leg = [{sw: k.good, label: 'Higher than last year'}, {sw: k.bad, label: 'Lower'},
+    {label: `one scale for every row (&plusmn;${lim}%), steps &plusmn;25 / 50 / 100% to fit; a rise above +${lim}% is drawn to the edge with a break mark and printed`}];
+  if (rows.some(r => r.flag)) leg.push({label: '⚑ = this year’s figure from the month cells differs from the sheet’s cumulative column (being verified)'});
+  chLegend(el, leg);
+}
+
+// ---------------------------------------------------------------------
+// Package A helpers (Dec-2026): month-chart inputs for a group of machines
+// of ONE type (one unit), data-verification flags (rounding rule above),
+// collapsible drawer sections, and the Sr.DEN "review notes" shown beside
+// a drafted message (never inside the message text itself).
+// ---------------------------------------------------------------------
+function typeMonthOpts(rows, unit){
+  rows = rows || [];
+  return {
+    keys: FY_MONTH_KEYS,
+    targets: FY_MONTH_KEYS.map(()=> rows.reduce((s,m)=> s + (typeof m.targetMonth === 'number' ? m.targetMonth : 0), 0)),
+    actuals: FY_MONTH_KEYS.map(k=> rows.some(m=> typeof m[k] === 'number') ? rows.reduce((s,m)=> s + (typeof m[k] === 'number' ? m[k] : 0), 0) : null),
+    unitSuffix: unit || '',
+    targetToDate: rows.reduce((s,m)=> s + (m.targetToDate||0), 0),
+    actualToDate: rows.reduce((s,m)=> s + (m.actualToDate||0), 0)
+  };
+}
+function dqMachineByName(name){ return (DATA.progress.machines||[]).find(x=> x.machine === name) || null; }
+function dqRowFlag(r){
+  const m = dqMachineByName(r.baseMachine || r.machine);
+  const notes = dqMachineNotes(m);
+  return notes.length ? notes.map(n=> n.text.replace(/<[^>]+>/g,'')).join(' ') : '';
+}
+function dqYoyMachineFlag(r){
+  const m = dqMachineByName(r.baseMachine || r.machine);
+  const notes = dqMachineNotes(m).filter(n=> n.kind === 'sum');
+  return notes.length ? notes.map(n=> n.text.replace(/<[^>]+>/g,'')).join(' ') : '';
+}
+// Type level: only the "month entries vs cumulative column" check matters
+// (type figures are sums of the sheet's Actual / month cells).
+function dqTypeFlag(type){
+  const t = String(type||'');
+  const isSec = / \(/.test(t);
+  const base = t.split(' (')[0];
+  const names = (DATA.progress.machines||[]).filter(m=> m.type === base).filter(m=>{
+    if (isSec){ const sc = m.secondary; return sc && !chSumAgrees(FY_MONTH_KEYS.map(k=>sc[k]), sc.actualToDate).agree; }
+    return !chSumAgrees(FY_MONTH_KEYS.map(k=>m[k]), m.actualToDate).agree;
+  }).map(m=> m.machine);
+  return names.length ? `Month entries and the cumulative Actual column differ for ${names.join(', ')} (being verified with the sheet owner).` : '';
+}
+// Collapsible drawer section: title + one-line summary always visible.
+function dsec(id, title, summary, body, open){
+  return `<details class="dsec" id="${id}"${open ? ' open' : ''}><summary><b>${title}</b><span>${summary||''}</span></summary><div class="dsbody">${body}</div></details>`;
+}
+
+// ---- Sr.DEN review notes (beside the message; the message is unchanged) ----
+const SRDEN_MONTH_RE = /^(january|february|march|april|may|june|july|august|september|october|november|december)$/i;
+function srdenInvalidDates(text){
+  const out = [];
+  String(text||'').replace(/(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})/g, (all, d, mo, yr)=>{
+    const dt = new Date(+yr, +mo - 1, +d);
+    if (dt.getFullYear() !== +yr || dt.getMonth() !== +mo - 1 || dt.getDate() !== +d) out.push(all);
+    return all;
+  });
+  return out;
+}
+function srdenNotesList(prefix, key){
+  const notes = [];
+  try {
+    if (prefix === 'progress'){
+      const s = progressStatsForSrden(key);
+      const units = new Set(s.expanded.filter(m=> m.targetToDate > 0).map(m=> m.unit).filter(Boolean));
+      if (units.size > 1) notes.push(`The jurisdiction % (${fmtPct(s.overallPct)}) and the year-on-year % add ${Array.from(units).join(', ')} quantities together. The definition of an overall % is under review; the per-unit totals in the message are sums within one unit.`);
+      s.machines.forEach(m=>{
+        dqMachineNotes(m).forEach(n=>{
+          notes.push(`${esc(m.machine)}: ${n.kind === 'pct' ? "the sheet's % of progress does not agree with its own Actual and Target to date" : 'the month entries and the cumulative Actual column differ'} &mdash; being verified.`);
+        });
+      });
+    } else if (prefix === 'shortfallRaw' && typeof SFRAW !== 'undefined' && SFRAW){
+      const mws = (((DATA.rawSources||{}).shortfallReasonsRaw)||{}).machineWiseShortfall || {};
+      const ntRows = (mws.nonTamping||{}).rows || [];
+      if (!ntRows.some(r=> r.rowType === 'machine' && r.group)) notes.push('Covers tamping machines only: the non-tamping block of the Shortfall Reasons sheet has not been received.');
+      const r = sfrawFindSrden(key);
+      (r ? r.machines : []).filter(e=> e.checkSheet).forEach(e=>{
+        notes.push(`${esc(e.matchedMachine||e.name)}: its machine-side reasons add up to ${Math.round(e.tmoSum)} days but the row's Total down Days is ${Math.round(e.sheetTmoTotal)} days. The message shows the reasons as entered; being verified.`);
+      });
+      const un = (SFRAW.matchStats && SFRAW.matchStats.unmatched) || [];
+      const months = un.filter(n=> SRDEN_MONTH_RE.test(String(n).trim()));
+      if (months.length){
+        const real = un.filter(n=> !SRDEN_MONTH_RE.test(String(n).trim()));
+        notes.push(`The &ldquo;couldn't be matched&rdquo; note lists ${esc(months[0])} &hellip; ${esc(months[months.length-1])}: these are rows of a month-wise table in the sheet, not machines.${real.length ? ' Machines not matched: ' + real.map(esc).join(', ') + '.' : ''}`);
+      }
+      srdenInvalidDates(SFRAW.asOf).forEach(d=> notes.push(`The period date &ldquo;${esc(d)}&rdquo; is shown as written in the sheet; that date doesn't exist and is being verified.`));
+    }
+  } catch(e){ console.error('srden notes failed', e); }
+  return notes;
+}
+function srdenNotesHtml(prefix, key){
+  const notes = srdenNotesList(prefix, key);
+  if (!notes.length) return '';
+  return `<div class="srn"><div class="t">Review notes for this draft &mdash; not part of the message</div><ul>${notes.map(n=>`<li>${n}</li>`).join('')}</ul></div>`;
+}
+
 
 // =====================================================================
 // formatting helpers
@@ -2899,8 +3593,10 @@ function typeHeading(t){
   return short ? `${t} (${short})` : t;
 }
 
-function breakRow(title, sub, count, pct, onClick){
-  const cls = pct==null? '' : (pct>=1?'good':(pct>=0.85?'warn':'bad'));
+function breakRow(title, sub, count, pct, onClick, atTarget){
+  // atTarget (Dec-2026, progress against target only): green at / above
+  // target, red below -- no intermediate band. Other callers unchanged.
+  const cls = pct==null? '' : (pct>=1?'good':((!atTarget && pct>=0.85)?'warn':'bad'));
   const bar = pct!=null ? `<div class="dbar-track"><div class="dbar-fill ${cls}" style="width:${Math.min(pct*100,100)}%"></div></div>` : '';
   const id = 'br'+Math.random().toString(36).slice(2,9);
   setTimeout(()=>{ if(onClick){ const el=document.getElementById(id); if(el) el.addEventListener('click', onClick); } }, 0);
@@ -2910,11 +3606,11 @@ function breakRow(title, sub, count, pct, onClick){
 // Boxy/card-styled machine row (fixed 28-Sep-2026 — the user asked for this to be
 // "more boxy" rather than "a simple line": reuses the same .dmachine-card component
 // already used elsewhere in the drawer system, instead of the flat .drawer-row).
-function machineRowHtml(m){
+function machineRowHtml(m, back){
   const extra = m.iohPohStart ? `<div class="dmmeta">IOH/POH: ${esc(m.iohPohStart)} &rarr; ${esc(m.iohPohExpected||'TBD')} &bull; <b>${m.iohPohDaysElapsed??'—'} of ${m.iohPohDays??'—'} days</b> designated</div>` : '';
   const note = m.statusNote ? `<div class="dmmeta" style="color:var(--warn)">${esc(m.statusNote)}</div>` : '';
   const id = 'mr'+Math.random().toString(36).slice(2,9);
-  setTimeout(()=>{ const el=document.getElementById(id); if(el) el.addEventListener('click', ()=>openMachineDetailDrawer(m.baseMachine||m.machine)); }, 0);
+  setTimeout(()=>{ const el=document.getElementById(id); if(el) el.addEventListener('click', ()=>openMachineDetailDrawer(m.baseMachine||m.machine, back)); }, 0);
   return `<div class="dmachine-card" id="${id}">
     <div class="dmtop"><span class="dmname">${esc(m.machine)}</span><span class="dbadge accent">${esc(m.type)}</span><span class="dbadge ${m.tamping==='Tamping'?'good':''}">${esc(m.tamping)}</span></div>
     <div class="dmmeta">${esc(m.div)} &bull; ${esc(m.status)} &bull; ${m.pct!=null?fmtPct(m.pct):'—'} progress &bull; Sr.DEN: ${esc(m.srden||'—')}</div>${extra}${note}</div>`;
@@ -3040,7 +3736,7 @@ function last15DaysHtml(m){
 // shortfall history, IOH/POH / deputation detail — "never need to go
 // back to the Daily Progress sheet" for a single machine.
 // ---------------------------------------------------------------------
-function openMachineDetailDrawer(machineName){
+function openMachineDetailDrawer(machineName, back){
   const m = DATA.progress.machines.find(x=>x.machine===machineName);
   if (!m) return;
   const months = fyMonthsPresent([m]);
@@ -3166,6 +3862,7 @@ function openMachineDetailDrawer(machineName){
   // can write the full form of the machine at the top" -- m.typeFullName
   // comes straight off aggregate.py's ph.MTYPE_FULL_NAME table.
   const typeLabel = m.typeFullName ? `${esc(m.type)} &mdash; ${esc(m.typeFullName)}` : esc(m.type);
+  if (Array.isArray(back)) html = backBtn(back[0], back[1]) + html;
   openDrawer(m.machine, `${typeLabel} &bull; ${esc(m.tamping)}`, html);
   const monthTargets = months.map(()=> m.targetMonth||0);
   safe('mdMonthChart', ()=> svgTargetProgress(document.getElementById('mdMonthChart'), {
@@ -3729,7 +4426,7 @@ function sortRows(rows, state){
 // code unchanged.
 // =====================================================================
 function PMX(){ const p = (typeof DATA!=='undefined' && DATA && DATA.progress) || {}; return (p.metrics && p.metrics.version) ? p.metrics : null; }
-function pmxCls(p){ return p==null ? '' : (p>=1 ? 'good' : (p>=0.85 ? 'warn' : 'bad')); }
+function pmxCls(p){ return p==null ? '' : (p>=1 ? 'good' : 'bad'); }
 function pmxNum(v){
   if (v==null || !isFinite(v)) return '—';
   if (Math.abs(v)>=1000) return Math.round(v).toLocaleString('en-US');
@@ -3752,7 +4449,7 @@ function pmxScopeStats(sc){
 }
 function pmxTypeRow(d, onClick){
   const label = d.main ? d.type : `${d.type} (${d.unit})`;
-  return breakRow(label, `${pmxNum(d.a)} of ${pmxNum(d.t)} ${esc(d.unit||'')}${d.fromSheet?' &bull; sheet&rsquo;s own total row':''}`, d.pText, d.p, onClick);
+  return breakRow(label, `${pmxNum(d.a)} of ${pmxNum(d.t)} ${esc(d.unit||'')}${d.fromSheet?' &bull; sheet&rsquo;s own total row':''}`, d.pText, d.p, onClick, true);
 }
 function pmxScopeLine(sc){
   const T = sc.tamping, N = sc.nonTamping, bits = [];
@@ -3769,7 +4466,7 @@ function pmxMachineRows(sc){
   return rows.map(r=>{
     const ok = r.state==='assessed';
     return breakRow(r.label, ok ? `${pmxNum(r.a)} of ${pmxNum(r.t)} ${esc(r.unit||'')}` : `Not assessed: ${esc(r.state)}`,
-      ok ? r.pText : '—', ok ? r.p : null, ()=>openMachineDetailDrawer(r.machine));
+      ok ? r.pText : '—', ok ? r.p : null, ()=>openMachineDetailDrawer(r.machine), true);
   }).join('') || '<div class="emptynote">No machines.</div>';
 }
 function pmxYoyHtml(sc){
@@ -3783,13 +4480,23 @@ function pmxYoyHtml(sc){
 function openPmxScopeDrawer(key, title, cap, opts){
   const X = PMX(), sc = X && X.scopes[key]; if (!sc) return;
   opts = opts || {};
+  // Dec-2026 redesign: Back from a type's month-by-month drawer returns here.
+  const self = ['Back to ' + sc.label, ()=> openPmxScopeDrawer(key, title, cap, opts)];
+  const typeOpen = d=> ()=> openMachineTypeMonthlyDrawer(d.main ? d.type : `${d.type} (${d.unit})`, self);
   let html = opts.back ? backBtn(opts.back[0], opts.back[1]) : '';
-  html += pmxScopeStats(sc);
   const T = sc.tamping, N = sc.nonTamping;
-  if (T.typesN) html += dcard('Tamping', 'Km types added together; a tamping type measured in another unit (UNI in turnouts) is shown on its own',
-    (T.km ? breakRow(`Km (${T.km.types.join(', ')})`, `${pmxNum(T.km.a)} of ${pmxNum(T.km.t)} Km${T.km.fromSheet?' &bull; sheet&rsquo;s own total row':''}`, T.km.pText, T.km.p) : '') +
-    T.types.map(d=>pmxTypeRow(d, ()=>openMachineTypeMonthlyDrawer(d.type))).join(''));
-  if (N.typesN) html += dcard('Non-tamping', 'Each type in its own unit', N.types.map(d=>pmxTypeRow(d, ()=>openMachineTypeMonthlyDrawer(d.type))).join(''));
+  if (opts.byTypeOnly){
+    // Opened from the Progress vs Target division tabs: each type on its own, no Km total.
+    html += statRow([{l:'Machines', v: String(sc.machineCount)},
+      {l:'Tamping types on target', v: `${T.typesOn} of ${T.typesN}`}, {l:'Non-tamping types on target', v: `${N.typesOn} of ${N.typesN}`}]);
+    if (T.typesN) html += dcard('Tamping machines', 'Each type in its own unit', T.types.map(d=>pmxTypeRow(d, typeOpen(d))).join(''));
+  } else {
+    html += pmxScopeStats(sc);
+    if (T.typesN) html += dcard('Tamping', 'Km types added together; a tamping type measured in another unit (UNI in turnouts) is shown on its own',
+      (T.km ? breakRow(`Km (${T.km.types.join(', ')})`, `${pmxNum(T.km.a)} of ${pmxNum(T.km.t)} Km${T.km.fromSheet?' &bull; sheet&rsquo;s own total row':''}`, T.km.pText, T.km.p, null, true) : '') +
+      T.types.map(d=>pmxTypeRow(d, typeOpen(d))).join(''));
+  }
+  if (N.typesN) html += dcard(opts.byTypeOnly ? 'Non-tamping machines' : 'Non-tamping', 'Each type in its own unit', N.types.map(d=>pmxTypeRow(d, typeOpen(d))).join(''));
   html += dcard('Machines — lowest first', '% as in the Cumulative Progress sheet &bull; click a machine for its month-by-month detail', pmxMachineRows(sc));
   if (sc.yoy) html += dcard('Year-on-Year', `${esc(sc.yoy.window)} last year vs this year &bull; machines now here`, pmxYoyHtml(sc));
   if (opts.message && X.messages[key]) html += dcard('Drafted message', null, `<div class="msgbox">${esc(X.messages[key])}</div>`);
@@ -3799,30 +4506,96 @@ function pmxDivRows(view){
   const X = PMX();
   return Object.keys(X.scopes).filter(k=>k.indexOf(view+':')===0).map(k=>{
     const sc = X.scopes[k], km = sc.tamping.km;
-    return breakRow(sc.label, pmxScopeLine(sc), km ? km.pText : '—', km ? km.p : null,
+    return breakRow(sc.label, pmxScopeLine(sc), km ? km.pText : '—', km ? km.p : null, (
       ()=>openPmxScopeDrawer(k, sc.label, `${view==='W'?'Working':'Home'} division &bull; ${esc(X.periodLabel)}, cumulative against pro-rata target`,
-        {back:['Back to Progress vs Target — SWR', ()=>openPmxOverallDrawer(view)]}));
+        {back:['Back to Progress vs Target — SWR', ()=>openPmxOverallDrawer(view)]})), true);
   }).join('');
+}
+
+// ---------------------------------------------------------------------
+// Progress vs Target summary (Dec-2026 redesign, point 3E): Tamping (Km),
+// Non-tamping (types on target) and division-wise tamping progress, read
+// from Package B's metrics only -- no figure is calculated here. Hidden
+// when the data has no metrics (older payloads).
+// ---------------------------------------------------------------------
+let pmxSummaryView = 'W';
+function psumBar(p, scaleMax){
+  if (p == null || !isFinite(p)) return '<div class="psum-bar"></div>';
+  const w = Math.max(0, Math.min(p, scaleMax)) / scaleMax * 100, m = 1 / scaleMax * 100;
+  return `<div class="psum-bar"><i style="width:${w.toFixed(2)}%"></i><b style="left:calc(${m.toFixed(2)}% - 1px)"></b></div>`;
+}
+function psumCls(p){ return p == null ? '' : (p >= 1 ? 'psum-good' : 'psum-bad'); }
+// One row per machine type (each in its own unit), lowest first; a type
+// measured in a second unit (BCM in turnouts) is its own row.
+function psumTypeRows(types, scaleMax){
+  return types.slice().sort((a,b)=> (a.p==null?9:a.p) - (b.p==null?9:b.p)).map(d=>{
+    const label = d.main ? d.type : `${d.type} (${d.unit})`;
+    return `<div class="psum-trow" data-t="${esc(label)}" title="Open ${esc(label)} — month by month">
+      <div class="tl">${esc(label)}</div>${psumBar(d.p, scaleMax)}
+      <div class="tp ${psumCls(d.p)}">${esc(d.pText || '—')}</div>
+      <div class="tq">${pmxNum(d.a)} / ${pmxNum(d.t)} ${esc(d.unit || '')}</div></div>`;
+  }).join('') || '<div class="emptynote">No types with a target in this data.</div>';
+}
+function psumDivTabs(view){
+  const X = PMX(), names = {MYS:'Mysuru', SBC:'Bengaluru', UBL:'Hubballi'};
+  const keys = Object.keys(X.scopes).filter(k=> k.indexOf(view + ':') === 0).sort((a,b)=>{
+    const da = !!names[X.scopes[a].label], db = !!names[X.scopes[b].label];
+    return da === db ? a.localeCompare(b) : (da ? -1 : 1);
+  });
+  return keys.map(k=>{ const sc = X.scopes[k];
+    return `<button type="button" class="psum-dtab" data-k="${esc(k)}"><b>${esc(sc.label)}</b><span>${names[sc.label] ? esc(names[sc.label]) + ' &bull; ' : ''}${sc.machineCount} machine${sc.machineCount===1?'':'s'}</span></button>`;
+  }).join('');
+}
+function renderPmxSummary(){
+  const host = document.getElementById('pmxSummary');
+  if (!host) return;
+  const X = PMX(), F = X && X.scopes && X.scopes.fleet;
+  if (!F || !F.tamping){ host.style.display = 'none'; host.innerHTML = ''; return; }
+  host.style.display = '';
+  const T = F.tamping, N = F.nonTamping || {types: [], typesN: 0, typesOn: 0, machinesN: 0, machinesOn: 0};
+  const all = (T.types||[]).concat(N.types||[]);
+  const scaleMax = Math.max(1.25, ...all.filter(d=> d.p != null).map(d=> Math.min(2, Math.ceil(d.p * 4) / 4)));
+  const box = (id, title, G)=> `<div class="psum-box" id="${id}"><h4>${title}</h4>
+      <div class="s">${G.typesOn} of ${G.typesN} type${G.typesN===1?'':'s'} on target &bull; ${G.machinesOn} of ${G.machinesN} machines on target</div>
+      <div class="psum-types">${psumTypeRows(G.types||[], scaleMax)}</div></div>`;
+  host.innerHTML = `<div class="cardhead"><div><h3>Overall Progress &mdash; by machine type</h3><div class="cap">${esc(DATA.meta.fy || '')} &bull; ${esc(X.periodLabel)}, cumulative against pro-rata target &bull; data as on ${esc(X.dataAsOn || DATA.meta.asOf || '')} &bull; each type in its own unit (types are not added together) &bull; click a type for month-by-month detail</div></div></div>
+    <div class="psum-grid">${box('psumTamp', 'Tamping machines', T)}${box('psumNont', 'Non-tamping machines', N)}</div>
+    <div class="psum-line m" style="margin:-6px 0 12px;">Bar scale 0&ndash;${Math.round(scaleMax*100)}% (beyond ${Math.round(scaleMax*100)}% drawn to the edge) &bull; dark mark = 100% of pro-rata target</div>
+    <div class="psum-div">
+      <div class="psum-divhead"><div><h4>By division</h4><div class="psum-line m" id="psumDivCap"></div></div>
+        <div class="ch-seg" id="psumSeg"><button type="button" data-v="W">Working division</button><button type="button" data-v="H">Home division</button></div></div>
+      <div class="psum-dtabs" id="psumDivTabs"></div>
+    </div>`;
+  const caps = {W: 'Click a division for its tamping and non-tamping machines &bull; machines presently working there (Daily Progress Sr.DEN sheet)',
+                H: 'Click a division for its tamping and non-tamping machines &bull; machines by their home (parent) division'};
+  const draw = ()=>{
+    document.getElementById('psumDivTabs').innerHTML = psumDivTabs(pmxSummaryView);
+    document.getElementById('psumDivCap').innerHTML = caps[pmxSummaryView];
+    Array.from(document.querySelectorAll('#psumSeg button')).forEach(b=> b.classList.toggle('on', b.dataset.v === pmxSummaryView));
+    Array.from(document.querySelectorAll('#psumDivTabs .psum-dtab')).forEach(b=> b.addEventListener('click', ()=>{
+      const k = b.dataset.k, sc = PMX().scopes[k];
+      openPmxScopeDrawer(k, `${sc.label} — ${pmxSummaryView==='W'?'Working':'Home'} division`, `${esc(PMX().periodLabel)}, cumulative against pro-rata target &bull; each type in its own unit`, {byTypeOnly: true});
+    }));
+  };
+  Array.from(document.querySelectorAll('#psumSeg button')).forEach(b=> b.addEventListener('click', ()=>{ pmxSummaryView = b.dataset.v; draw(); }));
+  draw();
+  Array.from(host.querySelectorAll('.psum-trow')).forEach(r=> r.addEventListener('click', ()=> openMachineTypeMonthlyDrawer(r.dataset.t)));
 }
 function openPmxOverallDrawer(view){
   const X = PMX(), F = X.scopes.fleet; view = view || 'W';
   const km = F.tamping.km, kmTypes = new Set(km ? km.types : []);
   let html = pmxScopeStats(F);
-  html += dcard(`Month-by-month: Target vs Progress — Tamping Km (${km ? km.types.join(', ') : '—'})`,
-    'Km tamping types only, so no units are mixed &bull; orange = target, green = met, red = shortfall',
-    `<div class="chartwrap" style="height:220px"><div id="pmxMonthChart" class="svgchart"></div></div>`);
+  html += chMonthCardHtml('pmxMonthChart', `Month-by-month — Tamping Km (${km ? km.types.join(', ') : '—'})`,
+    'Km tamping types only, so no units are mixed &bull; target line = the sheet&rsquo;s Target / Month, added over these machines');
   html += dcard('By Machine Type', 'Fleet &bull; each type in its own unit &bull; where the sheet has its own total row for a type, that row is used',
-    F.tamping.types.concat(F.nonTamping.types).map(d=>pmxTypeRow(d, ()=>openMachineTypeMonthlyDrawer(d.type))).join(''));
+    F.tamping.types.concat(F.nonTamping.types).map(d=>pmxTypeRow(d, ()=>openMachineTypeMonthlyDrawer(d.main ? d.type : `${d.type} (${d.unit})`, ['Back to Progress vs Target — SWR', ()=>openPmxOverallDrawer(view)]))).join(''));
   html += dcard('By Division', 'Working division = where the Daily Progress Sr.DEN sheet places each machine today &bull; Home division = its parent division',
     subNavHtml('pmxDivNav', ['Working division', 'Home division'], view==='W'?0:1) + `<div id="pmxDivRows">${pmxDivRows(view)}</div>`);
   openDrawer('Progress vs Target — SWR', `${esc(X.periodLabel)}, cumulative against pro-rata target`, html);
   wireSubNav('pmxDivNav', i=>{ const el = document.getElementById('pmxDivRows'); if (el) el.innerHTML = pmxDivRows(i===0?'W':'H'); });
   const ms = DATA.progress.machines.filter(m=>m.tamping==='Tamping' && kmTypes.has(m.type) && m.unit==='Km');
   const months = fyMonthsPresent(ms), lbls = fyMonthLabelsFor(months);
-  if (months.length) safe('pmxMonthChart', ()=> svgTargetProgress(document.getElementById('pmxMonthChart'), {
-    labels: lbls, targets: months.map(()=> ms.reduce((s,m)=>s+(m.targetMonth||0),0)),
-    actuals: months.map(k=> ms.reduce((s,m)=> s+(typeof m[k]==='number'?m[k]:0), 0))
-  }));
+  if (months.length) chMonthCardDraw('pmxMonthChart', typeMonthOpts(ms, 'Km'));
 }
 // Sheet check list (admins only -- the 'sheetchecks' data part is sent to admins only).
 function renderSheetChecks(where){
@@ -4504,6 +5277,9 @@ function setupOvChartControls(){
   }
   const ts = document.getElementById('ovTypeScale');
   if (ts && !ts.dataset.wired){ ts.dataset.wired='1'; ts.addEventListener('change', renderOvTypeChart); }
+  ['ovTypeView','ovTypeSort'].forEach(id=>{ const e = document.getElementById(id); if (e && !e.dataset.wired){ e.dataset.wired='1'; e.addEventListener('change', renderOvTypeChart); } });
+  const yv = document.getElementById('ovYoyView');
+  if (yv && !yv.dataset.wired){ yv.dataset.wired='1'; yv.addEventListener('change', renderYoy); }
   const yf = document.getElementById('ovYoyFocus');
   if (yf && yf.options.length<=1){
     yf.insertAdjacentHTML('beforeend', opts);
@@ -4516,6 +5292,18 @@ function setupOvChartControls(){
 // bar out into one bar per individual machine of that type (user: "when I click BCM
 // type here, show me all BCM machines separately... similarly for all other machines")
 // — clicking a machine's bar then opens its full detail drawer directly.
+function ovRowPct(r, machineLevel){
+  // Machines: the sheet's own % (unchanged in this release). Types: the
+  // type's existing rollup figure (actual / target to date, same unit).
+  if (machineLevel) return (typeof r.pct === 'number') ? r.pct : null;
+  return (r && r.targetToDate>0) ? (typeof r.pct === 'number' ? r.pct : (r.actualToDate||0)/r.targetToDate) : null;
+}
+function ovSortRows(rows, how, nameKey, machineLevel){
+  const by = how || 'behind';
+  if (by==='az') return rows.sort((a,b)=> String(a[nameKey]).localeCompare(String(b[nameKey])));
+  if (by==='target') return rows.sort((a,b)=> (b.targetToDate||0)-(a.targetToDate||0));
+  return rows.sort((a,b)=>{ const pa=ovRowPct(a,machineLevel), pb=ovRowPct(b,machineLevel); const ha=a.targetToDate>0, hb=b.targetToDate>0; if (!ha && !hb) return 0; if (!ha) return 1; if (!hb) return -1; return (pa??0)-(pb??0); });
+}
 function renderOvTypeChart(){
   renderOvTypeBox();
   const el = document.getElementById('ovTypeChart');
@@ -4523,8 +5311,45 @@ function renderOvTypeChart(){
   const mt = DATA.progress.mtypeRollup;
   const focus = (document.getElementById('ovTypeFocus')||{}).value || '';
   const scaleMode = (document.getElementById('ovTypeScale')||{}).value || 'shared';
+  const view = (document.getElementById('ovTypeView')||{}).value || 'achv';
+  const sortHow = (document.getElementById('ovTypeSort')||{}).value || 'behind';
+  const scaleSel = document.getElementById('ovTypeScale');
+  if (scaleSel) scaleSel.style.display = view==='achv' ? 'none' : '';
   const c = chartColors();
   let rows, labels, onBarClick;
+  if (view==='achv'){
+    let rowClick;
+    if (focus){
+      rows = ovSortRows(expandSecondary(DATA.progress.machines).filter(m=>m.type===focus), sortHow, 'machine', true);
+      rowClick = (i)=>openMachineDetailDrawer(rows[i].baseMachine||rows[i].machine);
+    } else {
+      // Dec-2026 redesign: with Package B's metrics present, each type row
+      // uses the same figures as the messages and drawers (the sheet's own
+      // total row where it has one, else the machine rows), each in its own
+      // unit; types without a target this period are listed at the end.
+      const F = (PMX() && PMX().scopes) ? PMX().scopes.fleet : null;
+      if (F){
+        const names = DATA.progress.typeFullNames || {};
+        const listed = F.tamping.types.concat(F.nonTamping.types).map(d=>({type: d.main ? d.type : `${d.type} (${d.unit})`,
+          baseType: d.type, unit: d.unit, actualToDate: d.a, targetToDate: d.t, pct: d.p, pText: d.pText, fullName: names[d.type]}));
+        const seen = new Set(listed.map(d=>d.baseType));
+        mt.forEach(d=>{ const b = String(d.type).split(' (')[0]; if (!seen.has(b)) listed.push(Object.assign({}, d, {baseType: b})); });
+        rows = ovSortRows(listed, sortHow, 'type', false);
+      } else rows = ovSortRows([...mt], sortHow, 'type', false);
+      rowClick = (i)=>{
+        const t = rows[i].baseType || String(rows[i].type).split(' (')[0];
+        const list = expandSecondary(DATA.progress.machines).filter(m=>m.type===t);
+        openDrawer(`${t} — Progress Detail`, `Machine type ${t} &bull; ${list.length} machines &bull; click any machine for full detail`, list.map(machineRowHtml).join(''));
+      };
+    }
+    svgBulletRows(el, {
+      rows: rows.map(r=>({label: focus ? r.machine : r.type, sub: focus ? '' : chTrimName(r.fullName || (DATA.progress.typeFullNames||{})[r.type]),
+        actual: r.actualToDate||0, target: r.targetToDate||0, unit: rowUnit(r), pct: (focus || typeof r.pct === 'number') ? r.pct : undefined, pText: focus ? undefined : r.pText,
+        flag: focus ? dqRowFlag(r) : dqTypeFlag(r.type)})),
+      onRowClick: rowClick
+    });
+    return;
+  }
   if (focus){
     rows = expandSecondary(DATA.progress.machines).filter(m=>m.type===focus).sort((a,b)=>(b.targetToDate||0)-(a.targetToDate||0));
     labels = rows.map(m=>m.machine);
@@ -4547,8 +5372,8 @@ function renderOvTypeChart(){
   svgBar(el, {
     labels, horizontal:true, scaleMode, unitSuffix: (i)=>rowUnit(rows[i]),
     series: [
-      {label:'Target to date', data: rows.map(d=>d.targetToDate||0), color: cssVar('--target')},
-      {label:'Actual to date', data: rows.map(d=>d.actualToDate||0), colors: rows.map(d=> (d.actualToDate||0)>=(d.targetToDate||0) ? c.palette[1] : c.palette[2])}, // red shortfall (5-Dec-2026)
+      {label:'Target to date', data: rows.map(d=>d.targetToDate||0), color: '#B8C2D0'},
+      {label:'Actual to date', data: rows.map(d=>d.actualToDate||0), color: cssVar('--ch-actual')||'#2455A4'},
     ],
     onBarClick
   });
@@ -4574,9 +5399,12 @@ function renderOvTypeBox(){
   // headline for whichever type is picked below.
   if (!focusRow){ box.innerHTML = ''; box.style.display = 'none'; return; }
   box.style.display = '';
-  const totalTarget = focusRow.targetToDate||0;
-  const totalActual = focusRow.actualToDate||0;
-  const pctChange = totalTarget>0 ? Math.round(((totalActual-totalTarget)/totalTarget)*1000)/10 : null;
+  const F = (PMX() && PMX().scopes) ? PMX().scopes.fleet : null;
+  const pm = F ? F.tamping.types.concat(F.nonTamping.types).find(d=> d.main && d.type===focus) : null;
+  const totalTarget = pm ? pm.t : (focusRow.targetToDate||0);
+  const totalActual = pm ? pm.a : (focusRow.actualToDate||0);
+  const pctChange = pm ? Math.round(parseFloat(((pm.p-1)*1000).toFixed(6)))/10
+    : (totalTarget>0 ? Math.round(((totalActual-totalTarget)/totalTarget)*1000)/10 : null);
   const deltaCls = (pctChange==null || pctChange>=0) ? 'good' : 'bad';
   const arrow = (pctChange==null || pctChange>=0) ? '&#9650;' : '&#9660;';
   const fmt = n => n.toLocaleString(undefined,{maximumFractionDigits:1});
@@ -4593,6 +5421,119 @@ function renderOvTypeBox(){
 // ---------------------------------------------------------------------
 // Year-on-Year comparison box + chart
 // ---------------------------------------------------------------------
+
+// ---------------------------------------------------------------------
+// Year-on-Year comparability (Dec-2026 redesign, point 3C). Uses Package
+// B's per-machine status (comparable / not in service last year / name
+// not found / no target last year / measure changed ...) so that a type
+// with no comparable machine is shown as "not compared" rather than as a
+// rise from zero, and a type compared only in part says so. Like-for-like
+// = the comparable machines only, summed (the method approved for
+// Package B, decision 4). No threshold flags any change as large.
+// ---------------------------------------------------------------------
+const YOY_STATUS_SHORT = {"not in service in last year's period": 'not in service last year', 'name not found last year': 'no last-year figure under this name',
+  'no target last year': 'no target last year', 'measure changed': 'measured in another unit last year', 'new this year per sheet note': 'new this year'};
+function yoyMachineStatus(name){
+  const X = PMX(); const m = X && X.machines && X.machines[name];
+  return (m && m.yoy) ? m.yoy : null;
+}
+function yoyTypeInfo(type){
+  const base = String(type || '').split(' (')[0];
+  const ms = (DATA.progress.machines || []).filter(m=> m.type === base);
+  const X = PMX();
+  if (!X || !X.machines || !ms.length) return null;
+  const others = {}; let n = 0, comp = 0, lp = 0, lc = 0;
+  ms.forEach(m=>{
+    const y = yoyMachineStatus(m.machine); if (!y) return;
+    n++;
+    if (y.status === 'comparable'){ comp++; lp += (y.prior || 0); lc += (y.cur || 0); }
+    else { const k = YOY_STATUS_SHORT[y.status] || y.status; others[k] = (others[k] || 0) + 1; }
+  });
+  if (!n) return null;
+  const why = Object.entries(others).map(([k, c])=> `${k} (${c} machine${c===1?'':'s'})`).join(', ');
+  return {n, comp, why, lfl: comp ? {prior: lp, cur: lc, pct: lp > 0 ? 100 * (lc - lp) / lp : null} : null};
+}
+function yoyRowState(r, machineLevel){
+  if (machineLevel){
+    const y = yoyMachineStatus(r.baseMachine || r.machine);
+    if (y && y.status !== 'comparable') return {state: 'noprior', note: 'not compared: ' + (YOY_STATUS_SHORT[y.status] || y.status)};
+    if (!r.priorYear && !r.currentYear) return {state: 'none'};
+    if (!r.priorYear) return {state: 'noprior'};
+    return {state: 'ok'};
+  }
+  const base = String(r.type || '').split(' (')[0];
+  if (!(DATA.progress.machines || []).some(m=> m.type === base)) return {state: 'gone', note: 'not in the current machine list (last year only)'};
+  const info = yoyTypeInfo(r.type);
+  if (info && info.comp === 0) return {state: 'noprior', note: 'not compared: ' + info.why, info};
+  if (!r.priorYear && !r.currentYear) return {state: 'none', info};
+  if (!r.priorYear) return {state: 'noprior', info};
+  const cover = (info && info.comp < info.n) ? `${info.comp} of ${info.n} machines compared (${info.why})` : '';
+  return {state: 'ok', info, cover};
+}
+// Paired quantity rows: last year (grey) and this year (navy), values
+// printed, the change in the type's own unit and %, and -- where only part
+// of a type could be compared -- the like-for-like change as well.
+function svgYoyPairRows(el, {rows, scaleMode, priorLbl, currentLbl, onRowClick}){
+  const k = chKit();
+  if (!rows || !rows.length){ el.innerHTML = '<div class="emptynote">No data</div>'; return; }
+  const wrap = el.parentElement;
+  const w0 = Math.max(Math.round(el.getBoundingClientRect().width), 240);
+  const narrow = w0 < 560;
+  const rowH = narrow ? 64 : 44;
+  const hTot = rows.length * rowH + 4;
+  if (wrap) wrap.style.height = (hTot + (narrow ? 84 : 52)) + 'px';
+  const {w} = clearAndSize(el, hTot);
+  const svg = svgEl('svg', {viewBox:`0 0 ${w} ${hTot}`, width:'100%', height:hTot, preserveAspectRatio:'xMidYMid meet'});
+  const labW = narrow ? 0 : Math.min(Math.round(w * 0.14), 130);
+  const chgW = narrow ? 0 : Math.min(Math.round(w * 0.3), 300);
+  const bx = narrow ? 2 : labW + 8, bw = narrow ? w - 70 : Math.max(w - labW - chgW - 90, 80);
+  const shared = scaleMode === 'shared';
+  const gMax = Math.max(1e-9, ...rows.map(r=> Math.max(r.prior || 0, r.current || 0)));
+  rows.forEach((r, i)=>{
+    const y0 = i * rowH, g = svgEl('g', {});
+    if (onRowClick) g.setAttribute('style', 'cursor:pointer');
+    g.appendChild(svgEl('rect', {x: 0, y: y0, width: w, height: rowH, fill: 'transparent'}));
+    g.appendChild(svgEl('line', {x1: 0, x2: w, y1: y0 + rowH - 0.5, y2: y0 + rowH - 0.5, stroke: k.grid}));
+    const mx = shared ? gMax : Math.max(1e-9, r.prior || 0, r.current || 0);
+    const top = narrow ? y0 + 20 : y0 + 9;
+    const bars = [[r.prior, k.prior, top], [r.current, k.actual, top + 13]];
+    bars.forEach(([v, col, by])=>{
+      if (v == null) return;
+      const len = Math.max(bw * Math.max(v, 0) / mx, v > 0 ? 1 : 0);
+      g.appendChild(svgEl('rect', {x: bx, y: by, width: len, height: 9, fill: col, rx: 1}));
+      chText(g, bx + len + 4, by + 8, `${chFmt(v)} ${r.unit || ''}`.trim(), {'font-size': 9.5, fill: col === k.actual ? k.actual : k.muted});
+    });
+    const ok = r.state === 'ok';
+    const d = (r.current || 0) - (r.prior || 0);
+    const col = !ok ? k.muted : (d > 0 ? k.good : (d < 0 ? k.bad : k.muted));
+    const sgn = v=> v > 0 ? '+' : (v < 0 ? '\u2212' : '');
+    const main = ok ? `${sgn(d)}${chFmt(Math.abs(d))} ${r.unit || ''}${r.pct != null ? `  (${sgn(r.pct)}${Math.abs(r.pct).toFixed(1)}%)` : ''}` : '\u2014';
+    const sub = ok ? (r.lfl ? `like-for-like ${r.lfl.pct != null ? sgn(r.lfl.pct) + Math.abs(r.lfl.pct).toFixed(1) + '%' : '\u2014'} (${r.lfl.n} machines)` : '') : (r.note || ({none: 'no progress recorded in either period', noprior: 'no last-year figure', gone: 'not in the current machine list'})[r.state] || '');
+    const lbl = r.label + (r.flag ? '  \u2691' : '');
+    if (narrow){
+      chText(g, 2, y0 + 14, lbl, {'font-size': 12, 'font-weight': 700, fill: k.text});
+      chText(g, w - 2, y0 + 14, main, {'font-size': 11, 'font-weight': 700, fill: col, 'text-anchor': 'end'});
+      if (sub) chText(g, w - 2, y0 + rowH - 6, sub, {'font-size': 9.5, fill: k.muted, 'text-anchor': 'end'});
+    } else {
+      chText(g, 0, y0 + 20, lbl, {'font-size': 12, 'font-weight': 700, fill: k.text});
+      if (r.cover) chText(g, 0, y0 + 33, 'part compared', {'font-size': 9.5, fill: k.muted});
+      chText(g, w - 2, y0 + 18, main, {'font-size': 11.5, 'font-weight': 700, fill: col, 'text-anchor': 'end'});
+      if (sub) chText(g, w - 2, y0 + 33, sub, {'font-size': 10, fill: k.muted, 'text-anchor': 'end'});
+    }
+    const tip = svgEl('title', {});
+    tip.textContent = `${r.label}: ${priorLbl} ${chFmt(r.prior)} \u2192 ${currentLbl} ${chFmt(r.current)} ${r.unit || ''}${ok ? '' : ' -- ' + (r.note || r.state)}${r.cover ? ' -- ' + r.cover : ''}${r.flag ? ' -- ' + r.flag : ''}`;
+    g.appendChild(tip);
+    if (onRowClick) g.addEventListener('click', ()=> onRowClick(i));
+    svg.appendChild(g);
+  });
+  el.appendChild(svg);
+  const leg = [{sw: k.prior, label: priorLbl}, {sw: k.actual, label: currentLbl},
+    {label: shared ? 'one scale for all rows (only meaningful within one unit)' : 'each row on its own scale; compare the printed figures across rows'},
+    {label: 'change in the type&rsquo;s own unit and %; &ldquo;like-for-like&rdquo; = machines compared in both years'}];
+  if (rows.some(r=> !r.state || r.state !== 'ok')) leg.push({label: '\u2014 = not compared (reason given in the row)'});
+  if (rows.some(r=> r.flag)) leg.push({label: '\u2691 = figures being verified (details in the machine drawer)'});
+  chLegend(el, leg);
+}
 function renderYoy(){
   const y = DATA.progress.yoy;
   if (!y) return;
@@ -4607,7 +5548,7 @@ function renderYoy(){
   const headingEl = document.getElementById('yoyHeading');
   if (headingEl) headingEl.textContent = `Year-on-Year — ${priorLbl} vs ${currentLbl}`;
   const capEl = document.getElementById('yoyCap');
-  if (capEl) capEl.innerHTML = `Same period, cumulative progress &bull; click a bar for that type's year-on-year detail &bull; figures shown per unit of measure (Km/R-S/T-O/Unit) &mdash; fleet-wide totals are a breakdown since types mix units`;
+  if (capEl) capEl.innerHTML = `Same months in both years, cumulative progress &bull; <b>% change</b>: every type on one common scale &bull; <b>% achievement</b>: this year as % of last year (100% = same as last year) &bull; <b>Quantities</b>: grey = last year, navy = this year, each type in its own unit &bull; types that cannot be compared say why &bull; click a row for the detail`;
   const box = document.getElementById('yoyBox');
   // Headline figures (fixed 05-Oct-2026): this box was always showing the
   // fleet-wide prior/current/pct-change totals, even when a machine type was
@@ -4645,6 +5586,9 @@ function renderYoy(){
   const el = document.getElementById('ovYoyChart');
   if (!el) return;
   const scaleMode = (document.getElementById('ovYoyScale')||{}).value || 'shared';
+  const yoyView = (document.getElementById('ovYoyView')||{}).value || 'pct';
+  const yoyScaleSel = document.getElementById('ovYoyScale');
+  if (yoyScaleSel) yoyScaleSel.style.display = yoyView==='qty' ? '' : 'none';
   const c = chartColors();
   let rows, labels, onBarClick;
   // Per-machine breakdown when a type is focused (same pattern as the Cumulative
@@ -4674,24 +5618,67 @@ function renderYoy(){
       const r = rows[i];
       const u = rowUnit(r);
       const which = si===0 ? `${priorLbl} (prior year)` : `${currentLbl} (current year)`;
-      const html = statRow([
+      const st = yoyRowState(r, false), inf = st.info;
+      const cmpOk = st.state === 'ok';
+      let html = statRow([
           {l:priorLbl, v: r.priorYear.toLocaleString()+' '+esc(u)},
           {l:currentLbl, v: r.currentYear.toLocaleString()+' '+esc(u)},
-          {l:'Change', v: (r.pctChange!=null? (r.pctChange>=0?'+':'')+r.pctChange+'%' : '—'), cls:(r.pctChange>=0?'good':'bad')},
-        ]) + dcard(`Machines of this type, current year`, null,
+          {l:'Change (all machines)', v: (cmpOk && r.pctChange!=null? (r.pctChange>=0?'+':'')+r.pctChange+'%' : '—'), cls: cmpOk ? (r.pctChange>=0?'good':'bad') : ''},
+        ]);
+      if (inf && inf.lfl && cmpOk && inf.comp < inf.n) html += statRow([
+          {l:`Like-for-like, ${inf.comp} machines`, v: `${chFmt(inf.lfl.prior)} \u2192 ${chFmt(inf.lfl.cur)} ${esc(u)}`},
+          {l:'Like-for-like change', v: inf.lfl.pct!=null ? (inf.lfl.pct>=0?'+':'\u2212')+Math.abs(inf.lfl.pct).toFixed(1)+'%' : '—', cls: inf.lfl.pct==null ? '' : (inf.lfl.pct>=0?'good':'bad')}]);
+      if (inf) html += `<div class="cap" style="margin:6px 2px 10px;">${inf.comp} of ${inf.n} machines compared like-for-like${inf.why ? ' &bull; not compared: ' + esc(inf.why) : ''}.</div>`;
+      else if (st.note) html += `<div class="cap" style="margin:6px 2px 10px;">${esc(st.note)}.</div>`;
+      html += dcard(`Machines of this type, current year`, null,
           expandSecondary(DATA.progress.machines).filter(m=>m.type===r.type).map(machineRowHtml).join(''));
       openDrawer(`${r.type} — Year on Year`, `You clicked the ${which} bar &bull; same period, cumulative progress`, html);
     };
   }
-  const wrap = el.parentElement;
-  if (wrap) wrap.style.height = Math.max(rows.length*28+50, 140) + 'px';
-  svgBar(el, {
-    labels, horizontal:true, scaleMode, unitSuffix: (i)=>rowUnit(rows[i]),
-    series: [
-      {label:priorLbl, data: rows.map(r=>r.priorYear), color:'#94A3B8'}, // last year in grey, this year in navy (purple vs blue looked alike -- 5-Dec-2026)
-      {label:currentLbl, data: rows.map(r=>r.currentYear), color:c.palette[0]},
-    ],
-    onBarClick
+  if (yoyView==='achv'){
+    // This year's progress as % of last year's for the same months (100% =
+    // same as last year). Rows that cannot be compared say why.
+    const ml = !!(focus && y.byMachine && y.byMachine.length);
+    const items = rows.map((r, i)=>{ const st = yoyRowState(r, ml); return {r, i, st, ok: st.state === 'ok' && r.priorYear > 0}; });
+    items.sort((a,b)=> (a.ok !== b.ok) ? (a.ok ? -1 : 1) : (a.ok ? (a.r.currentYear/a.r.priorYear) - (b.r.currentYear/b.r.priorYear) : 0));
+    svgBulletRows(el, {
+      rows: items.map(({r, i, st, ok})=>({label: labels[i], actual: r.currentYear, target: ok ? r.priorYear : undefined, unit: rowUnit(r),
+        note: ok ? '' : (st.note || ({none: 'no progress recorded in either period', noprior: 'no last-year figure', gone: 'not in the current machine list'})[st.state] || 'not compared'),
+        flag: ml ? dqYoyMachineFlag(r) : dqTypeFlag(r.type)})),
+      onRowClick: (j)=> onBarClick(items[j].i, 1),
+      labels: {target: 'Last year, same months (100%)', pct: 'this year at or above / below last year', delta: 'below / above last year&rsquo;s progress, in the row&rsquo;s own unit', tipTarget: 'of last year', tipShort: 'below last year by', tipOver: 'above last year by'}
+    });
+    return;
+  }
+  if (yoyView==='pct'){
+    const machineLevel = !!(focus && y.byMachine && y.byMachine.length);
+    const roster = new Set(DATA.progress.machines.map(m=>m.type));
+    const stOf = rows.map(r=> yoyRowState(r, machineLevel));
+    const stateOf = r=>{ const st = stOf[rows.indexOf(r)]; if (st.state !== 'ok') return st.state; return (typeof r.pctChange === 'number') ? 'ok' : 'noprior'; };
+    const order = rows.map((r,i)=>i).sort((a,b)=>{
+      const sa = stateOf(rows[a])==='ok', sb = stateOf(rows[b])==='ok';
+      if (sa !== sb) return sa ? -1 : 1;
+      return sa ? rows[a].pctChange - rows[b].pctChange : 0;
+    });
+    svgPctChangeRows(el, {
+      machineLevel,
+      rows: order.map(i=>({label: labels[i], prior: rows[i].priorYear, current: rows[i].currentYear, pct: rows[i].pctChange, unit: rowUnit(rows[i]), state: stateOf(rows[i]), note: stOf[i].note, cover: stOf[i].cover,
+        flag: machineLevel ? dqYoyMachineFlag(rows[i]) : dqTypeFlag(rows[i].type)})),
+      onRowClick: (j)=> onBarClick(order[j], 1)
+    });
+    return;
+  }
+  const machineLevel = !!(focus && y.byMachine && y.byMachine.length);
+  svgYoyPairRows(el, {
+    priorLbl, currentLbl, scaleMode,
+    rows: rows.map((r, i)=>{
+      const st = yoyRowState(r, machineLevel), lf = st.info && st.info.lfl;
+      return {label: labels[i], prior: r.priorYear, current: r.currentYear, unit: rowUnit(r), pct: r.pctChange,
+        state: st.state, note: st.note, cover: st.cover,
+        lfl: (st.cover && lf) ? {pct: lf.pct, n: st.info.comp} : null,
+        flag: machineLevel ? dqYoyMachineFlag(r) : dqTypeFlag(r.type)};
+    }),
+    onRowClick: (i)=> onBarClick(i, 1)
   });
 }
 function csvEscape(v){ const s = v==null?'':String(v); return /[",\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; }
@@ -4740,6 +5727,7 @@ function openSourceSheetDrawer(key){
 }
 
 function drawProgressCharts(){
+  safe('progress:summary', renderPmxSummary);
   setupOvChartControls();
   renderOvTypeChart();
   renderYoy();
@@ -4777,7 +5765,7 @@ function setupTypeProgressPicker(){
 // Per-machine-type click-through: every machine of that type, with its
 // month-by-month performance.
 // ---------------------------------------------------------------------
-function openMachineTypeMonthlyDrawer(type){
+function openMachineTypeMonthlyDrawer(type, back){
   const rows = expandSecondary(DATA.progress.machines).filter(m=>m.type===type);
   // Fixed 13-Nov-2026 per the user -- months now derive from whichever FY
   // months this type's own machines actually carry data for, instead of a
@@ -4788,13 +5776,19 @@ function openMachineTypeMonthlyDrawer(type){
   const overallPct = totalTarget? totalActual/totalTarget : 0;
   const rollupRow = (DATA.progress.mtypeRollup||[]).find(d=>d.type===type);
   const typeUnit = (rollupRow && rollupRow.unit) || unitForType(type);
+  // Dec-2026 redesign: the same type figure as the Cumulative Progress rows,
+  // the Overall Progress drawers and the messages (Package B: the sheet's
+  // own total row for the type where it has one, else the machine rows).
+  const pmxF = (PMX() && PMX().scopes) ? PMX().scopes.fleet : null;
+  const pmxT = pmxF ? pmxF.tamping.types.concat(pmxF.nonTamping.types).find(d=> (d.main ? d.type : `${d.type} (${d.unit})`) === type) : null;
   let html = statRow([
     {l:'Machines (sets)', v: rows.length},
-    {l:'Target to date', v: totalTarget.toFixed(1)+' '+esc(typeUnit)},
-    {l:'Actual to date', v: totalActual.toFixed(1)+' '+esc(typeUnit)},
-    {l:'% of target', v: fmtPct(overallPct), cls:(overallPct>=1?'good':(overallPct>=0.85?'warn':'bad'))},
+    {l:'Target to date', v: (pmxT ? pmxT.t : totalTarget).toFixed(1)+' '+esc(typeUnit)},
+    {l:'Actual to date', v: (pmxT ? pmxT.a : totalActual).toFixed(1)+' '+esc(typeUnit)},
+    pmxT ? {l: pmxT.fromSheet ? '% of target (sheet total row)' : '% of target', v: pmxT.pText, cls: (pmxT.p>=1?'good':'bad')}
+         : {l:'% of target', v: fmtPct(overallPct), cls:(overallPct>=1?'good':'bad')},
   ]);
-  html += dcard('Month-by-month: Target vs Progress (all machines of this type combined)', null, `<div class="chartwrap" style="height:240px"><div id="mtMonthChart" class="svgchart"></div></div>`);
+  html += chMonthCardHtml('mtMonthChart', 'Month-by-month: Target vs Progress (all machines of this type combined)', `${DATA.meta.fy||''}, April to March &bull; ${esc(typeUnit)}`);
 
   // IOH/POH remark, at the bottom of this chart (added 13-Nov-2026 per
   // The user: "add an IOH/POH remark at the bottom of this chart... take it
@@ -4827,32 +5821,34 @@ function openMachineTypeMonthlyDrawer(type){
 
   const yoyRow = (DATA.progress.yoy && DATA.progress.yoy.byType || []).find(r=>r.type===type);
   if (yoyRow){
-    const deltaCls = yoyRow.delta>=0 ? 'good' : 'bad';
+    // Dec-2026 redesign: say when a type cannot be compared, or only in part.
+    const yst = yoyRowState(yoyRow, false), yinf = yst.info, ycmp = yst.state === 'ok';
+    const deltaCls = !ycmp ? '' : (yoyRow.delta>=0 ? 'good' : 'bad');
+    const yNote = !ycmp ? `<div class="cap" style="margin-top:8px;">Not compared: ${esc((yst.note||'').replace(/^not compared: /,'') || 'no last-year figure')}.</div>`
+      : (yinf && yinf.comp < yinf.n ? `<div class="cap" style="margin-top:8px;">${yinf.comp} of ${yinf.n} machines compared like-for-like (not compared: ${esc(yinf.why)})${yinf.lfl ? ` &bull; like-for-like ${chFmt(yinf.lfl.prior)} &rarr; ${chFmt(yinf.lfl.cur)} ${esc(typeUnit)}${yinf.lfl.pct!=null ? ` (<b class="${yinf.lfl.pct>=0?'psum-good':'psum-bad'}">${yinf.lfl.pct>=0?'+':'&minus;'}${Math.abs(yinf.lfl.pct).toFixed(1)}%</b>)` : ''}` : ''}.</div>` : '');
     html += dcard('Compared to previous year', DATA.progress.yoy.label, `<div class="yoy-row">
       <div class="yoy-num"><div class="v">${yoyRow.priorYear.toLocaleString()} ${esc(typeUnit)}</div><div class="l">Prior year</div></div>
       <div class="yoy-arrow">&rarr;</div>
       <div class="yoy-num"><div class="v">${yoyRow.currentYear.toLocaleString()} ${esc(typeUnit)}</div><div class="l">Current year</div></div>
-      <div class="yoy-delta ${deltaCls}">${yoyRow.delta>=0?'&#9650;':'&#9660;'} ${yoyRow.pctChange!=null? Math.abs(yoyRow.pctChange)+'%' : ''}</div>
-    </div>`);
+      <div class="yoy-delta ${deltaCls}">${!ycmp ? '&mdash;' : (yoyRow.delta>=0?'&#9650;':'&#9660;') + ' ' + (yoyRow.pctChange!=null? Math.abs(yoyRow.pctChange)+'%' : '')}</div>
+    </div>${yNote}`);
   }
 
   // Reuses machineRowHtml() (13-Nov-2026 fix) instead of this drawer's own
   // bare div/status-only card -- brings Sr.DEN and the per-machine IOH/POH
   // line in "for free", consistent with every other machine list on the
   // dashboard (Fleet Size, Machines Working, etc).
-  html += dcard('Machines', 'click a machine for its individual record', rows.map(machineRowHtml).join(''));
+  const toType = ['Back to ' + type, ()=> openMachineTypeMonthlyDrawer(type, back)];
+  html += dcard('Machines', 'click a machine for its individual record', rows.map(m=> machineRowHtml(m, toType)).join(''));
   // Added 18-Nov-2026 per the user: "for the group of machines, you also
   // give the proper full form of the machine at the top" -- rollupRow
   // (mtypeRollup) now carries fullName from aggregate.py's
   // ph.MTYPE_FULL_NAME, with DATA.progress.typeFullNames as a fallback.
   const typeFullName = (rollupRow && rollupRow.fullName) || (DATA.progress.typeFullNames||{})[type];
   const typeHeading = typeFullName ? `${type} — ${typeFullName}` : type;
+  if (back) html = backBtn(back[0], back[1]) + html;
   openDrawer(`${typeHeading} — Progress vs Target`, `${rows.length} machines &bull; ${esc((rows[0]&&rows[0].tamping)||'')}`, html);
-  const monthTargets = months.map(()=> rows.reduce((s,m)=>s+(m.targetMonth||0),0));
-  const monthActuals = months.map(k=> rows.reduce((s,m)=> s+(typeof m[k]==='number'?m[k]:0), 0));
-  safe('mtMonthChart', ()=> svgTargetProgress(document.getElementById('mtMonthChart'), {
-    labels: monthLbls, targets: monthTargets, actuals: monthActuals, unitSuffix: typeUnit
-  }));
+  chMonthCardDraw('mtMonthChart', typeMonthOpts(rows, typeUnit));
 }
 
 // =====================================================================
@@ -4885,8 +5881,10 @@ function openMachineTypeMonthlyDrawer(type){
 //      during the preview (83/87 machines matched; the handful that don't
 //      are shown plainly as unmatched, never silently dropped or guessed).
 // =====================================================================
-const SFRAW_TMO_CATS = [['iohPoh','IOH/POH','#7C3AED','IOH/ POH'], ['underRepair','Under Repair','#DC2626','Under Repair'], ['schMaint','Sch. Maintenance','#0D9488','Sch. Maintenance'], ['staffAccount','Staff account','#D97706','M/c Staff account'], ['shiftChange','Shift change','#64748B','Shift change']];
-const SFRAW_DIV_CATS = [['blockNotGiven','Block not given','#DC2626','Block not given'], ['blockNotPlanned','Block not planned','#D97706','Block Not Planned'], ['badWeather','Bad weather','#0284C7','Bad weather'], ['mcShifting','Machine shifting','#7C3AED','M/c Shifting'], ['depotWork','Depot work','#0D9488','Depot work'], ['txrExam','TXR Examination','#64748B','TXR Examination'], ['others','Others','#94A3B8','Others']];
+// Reason colours (Dec-2026 redesign): machine-side reasons in a cool
+// family, division-side reasons in a warm family, same everywhere.
+const SFRAW_TMO_CATS = [['iohPoh','IOH/POH','#3F5F8F','IOH/ POH'], ['underRepair','Under Repair','#7A5BA6','Under Repair'], ['schMaint','Sch. Maintenance','#3B8A84','Sch. Maintenance'], ['staffAccount','Staff account','#6F8FB8','M/c Staff account'], ['shiftChange','Shift change','#9AA6B8','Shift change']];
+const SFRAW_DIV_CATS = [['blockNotGiven','Block not given','#B5543C','Block not given'], ['blockNotPlanned','Block not planned','#D08B4C','Block Not Planned'], ['badWeather','Bad weather','#A39060','Bad weather'], ['mcShifting','Machine shifting','#C9A227','M/c Shifting'], ['depotWork','Depot work','#A0617A','Depot work'], ['txrExam','TXR Examination','#7E6650','TXR Examination'], ['others','Others','#C8BBAA','Others']];
 const SFRAW_CATS_ALL = SFRAW_TMO_CATS.concat(SFRAW_DIV_CATS);
 
 // ---- name matching against DATA.progress.machines (srden resolution only --
