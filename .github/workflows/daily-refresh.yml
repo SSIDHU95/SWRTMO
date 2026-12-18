@@ -118,10 +118,10 @@ jobs:
         run: |
           python3 push_to_supabase.py /tmp/samarth_out/dashboard_payload.json
 
-      - name: Upload payload as a build artifact (for inspection / debugging)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: dashboard_payload-${{ github.run_id }}
-          path: /tmp/samarth_out/dashboard_payload.json
-          retention-days: 14
+      # Removed 19-Dec-2026 (security audit F02): an "Upload payload as a
+      # build artifact" step used to attach the full dashboard_payload.json
+      # to every run for 14 days. In this public repository any signed-in
+      # GitHub user could download it, bypassing the website's per-login
+      # access. The payload now stays only on the runner (deleted when the
+      # run ends) and in Supabase. For checks, use the step logs above,
+      # which show counts only.
