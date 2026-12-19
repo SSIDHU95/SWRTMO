@@ -50,7 +50,13 @@
   .pill.banned{background:var(--bad-bg); color:var(--bad);}
   .muted{color:var(--muted); font-size:12.5px;}
   .row-actions{display:flex; gap:6px; flex-wrap:wrap;}
-  .topline{display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;}
+  .topline{display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; gap:12px; flex-wrap:wrap;}
+  .toolbar{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:14px;}
+  .toolbar input[type=search], .toolbar select{padding:7px 10px; border:1px solid var(--border); border-radius:4px; font-size:13px; font-family:var(--sans); background:var(--surface); color:var(--text);}
+  .toolbar input[type=search]{min-width:220px; flex:1 1 220px; max-width:360px;}
+  .toolbar .count{margin-left:auto;}
+  .tblwrap{overflow-x:auto; -webkit-overflow-scrolling:touch;}
+  .btn:focus-visible, .toolbar input:focus-visible, .toolbar select:focus-visible{outline:2px solid #17365D; outline-offset:2px;}
   .toast{position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--navy); color:#fff; padding:12px 20px; border-radius:10px; font-size:13.5px; font-weight:600; box-shadow:var(--shadow-md); opacity:0; pointer-events:none; transition:all .25s ease; z-index:500; max-width:80vw;}
   .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
   .toast.err{background:var(--bad);}
@@ -273,21 +279,40 @@
             <div class="sub" style="margin-bottom:0;">Create new logins here, and control exactly what each person can see.</div></div>
           <button class="btn primary" onclick="openCreateModal()">+ New Login</button>
         </div>
-        <table style="margin-top:14px;">
+        <div class="toolbar">
+          <input type="search" id="userSearch" placeholder="Search by email" aria-label="Search logins by email" oninput="renderUsers()">
+          <select id="userFilter" aria-label="Show" onchange="renderUsers()">
+            <option value="all">All logins</option>
+            <option value="admin">Admins</option>
+            <option value="viewer">Viewers</option>
+            <option value="banned">Deactivated</option>
+            <option value="never">Never signed in</option>
+          </select>
+          <span class="muted count" id="userCount"></span>
+        </div>
+        <div class="tblwrap"><table style="margin-top:10px;">
           <thead><tr><th>Name / Email</th><th>Role</th><th>Last sign-in</th><th>Access</th><th></th></tr></thead>
           <tbody id="usersBody"><tr><td colspan="5" class="muted">Loading…</td></tr></tbody>
-        </table>
+        </table></div>
       </div>
     </div>
 
     <div id="pane-log" style="display:none;">
       <div class="card">
-        <h2>Login activity</h2>
-        <div class="sub">Every successful sign-in on the main dashboard, newest first.</div>
-        <table>
+        <div class="topline">
+          <div><h2>Login activity</h2>
+            <div class="sub" style="margin-bottom:0;">Every successful sign-in on the main dashboard, newest first.</div></div>
+          <button class="btn" id="logCsvBtn" onclick="downloadLogCsv()">Download CSV (all sign-ins)</button>
+        </div>
+        <form class="toolbar" onsubmit="event.preventDefault(); loadLog();">
+          <input type="search" id="logSearch" placeholder="Search by email" aria-label="Search sign-ins by email">
+          <button class="btn small" type="submit">Search</button>
+          <span class="muted count" id="logCount"></span>
+        </form>
+        <div class="tblwrap"><table style="margin-top:10px;">
           <thead><tr><th>Email</th><th>Signed in at</th></tr></thead>
           <tbody id="logBody"><tr><td colspan="2" class="muted">Loading…</td></tr></tbody>
-        </table>
+        </table></div>
       </div>
     </div>
   </main>
@@ -363,7 +388,7 @@ const TABS = [
   ]},
   {key:'progress', label:'Progress vs Target', widgets:[
     {id:'srdenAlert', label:'Sr.DEN Alert — Progress vs Target'},
-    {id:'byType', label:'By Machine Type — Target vs Progress'},
+    {id:'divisionCards', label:'Progress by Division (Working / Home division cards)'},
     {id:'cumulativeByType', label:'Cumulative Progress — by Machine Type'},
     {id:'yoy', label:'Year-on-Year comparison'},
   ]},
@@ -392,7 +417,7 @@ const TABS = [
     {id:'ageDistribution', label:'Fleet Age Distribution'},
     {id:'divisionSchedule', label:'Division-wise — FY 2026-27 Schedule'},
     {id:'multiYearOutlook', label:'Multi-Year IOH/POH Outlook, FY 2027-30'},
-    {id:'cpohRyp', label:'CPOH/RYP — Central POH Planning'},
+    {id:'cpohRyp', label:'CPOH/RYP — Central POH Planning (heading, KPI row and tables)'},
   ]},
   {key:'actionplan53', label:'53-Point Action Plan', widgets:[
     {id:'header', label:'53-Point Action Plan — 15-Day Review (header)'},
@@ -596,25 +621,90 @@ async function loadUsers(){
   }
 }
 
+const LOG_SHOWN = 200;
+function fmtWhen(iso){
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return isNaN(d) ? String(iso) : d.toLocaleString('en-IN', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'});
+}
+// Letters, digits, @ . _ - + only: keeps the search a plain text match.
+function cleanSearch(v){ return String(v||'').trim().replace(/[^A-Za-z0-9@._+-]/g, ''); }
 async function loadLog(){
+  const q = cleanSearch((document.getElementById('logSearch')||{}).value);
   try{
-    const { data, error } = await sb.from('login_log').select('*').order('logged_in_at', {ascending:false}).limit(200);
+    let req = sb.from('login_log').select('email,logged_in_at').order('logged_in_at', {ascending:false});
+    if (q) req = req.ilike('email', '%' + q + '%');
+    const { data, error } = await req.limit(LOG_SHOWN);
     if (error) throw error;
     const body = document.getElementById('logBody');
     body.innerHTML = (data||[]).length
-      ? data.map(l=>`<tr><td>${esc(l.email||'—')}</td><td class="muted">${esc(l.logged_in_at)}</td></tr>`).join('')
-      : '<tr><td colspan="2" class="muted">No sign-ins recorded yet.</td></tr>';
+      ? data.map(l=>`<tr><td>${esc(l.email||'—')}</td><td class="muted" title="${esc(l.logged_in_at)}">${esc(fmtWhen(l.logged_in_at))}</td></tr>`).join('')
+      : `<tr><td colspan="2" class="muted">${q ? 'No sign-ins match this search.' : 'No sign-ins recorded yet.'}</td></tr>`;
+    const n = (data||[]).length;
+    document.getElementById('logCount').textContent = n >= LOG_SHOWN ? `Latest ${LOG_SHOWN} shown — the CSV has all of them` : `${n} sign-in(s)`;
   }catch(err){
     document.getElementById('logBody').innerHTML = `<tr><td colspan="2" class="muted">Could not load: ${esc(err.message)}</td></tr>`;
   }
 }
+// Every sign-in (or every one matching the search), fetched only when the
+// button is pressed, 1,000 at a time.
+function csvCell(v){
+  let t = String(v==null ? '' : v);
+  if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;          // never read as a formula by a spreadsheet
+  return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+}
+async function downloadLogCsv(){
+  const btn = document.getElementById('logCsvBtn');
+  const q = cleanSearch((document.getElementById('logSearch')||{}).value);
+  btn.disabled = true; const label = btn.textContent; btn.textContent = 'Preparing…';
+  try{
+    const PAGE = 1000, MAX = 100000, rows = [];
+    for (let from = 0; from < MAX; from += PAGE){
+      let req = sb.from('login_log').select('email,logged_in_at').order('logged_in_at', {ascending:false}).order('id', {ascending:false});
+      if (q) req = req.ilike('email', '%' + q + '%');
+      const { data, error } = await req.range(from, from + PAGE - 1);
+      if (error) throw error;
+      rows.push(...(data||[]));
+      if (!data || data.length < PAGE) break;
+    }
+    const lines = [['Email', 'Signed in (India time)', 'Signed in (UTC, as stored)'].map(csvCell).join(',')]
+      .concat(rows.map(r=> [r.email||'', r.logged_in_at ? new Date(r.logged_in_at).toLocaleString('en-IN', {timeZone:'Asia/Kolkata'}) : '', r.logged_in_at||''].map(csvCell).join(',')));
+    const blob = new Blob(['\ufeff' + lines.join('\r\n')], {type:'text/csv;charset=utf-8'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `samarth_login_activity_${new Date().toISOString().slice(0,10)}${q ? '_' + q.replace(/[^A-Za-z0-9]+/g,'_') : ''}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=> URL.revokeObjectURL(a.href), 2000);
+    toast(`${rows.length} sign-in(s) downloaded.`);
+  }catch(err){
+    toast('Could not download: ' + err.message, true);
+  }finally{
+    btn.disabled = false; btn.textContent = label;
+  }
+}
 
+function userMatches(u){
+  const q = String((document.getElementById('userSearch')||{}).value||'').trim().toLowerCase();
+  const f = (document.getElementById('userFilter')||{}).value || 'all';
+  if (q && !String(u.email||'').toLowerCase().includes(q)) return false;
+  const isAdmin = adminIdSet.has(u.id);
+  if (f === 'admin') return isAdmin;
+  if (f === 'viewer') return !isAdmin;
+  if (f === 'banned') return !!u.banned;
+  if (f === 'never') return !u.last_sign_in_at;
+  return true;
+}
 function renderUsers(){
   const body = document.getElementById('usersBody');
-  if (!usersCache.length){ body.innerHTML = '<tr><td colspan="5" class="muted">No logins yet.</td></tr>'; return; }
-  body.innerHTML = usersCache.map(u=>{
+  const cnt = document.getElementById('userCount');
+  if (!usersCache.length){ body.innerHTML = '<tr><td colspan="5" class="muted">No logins yet.</td></tr>'; if (cnt) cnt.textContent = ''; return; }
+  const shown = usersCache.filter(userMatches);
+  if (cnt) cnt.textContent = shown.length === usersCache.length ? `${usersCache.length} login(s)` : `Showing ${shown.length} of ${usersCache.length}`;
+  if (!shown.length){ body.innerHTML = '<tr><td colspan="5" class="muted">No logins match this search or filter.</td></tr>'; return; }
+  const lastAdmin = adminIdSet.size <= 1;
+  body.innerHTML = shown.map(u=>{
     const isAdmin = adminIdSet.has(u.id);
-    const last = u.last_sign_in_at ? esc(new Date(u.last_sign_in_at).toLocaleString()) : '<span class="pill never">Never signed in</span>';
+    const last = u.last_sign_in_at ? esc(fmtWhen(u.last_sign_in_at)) : '<span class="pill never">Never signed in</span>';
     const roleP = isAdmin ? '<span class="pill admin">Admin</span>' : '<span class="pill viewer">Viewer</span>';
     const banP = u.banned ? ' <span class="pill banned">Deactivated</span>' : '';
     const {nTabs, nW, asst} = countAccess(u.id);
@@ -622,6 +712,10 @@ function renderUsers(){
     const deactivateBtn = u.banned
       ? `<button class="btn small" onclick="reactivate('${u.id}')">Reactivate</button>`
       : `<button class="btn small danger" onclick="deactivate('${u.id}','${esc(u.email)}')">Deactivate</button>`;
+    // Role (19-Dec-2026). Not on your own row; the last admin can't be removed.
+    const roleBtn = isMe ? '' : (isAdmin
+      ? (lastAdmin ? '' : `<button class="btn small" onclick="setAdmin('${u.id}', false)">Remove admin</button>`)
+      : `<button class="btn small" onclick="setAdmin('${u.id}', true)">Make admin</button>`);
     return `<tr>
       <td><div style="font-weight:700;">${esc(u.email)}</div></td>
       <td>${roleP}${banP}</td>
@@ -630,11 +724,51 @@ function renderUsers(){
       <td><div class="row-actions">
         <button class="btn small" onclick="openAccessModal('${u.id}')">Manage access</button>
         <button class="btn small" onclick="resetPw('${esc(u.email)}')">Reset password</button>
+        ${roleBtn}
         ${deactivateBtn}
         ${isMe ? '' : `<button class="btn small danger" onclick="deleteLogin('${u.id}','${esc(u.email)}')">Delete</button>`}
       </div></td>
     </tr>`;
   }).join('');
+}
+
+// Make admin / Remove admin (19-Dec-2026). Writes the admin list directly,
+// as "+ New Login" already does, then reads it back to confirm -- a change
+// the database's rules do not allow is reported, never shown as done.
+async function setAdmin(id, makeAdmin){
+  const u = usersCache.find(x=>x.id===id);
+  if (!u) return;
+  if (id === myUserId){ toast("You can't change your own role.", true); return; }
+  if (!makeAdmin && adminIdSet.has(id) && adminIdSet.size <= 1){ toast('This is the only admin login, so it stays an admin.', true); return; }
+  const msg = makeAdmin
+    ? `Make ${u.email} an admin?\n\nAn admin can open this portal: create, deactivate and delete logins, change anyone's access and role, and see the admin-only pages. The database also sends an admin the data of every tab; which tabs show on their dashboard still follows the ticks under "Manage access".`
+    : `Remove admin from ${u.email}?\n\nThey will no longer be able to open this portal, and they will receive only the data for the tabs ticked for them under "Manage access". Their login and ticks are not changed.`;
+  if (!confirm(msg)) return;
+  try{
+    if (!makeAdmin){
+      // Re-read the admin list just before removing, so the last-admin rule uses the current list.
+      const { data: now, error: e0 } = await sb.from('admin_users').select('user_id');
+      if (e0) throw e0;
+      adminIdSet = new Set((now||[]).map(r=>r.user_id));
+      if (adminIdSet.size <= 1 && adminIdSet.has(id)){ renderUsers(); throw new Error('This is the only admin login, so it stays an admin.'); }
+    }
+    if (makeAdmin){
+      const { error } = await sb.from('admin_users').insert({user_id: id});
+      if (error && !/duplicate|already exists|23505/i.test(error.message + ' ' + (error.code||''))) throw error;
+    } else {
+      const { data, error } = await sb.from('admin_users').delete().eq('user_id', id).select('user_id');
+      if (error) throw error;
+      if (!data || !data.length) throw new Error('The database did not allow removing this admin (no change was made).');
+    }
+    const { data: rows, error: e2 } = await sb.from('admin_users').select('user_id');
+    if (e2) throw e2;
+    adminIdSet = new Set((rows||[]).map(r=>r.user_id));
+    renderUsers();
+    if (adminIdSet.has(id) !== makeAdmin) throw new Error('The change did not save. Nothing was changed.');
+    toast(makeAdmin ? `${u.email} is now an admin.` : `${u.email} is no longer an admin.`);
+  }catch(err){
+    toast(err.message, true);
+  }
 }
 
 async function deactivate(id, email){

@@ -4631,6 +4631,7 @@ function renderPmxSummary(){
   if (!host) return;
   const X = PMX(), F = X && X.scopes && X.scopes.fleet;
   if (!F){ host.style.display = 'none'; host.innerHTML = ''; return; }
+  if (typeof widgetAllowed === 'function' && !widgetAllowed('progress', 'divisionCards')){ host.style.display = 'none'; return; }
   host.style.display = '';
   host.innerHTML = `<div class="psum-divhead"><div class="psum-t"><b>Progress by Division</b> <span class="cap" id="psumDivCap"></span></div>
       <div class="ch-seg" id="psumSeg"><button type="button" data-v="W">Working division</button><button type="button" data-v="H">Home division</button></div></div>
