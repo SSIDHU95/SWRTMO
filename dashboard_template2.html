@@ -1467,48 +1467,13 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .ch-legend i{display:inline-block; width:10px; height:10px; border-radius:2px; flex:none;}
   .ch-flag{display:inline-block; font-size:9.5px; font-weight:700; letter-spacing:.03em; color:#8A5A12; background:#FFF8EB; border:1px dashed #E3C384; border-radius:3px; padding:0 5px; margin-left:6px; vertical-align:1px; white-space:nowrap;}
   .ch-seg{display:inline-flex; border:1px solid var(--border); border-radius:6px; overflow:hidden; margin:0 0 8px;}
-  /* Progress vs Target summary (Dec-2026 redesign, point 3E) */
-  .psum-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:4px 0 14px;}
-  .psum-box{border:1px solid var(--border); border-radius:6px; padding:14px 16px; background:var(--surface); cursor:pointer;}
-  .psum-box:hover, .psum-row:hover{border-color:#9FB3D1;}
-  .psum-box h4{margin:0; font-size:14px; font-weight:700; color:var(--text);}
-  .psum-box .s{font-size:11.5px; color:var(--muted); margin-top:1px;}
-  .psum-big{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin:8px 0 6px;}
-  .psum-big .v{font-size:30px; font-weight:700; line-height:1.1; font-variant-numeric:tabular-nums;}
-  .psum-big .q{font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums;}
-  .psum-bar{position:relative; height:10px; background:var(--ch-target-bg); border-radius:2px; margin:2px 0 8px;}
-  .psum-bar i{position:absolute; left:0; top:1px; bottom:1px; background:var(--ch-actual); border-radius:1px;}
-  .psum-bar b{position:absolute; top:-3px; bottom:-3px; width:2px; background:var(--ch-target);}
-  .psum-line{font-size:12.5px; color:var(--text); margin-top:3px; font-variant-numeric:tabular-nums;}
-  .psum-line.m{color:var(--muted); font-size:12px;}
-  .psum-good{color:var(--ch-good);} .psum-bad{color:var(--ch-bad);}
-  .psum-div{border:1px solid var(--border); border-radius:6px; padding:12px 16px 8px;}
+  /* Progress by Division card (Dec-2026 redesign) */
   .psum-divhead{display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;}
-  .psum-divhead h4{margin:2px 0 0; font-size:14px; font-weight:700;}
-  .psum-row{display:grid; grid-template-columns:70px 1fr 64px minmax(150px,auto); align-items:center; gap:10px; padding:7px 4px; border:1px solid transparent; border-top-color:var(--border); cursor:pointer;}
-  .psum-row .dl{font-weight:700; font-size:13px;} .psum-row .dl small{display:block; font-weight:400; font-size:10.5px; color:var(--muted);}
-  .psum-row .dp{font-weight:700; font-size:13px; text-align:right; font-variant-numeric:tabular-nums;}
-  .psum-row .dq{font-size:12px; color:var(--muted); text-align:right; font-variant-numeric:tabular-nums;}
-  .psum-row .psum-bar{margin:0;}
-  .psum-box{cursor:default;}
-  .psum-box .s{margin-bottom:6px;}
-  .psum-trow{display:grid; grid-template-columns:78px 1fr 58px minmax(118px,auto); align-items:center; gap:8px; padding:5px 4px; border-top:1px solid var(--border); cursor:pointer; border-radius:3px;}
-  .psum-trow:hover{background:#F5F8FC;}
-  .psum-trow .tl{font-weight:700; font-size:12.5px;}
-  .psum-trow .tp{font-weight:700; font-size:12.5px; text-align:right; font-variant-numeric:tabular-nums;}
-  .psum-trow .tq{font-size:11.5px; color:var(--muted); text-align:right; font-variant-numeric:tabular-nums;}
-  .psum-trow .psum-bar{margin:0;}
-  .psum-dtabs{display:flex; flex-wrap:wrap; gap:10px; padding:6px 0 4px;}
-  .psum-dtab{font-family:var(--sans); text-align:left; min-width:150px; padding:10px 14px; border:1px solid var(--border); border-radius:6px; background:var(--surface); cursor:pointer; color:var(--text);}
-  .psum-dtab:hover{border-color:#17365D; background:#F5F8FC;}
-  .psum-dtab b{display:block; font-size:14px;} .psum-dtab span{display:block; font-size:11px; color:var(--muted); margin-top:1px;}
-  @media (max-width:760px){ .psum-trow{grid-template-columns:64px 1fr 54px;} .psum-trow .tq{grid-column:2 / 4; text-align:left; margin-top:-3px;} .psum-dtab{flex:1 1 40%; min-width:0;} }
+  .psum-divhead{margin:0 0 10px;} .psum-divhead .ch-seg{margin:0;}
+  .psum-t{font-size:13px; color:var(--text); padding-top:5px;} .psum-t .cap{display:inline; margin-left:6px;}
+  .psum-kpis{margin:0 0 20px;}
+  .psum-kpis .kpi:focus-visible{outline:2px solid #17365D; outline-offset:2px;}
   .ctrlrow select{max-width:100%;}
-  @media (max-width:760px){
-    .psum-grid{grid-template-columns:1fr;}
-    .psum-row{grid-template-columns:52px 1fr 58px; }
-    .psum-row .dq{grid-column:2 / 4; text-align:left; margin-top:-4px;}
-  }
   .ch-seg button{font-family:var(--sans); font-size:12px; padding:5px 12px; border:0; background:var(--surface); color:var(--muted); cursor:pointer;}
   .ch-seg button.on{background:#17365D; color:#fff;}
   .attn{border:1px solid #E9D3A6; background:#FFF8EB; border-radius:6px; padding:8px 12px; margin:0 0 10px;}
@@ -1842,18 +1807,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   <!-- ============ PROGRESS VS TARGET ============ -->
   <section class="module" id="mod-progress">
-    <div class="card" id="pmxSummary" style="display:none;"></div>
     <div class="card" id="srdenBanner-progress"></div>
+    <div id="pmxSummary" style="display:none;"></div>
     <div class="card">
       <div class="cardhead">
-        <div><h3>By Machine Type &mdash; Target vs Progress, with Year-on-Year</h3><div class="cap">Pick any of the 16 machine types for its own Target-vs-Progress chart and comparison to the same period last year &bull; GM-presentation ready</div></div>
-      </div>
-      <select id="pgTypePicker" style="font-family:var(--sans);font-size:13px;padding:9px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);width:100%;max-width:360px;"></select>
-    </div>
-
-    <div class="card">
-      <div class="cardhead">
-        <div><h3>Cumulative Progress &mdash; by Machine Type</h3><div class="cap">Actual vs pro-rata target, FY 2026-27 to date &bull; <b>Achievement %</b> puts every type on one scale (100% = on target) with its own quantities and unit alongside; <b>Quantities</b> shows target and actual bars in each type's unit &bull; click a row for the machines of that type</div></div>
+        <div><h3>Cumulative Progress &mdash; by Machine Type</h3><div class="cap">Actual vs pro-rata target, FY 2026-27 to date &bull; <b>Achievement %</b> puts every type on one scale (100% = on target) with its own quantities and unit alongside; <b>Quantities</b> shows target and actual bars in each type's unit &bull; click a type for its month-by-month progress, year-on-year and machines</div></div>
       </div>
       <div id="ovTypeBox"></div>
       <div class="ctrlrow" style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 8px;">
@@ -1878,7 +1836,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
     <div class="card">
       <div class="cardhead">
-        <div><h3 id="yoyHeading">Year-on-Year</h3><div class="cap" id="yoyCap">Cumulative progress, same period &bull; click a bar for that type's year-on-year detail &bull; figures shown per unit of measure (Km/R-S/T-O/Unit) &mdash; fleet-wide totals are a breakdown since types mix units</div></div>
+        <div><h3 id="yoyHeading">Year-on-Year</h3><div class="cap" id="yoyCap">Cumulative progress, same period &bull; click a type for its month-by-month progress, year-on-year and machines &bull; figures shown per unit of measure (Km/R-S/T-O/Unit) &mdash; fleet-wide totals are a breakdown since types mix units</div></div>
       </div>
       <div id="yoyBox"></div>
       <div class="ctrlrow" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px;">
@@ -4519,67 +4477,43 @@ function pmxDivRows(view){
 // when the data has no metrics (older payloads).
 // ---------------------------------------------------------------------
 let pmxSummaryView = 'W';
-function psumBar(p, scaleMax){
-  if (p == null || !isFinite(p)) return '<div class="psum-bar"></div>';
-  const w = Math.max(0, Math.min(p, scaleMax)) / scaleMax * 100, m = 1 / scaleMax * 100;
-  return `<div class="psum-bar"><i style="width:${w.toFixed(2)}%"></i><b style="left:calc(${m.toFixed(2)}% - 1px)"></b></div>`;
-}
-function psumCls(p){ return p == null ? '' : (p >= 1 ? 'psum-good' : 'psum-bad'); }
 // One row per machine type (each in its own unit), lowest first; a type
 // measured in a second unit (BCM in turnouts) is its own row.
-function psumTypeRows(types, scaleMax){
-  return types.slice().sort((a,b)=> (a.p==null?9:a.p) - (b.p==null?9:b.p)).map(d=>{
-    const label = d.main ? d.type : `${d.type} (${d.unit})`;
-    return `<div class="psum-trow" data-t="${esc(label)}" title="Open ${esc(label)} — month by month">
-      <div class="tl">${esc(label)}</div>${psumBar(d.p, scaleMax)}
-      <div class="tp ${psumCls(d.p)}">${esc(d.pText || '—')}</div>
-      <div class="tq">${pmxNum(d.a)} / ${pmxNum(d.t)} ${esc(d.unit || '')}</div></div>`;
-  }).join('') || '<div class="emptynote">No types with a target in this data.</div>';
-}
 function psumDivTabs(view){
   const X = PMX(), names = {MYS:'Mysuru', SBC:'Bengaluru', UBL:'Hubballi'};
   const keys = Object.keys(X.scopes).filter(k=> k.indexOf(view + ':') === 0).sort((a,b)=>{
     const da = !!names[X.scopes[a].label], db = !!names[X.scopes[b].label];
     return da === db ? a.localeCompare(b) : (da ? -1 : 1);
   });
-  return keys.map(k=>{ const sc = X.scopes[k];
-    return `<button type="button" class="psum-dtab" data-k="${esc(k)}"><b>${esc(sc.label)}</b><span>${names[sc.label] ? esc(names[sc.label]) + ' &bull; ' : ''}${sc.machineCount} machine${sc.machineCount===1?'':'s'}</span></button>`;
+  return keys.map(k=>{ const sc = X.scopes[k], nm = names[sc.label];
+    return `<div class="kpi" data-k="${esc(k)}" role="button" tabindex="0"><div class="lbl">${esc(sc.label)}${nm ? ' &mdash; ' + esc(nm) : ''}</div>
+      <div class="val">${sc.machineCount}</div><div class="hint">machine${sc.machineCount===1?'':'s'} &bull; click for progress</div></div>`;
   }).join('');
 }
 function renderPmxSummary(){
   const host = document.getElementById('pmxSummary');
   if (!host) return;
   const X = PMX(), F = X && X.scopes && X.scopes.fleet;
-  if (!F || !F.tamping){ host.style.display = 'none'; host.innerHTML = ''; return; }
+  if (!F){ host.style.display = 'none'; host.innerHTML = ''; return; }
   host.style.display = '';
-  const T = F.tamping, N = F.nonTamping || {types: [], typesN: 0, typesOn: 0, machinesN: 0, machinesOn: 0};
-  const all = (T.types||[]).concat(N.types||[]);
-  const scaleMax = Math.max(1.25, ...all.filter(d=> d.p != null).map(d=> Math.min(2, Math.ceil(d.p * 4) / 4)));
-  const box = (id, title, G)=> `<div class="psum-box" id="${id}"><h4>${title}</h4>
-      <div class="s">${G.typesOn} of ${G.typesN} type${G.typesN===1?'':'s'} on target &bull; ${G.machinesOn} of ${G.machinesN} machines on target</div>
-      <div class="psum-types">${psumTypeRows(G.types||[], scaleMax)}</div></div>`;
-  host.innerHTML = `<div class="cardhead"><div><h3>Overall Progress &mdash; by machine type</h3><div class="cap">${esc(DATA.meta.fy || '')} &bull; ${esc(X.periodLabel)}, cumulative against pro-rata target &bull; data as on ${esc(X.dataAsOn || DATA.meta.asOf || '')} &bull; each type in its own unit (types are not added together) &bull; click a type for month-by-month detail</div></div></div>
-    <div class="psum-grid">${box('psumTamp', 'Tamping machines', T)}${box('psumNont', 'Non-tamping machines', N)}</div>
-    <div class="psum-line m" style="margin:-6px 0 12px;">Bar scale 0&ndash;${Math.round(scaleMax*100)}% (beyond ${Math.round(scaleMax*100)}% drawn to the edge) &bull; dark mark = 100% of pro-rata target</div>
-    <div class="psum-div">
-      <div class="psum-divhead"><div><h4>By division</h4><div class="psum-line m" id="psumDivCap"></div></div>
-        <div class="ch-seg" id="psumSeg"><button type="button" data-v="W">Working division</button><button type="button" data-v="H">Home division</button></div></div>
-      <div class="psum-dtabs" id="psumDivTabs"></div>
-    </div>`;
-  const caps = {W: 'Click a division for its tamping and non-tamping machines &bull; machines presently working there (Daily Progress Sr.DEN sheet)',
-                H: 'Click a division for its tamping and non-tamping machines &bull; machines by their home (parent) division'};
+  host.innerHTML = `<div class="psum-divhead"><div class="psum-t"><b>Progress by Division</b> <span class="cap" id="psumDivCap"></span></div>
+      <div class="ch-seg" id="psumSeg"><button type="button" data-v="W">Working division</button><button type="button" data-v="H">Home division</button></div></div>
+    <div class="kpirow psum-kpis" id="psumDivTabs"></div>`;
+  const caps = {W: `machines working in each division (Daily Progress Sr.DEN sheet) &bull; click a division for its tamping and non-tamping progress`,
+                H: `machines by their home (parent) division &bull; click a division for its tamping and non-tamping progress`};
   const draw = ()=>{
     document.getElementById('psumDivTabs').innerHTML = psumDivTabs(pmxSummaryView);
     document.getElementById('psumDivCap').innerHTML = caps[pmxSummaryView];
     Array.from(document.querySelectorAll('#psumSeg button')).forEach(b=> b.classList.toggle('on', b.dataset.v === pmxSummaryView));
-    Array.from(document.querySelectorAll('#psumDivTabs .psum-dtab')).forEach(b=> b.addEventListener('click', ()=>{
-      const k = b.dataset.k, sc = PMX().scopes[k];
-      openPmxScopeDrawer(k, `${sc.label} — ${pmxSummaryView==='W'?'Working':'Home'} division`, `${esc(PMX().periodLabel)}, cumulative against pro-rata target &bull; each type in its own unit`, {byTypeOnly: true});
-    }));
+    Array.from(document.querySelectorAll('#psumDivTabs .kpi')).forEach(b=>{
+      const go = ()=>{ const k = b.dataset.k, sc = PMX().scopes[k];
+        openPmxScopeDrawer(k, `${sc.label} — ${pmxSummaryView==='W'?'Working':'Home'} division`, `${esc(PMX().periodLabel)}, cumulative against pro-rata target &bull; each type in its own unit`, {byTypeOnly: true}); };
+      b.addEventListener('click', go);
+      b.addEventListener('keydown', e=>{ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(); } });
+    });
   };
   Array.from(document.querySelectorAll('#psumSeg button')).forEach(b=> b.addEventListener('click', ()=>{ pmxSummaryView = b.dataset.v; draw(); }));
   draw();
-  Array.from(host.querySelectorAll('.psum-trow')).forEach(r=> r.addEventListener('click', ()=> openMachineTypeMonthlyDrawer(r.dataset.t)));
 }
 function openPmxOverallDrawer(view){
   const X = PMX(), F = X.scopes.fleet; view = view || 'W';
@@ -5336,11 +5270,7 @@ function renderOvTypeChart(){
         mt.forEach(d=>{ const b = String(d.type).split(' (')[0]; if (!seen.has(b)) listed.push(Object.assign({}, d, {baseType: b})); });
         rows = ovSortRows(listed, sortHow, 'type', false);
       } else rows = ovSortRows([...mt], sortHow, 'type', false);
-      rowClick = (i)=>{
-        const t = rows[i].baseType || String(rows[i].type).split(' (')[0];
-        const list = expandSecondary(DATA.progress.machines).filter(m=>m.type===t);
-        openDrawer(`${t} — Progress Detail`, `Machine type ${t} &bull; ${list.length} machines &bull; click any machine for full detail`, list.map(machineRowHtml).join(''));
-      };
+      rowClick = (i)=> openMachineTypeMonthlyDrawer(rows[i].type);
     }
     svgBulletRows(el, {
       rows: rows.map(r=>({label: focus ? r.machine : r.type, sub: focus ? '' : chTrimName(r.fullName || (DATA.progress.typeFullNames||{})[r.type]),
@@ -5357,11 +5287,7 @@ function renderOvTypeChart(){
   } else {
     rows = [...mt].sort((a,b)=>b.targetToDate-a.targetToDate);
     labels = rows.map(d=>d.type);
-    onBarClick = (i)=>{
-      const t = rows[i].type;
-      const list = expandSecondary(DATA.progress.machines).filter(m=>m.type===t);
-      openDrawer(`${t} — Progress Detail`, `Machine type ${t} &bull; ${list.length} machines &bull; click any machine for full detail`, list.map(machineRowHtml).join(''));
-    };
+    onBarClick = (i)=> openMachineTypeMonthlyDrawer(rows[i].type);
   }
   const wrap = el.parentElement;
   if (wrap) wrap.style.height = Math.max(rows.length*28+50, 140) + 'px';
@@ -5548,7 +5474,7 @@ function renderYoy(){
   const headingEl = document.getElementById('yoyHeading');
   if (headingEl) headingEl.textContent = `Year-on-Year — ${priorLbl} vs ${currentLbl}`;
   const capEl = document.getElementById('yoyCap');
-  if (capEl) capEl.innerHTML = `Same months in both years, cumulative progress &bull; <b>% change</b>: every type on one common scale &bull; <b>% achievement</b>: this year as % of last year (100% = same as last year) &bull; <b>Quantities</b>: grey = last year, navy = this year, each type in its own unit &bull; types that cannot be compared say why &bull; click a row for the detail`;
+  if (capEl) capEl.innerHTML = `Same months in both years, cumulative progress &bull; <b>% change</b>: every type on one common scale &bull; <b>% achievement</b>: this year as % of last year (100% = same as last year) &bull; <b>Quantities</b>: grey = last year, navy = this year, each type in its own unit &bull; types that cannot be compared say why &bull; click a type for its month-by-month progress, year-on-year and machines`;
   const box = document.getElementById('yoyBox');
   // Headline figures (fixed 05-Oct-2026): this box was always showing the
   // fleet-wide prior/current/pct-change totals, even when a machine type was
@@ -5599,6 +5525,8 @@ function renderYoy(){
     labels = rows.map(r=>r.machine);
     onBarClick = (i, si)=>{
       const r = rows[i];
+      const nm = r.baseMachine || r.machine;
+      if ((DATA.progress.machines||[]).some(m=> m.machine === nm)) return openMachineDetailDrawer(nm);
       const u = rowUnit(r);
       const which = si===0 ? `${priorLbl} (prior year)` : `${currentLbl} (current year)`;
       const btnId = 'yoyOpenFull'+Math.random().toString(36).slice(2,9);
@@ -5614,25 +5542,15 @@ function renderYoy(){
     rows = [...y.byType].sort((a,b)=>b.currentYear-a.currentYear);
     if (focus) rows = rows.filter(r=>r.type===focus);
     labels = rows.map(r=>r.type);
-    onBarClick = (i, si)=>{
-      const r = rows[i];
+    onBarClick = (i)=>{
+      const r = rows[i], base = String(r.type||'').split(' (')[0];
+      if ((DATA.progress.machines||[]).some(m=> m.type === base)) return openMachineTypeMonthlyDrawer(r.type);
+      // A type no longer in the machine list (e.g. returned to its parent railway).
       const u = rowUnit(r);
-      const which = si===0 ? `${priorLbl} (prior year)` : `${currentLbl} (current year)`;
-      const st = yoyRowState(r, false), inf = st.info;
-      const cmpOk = st.state === 'ok';
-      let html = statRow([
+      openDrawer(`${esc(r.type)} — Year on Year`, 'Not in the current machine list', statRow([
           {l:priorLbl, v: r.priorYear.toLocaleString()+' '+esc(u)},
-          {l:currentLbl, v: r.currentYear.toLocaleString()+' '+esc(u)},
-          {l:'Change (all machines)', v: (cmpOk && r.pctChange!=null? (r.pctChange>=0?'+':'')+r.pctChange+'%' : '—'), cls: cmpOk ? (r.pctChange>=0?'good':'bad') : ''},
-        ]);
-      if (inf && inf.lfl && cmpOk && inf.comp < inf.n) html += statRow([
-          {l:`Like-for-like, ${inf.comp} machines`, v: `${chFmt(inf.lfl.prior)} \u2192 ${chFmt(inf.lfl.cur)} ${esc(u)}`},
-          {l:'Like-for-like change', v: inf.lfl.pct!=null ? (inf.lfl.pct>=0?'+':'\u2212')+Math.abs(inf.lfl.pct).toFixed(1)+'%' : '—', cls: inf.lfl.pct==null ? '' : (inf.lfl.pct>=0?'good':'bad')}]);
-      if (inf) html += `<div class="cap" style="margin:6px 2px 10px;">${inf.comp} of ${inf.n} machines compared like-for-like${inf.why ? ' &bull; not compared: ' + esc(inf.why) : ''}.</div>`;
-      else if (st.note) html += `<div class="cap" style="margin:6px 2px 10px;">${esc(st.note)}.</div>`;
-      html += dcard(`Machines of this type, current year`, null,
-          expandSecondary(DATA.progress.machines).filter(m=>m.type===r.type).map(machineRowHtml).join(''));
-      openDrawer(`${r.type} — Year on Year`, `You clicked the ${which} bar &bull; same period, cumulative progress`, html);
+          {l:currentLbl, v: r.currentYear.toLocaleString()+' '+esc(u)}]) +
+        '<div class="cap" style="margin:6px 2px;">This type appears only in last year&rsquo;s figures, so it is not compared.</div>');
     };
   }
   if (yoyView==='achv'){
@@ -5731,7 +5649,6 @@ function drawProgressCharts(){
   setupOvChartControls();
   renderOvTypeChart();
   renderYoy();
-  setupTypeProgressPicker();
   renderSrdenBannerInto('progress', {
     heading: 'Sr.DEN Alert &mdash; Progress vs Target',
     cap: 'Cumulative progress against pro-rata target, plus year-on-year &bull; pick a jurisdiction below',
@@ -5751,14 +5668,6 @@ function drawProgressCharts(){
     openFn: openProgressSrdenDrawer,
   });
   safe('progress:sheetChecks', ()=>renderSheetChecks('progress'));
-}
-function setupTypeProgressPicker(){
-  const sel = document.getElementById('pgTypePicker');
-  if (!sel || sel._wired) return;
-  sel._wired = true;
-  const mt = [...DATA.progress.mtypeRollup].sort((a,b)=>a.type.localeCompare(b.type));
-  sel.innerHTML = `<option value="">Select a machine type…</option>` + mt.map(d=>`<option value="${esc(d.type)}">${esc(d.type)} (${d.count} machines)</option>`).join('');
-  sel.addEventListener('change', ()=>{ if (sel.value) openMachineTypeMonthlyDrawer(sel.value); sel.value=''; });
 }
 
 // ---------------------------------------------------------------------
