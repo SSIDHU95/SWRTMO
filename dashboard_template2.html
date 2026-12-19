@@ -1,4 +1,5 @@
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAMARTH</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800&display=swap">
 <style>
@@ -408,6 +409,12 @@
   .dbadge{display:inline-block; padding:1.5px 7px; border-radius:5px; font-size:9.5px; font-weight:700; text-transform:uppercase; letter-spacing:.03em; background:var(--surface-2); color:var(--muted);}
   .dbadge.good{background:var(--good-bg); color:var(--good);} .dbadge.warn{background:var(--warn-bg); color:var(--warn);} .dbadge.bad{background:var(--bad-bg); color:var(--bad);}
   .dbadge.accent{background:var(--badge-accent-bg); color:var(--badge-accent-text);}
+  /* Fleet Health status chips (Dec-2026 redesign palette): completed = green,
+     ongoing = navy, overdue = deep red, upcoming = slate. Other tabs unchanged. */
+  .dbadge.flchip{background:#F1F5F9; color:#475569;}
+  .dbadge.flchip.good{background:#EAF5EE; color:#15803D;}
+  .dbadge.flchip.accent{background:#E8EEF7; color:#2455A4;}
+  .dbadge.flchip.bad{background:#FAECEC; color:#C03939;}
 
   .dback{display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:600; color:var(--steel-2); cursor:pointer; margin-bottom:10px; background:none; border:none; font-family:var(--sans); padding:0;}
   .dback:hover{text-decoration:underline;}
@@ -1482,6 +1489,20 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .psum-kpis{margin:0 0 20px;}
   .psum-kpis .kpi:focus-visible{outline:2px solid #17365D; outline-offset:2px;}
   .ctrlrow select{max-width:100%;}
+  /* Keyboard use (Dec-2026): visible focus on everything the keyboard can reach */
+  [data-kbd="1"]:focus{outline:none;}
+  [data-kbd="1"]:focus-visible{outline:2px solid #17365D; outline-offset:2px; border-radius:4px;}
+  svg [data-kbd="1"]:focus-visible{outline:none;}
+  #drawerTitle:focus{outline:none;}
+  /* Phones (Dec-2026): with the viewport line the phone layout now applies;
+     these keep every tab inside the screen width (wide tables scroll inside
+     their own box instead of stretching the page). */
+  select{max-width:100%;}
+  .grid2 > *, .grid3 > *{min-width:0;}
+  .lds-kv-nested{max-width:100%;}
+  @media (max-width:640px){ .lds-kv-row{align-items:stretch;} }
+  @media (max-width:760px){ .nm-unplaced-row{flex-wrap:wrap;} .nm-unplaced-row .reason{white-space:normal;}
+    .msgbtns{margin:8px 0 12px; justify-content:flex-start;} }
   .sfb-bars > div.sfb-badside{display:flex; align-items:flex-start; height:auto; min-height:11px; font-size:10.5px; color:#8A5A12; line-height:1.35;}
   .ch-seg button{font-family:var(--sans); font-size:12px; padding:5px 12px; border:0; background:var(--surface); color:var(--muted); cursor:pointer;}
   .ch-seg button.on{background:#17365D; color:#fff;}
@@ -2667,7 +2688,7 @@ function svgBar(el, {labels, series, horizontal=false, stacked=false, pct=false,
           const val = se.data[i]||0;
           const bw = plotW*val/maxV;
           const r = svgEl('rect',{x:xCursor,y:yBase,width:Math.max(bw,0),height:barGroupSize,fill:(se.colors&&se.colors[i])||se.color||cols[si%cols.length],rx:2});
-          if (onBarClick){ r.addEventListener('click', ()=>onBarClick(i, si, lab, se)); }
+          if (onBarClick){ r.addEventListener('click', ()=>onBarClick(i, si, lab, se)); if (si===0) r.setAttribute('data-kbd','1'); }
           const tt=svgEl('title',{}); tt.textContent=`${se.label||''} — ${lab}: ${val}${unitAt(i)?(' '+unitAt(i)):''}`; r.appendChild(tt);
           svg.appendChild(r);
           xCursor += bw;
@@ -2679,7 +2700,7 @@ function svgBar(el, {labels, series, horizontal=false, stacked=false, pct=false,
           const bw = plotW*val/rowMax;
           const y = yBase + si*barW;
           const r = svgEl('rect',{x:margin.left,y,width:Math.max(bw,0),height:Math.max(barW*0.8,2),fill:(se.colors&&se.colors[i])||se.color||cols[si%cols.length],rx:2});
-          if (onBarClick){ r.addEventListener('click', ()=>onBarClick(i, si, lab, se)); }
+          if (onBarClick){ r.addEventListener('click', ()=>onBarClick(i, si, lab, se)); if (si===0) r.setAttribute('data-kbd','1'); }
           const tt=svgEl('title',{}); tt.textContent=`${se.label?se.label+' — ':''}${lab}: ${val}${unitAt(i)?(' '+unitAt(i)):''}`; r.appendChild(tt);
           svg.appendChild(r);
           if (showVals){
@@ -2704,7 +2725,7 @@ function svgBar(el, {labels, series, horizontal=false, stacked=false, pct=false,
           const val = se.data[i]||0;
           const bh = plotH*val/maxV;
           const r = svgEl('rect',{x:xBase,y:yCursor-bh,width:barGroupSize,height:Math.max(bh,0),fill:(se.colors&&se.colors[i])||se.color||cols[si%cols.length],rx:2});
-          if (onBarClick){ r.addEventListener('click', ()=>onBarClick(i, si, lab, se)); }
+          if (onBarClick){ r.addEventListener('click', ()=>onBarClick(i, si, lab, se)); if (si===0) r.setAttribute('data-kbd','1'); }
           const tt=svgEl('title',{}); tt.textContent=`${se.label||''} — ${lab}: ${val}${unitAt(i)?(' '+unitAt(i)):''}`; r.appendChild(tt);
           svg.appendChild(r);
           yCursor -= bh;
@@ -2715,7 +2736,7 @@ function svgBar(el, {labels, series, horizontal=false, stacked=false, pct=false,
           const bh = plotH*val/maxV;
           const x = xBase + si*barW;
           const r = svgEl('rect',{x,y:h-margin.bottom-bh,width:Math.max(barW*0.8,2),height:Math.max(bh,0),fill:(se.colors&&se.colors[i])||se.color||cols[si%cols.length],rx:2});
-          if (onBarClick){ r.addEventListener('click', ()=>onBarClick(i, si, lab, se)); }
+          if (onBarClick){ r.addEventListener('click', ()=>onBarClick(i, si, lab, se)); if (si===0) r.setAttribute('data-kbd','1'); }
           const tt=svgEl('title',{}); tt.textContent=`${lab}: ${val}${unitAt(i)?(' '+unitAt(i)):''}`; r.appendChild(tt);
           svg.appendChild(r);
         });
@@ -3406,8 +3427,6 @@ function srdenNotesList(prefix, key){
   try {
     if (prefix === 'progress'){
       const s = progressStatsForSrden(key);
-      const units = new Set(s.expanded.filter(m=> m.targetToDate > 0).map(m=> m.unit).filter(Boolean));
-      if (units.size > 1) notes.push(`The jurisdiction % (${fmtPct(s.overallPct)}) and the year-on-year % add ${Array.from(units).join(', ')} quantities together. The definition of an overall % is under review; the per-unit totals in the message are sums within one unit.`);
       s.machines.forEach(m=>{
         dqMachineNotes(m).forEach(n=>{
           notes.push(`${esc(m.machine)}: ${n.kind === 'pct' ? "the sheet's % of progress does not agree with its own Actual and Target to date" : 'the month entries and the cumulative Actual column differ'} &mdash; being verified.`);
@@ -3454,13 +3473,26 @@ function safe(name, fn){ try { fn(); } catch(e){ console.error('render failed:',
 // =====================================================================
 // drawer (generic detail panel used for every drill-down)
 // =====================================================================
+let __drawerReturnFocus = null;
 function openDrawer(title, cap, html, opts){
+  const drw = document.getElementById('drawer');
+  if (!drw.classList.contains('open')){
+    // Remember where focus was (or which item the keyboard just pressed, if
+    // its chart was redrawn before this ran), so it can come back on close.
+    const a = document.activeElement;
+    const recent = window.__kbdLast && (Date.now() - window.__kbdLast.t < 2000) ? window.__kbdLast : null;
+    __drawerReturnFocus = (a && a !== document.body && !drw.contains(a)) ? kbdLocator(a) : recent;
+  }
   document.getElementById('drawerTitle').textContent = title || 'Detail';
   document.getElementById('drawerCap').innerHTML = cap || '';
   document.getElementById('drawerBody').innerHTML = html || '<div class="emptynote">No matching records.</div>';
   document.getElementById('drawer').classList.toggle('wide', !!(opts && opts.wide));
   document.getElementById('drawerMask').classList.add('open');
   document.getElementById('drawer').classList.add('open');
+  // Keyboard use (Dec-2026): focus goes to the drawer's title so Tab moves
+  // through the drawer; Esc closes it and focus returns to where it was.
+  const ttl = document.getElementById('drawerTitle');
+  if (ttl){ ttl.setAttribute('tabindex', '-1'); try { ttl.focus({preventScroll: true}); } catch(e){} }
 }
 // Builds a raw source-sheet table (used by the "Source Sheets" quick-view buttons)
 // whose rows are clickable through to that record's own full-detail drawer, so every
@@ -3519,8 +3551,20 @@ function openRawRowDrawer(title, cap, headers, row){
   openDrawer(title, cap, html);
 }
 function closeDrawer(){
+  const wasOpen = document.getElementById('drawer').classList.contains('open');
   document.getElementById('drawerMask').classList.remove('open');
   document.getElementById('drawer').classList.remove('open');
+  const back = __drawerReturnFocus; __drawerReturnFocus = null;
+  if (!wasOpen || !back) return;
+  let target = back.el && back.el.isConnected ? back.el : null;
+  if (!target && back.hostId){
+    if (typeof kbdEnhance === 'function') kbdEnhance();
+    const host = document.getElementById(back.hostId);
+    const list = host ? Array.from(host.querySelectorAll('[data-kbd="1"], button, [tabindex="0"]')) : [];
+    target = list[back.idx] || list[0] || null;
+  }
+  if (target && typeof target.focus === 'function'){ try { target.focus({preventScroll: true}); } catch(e){} }
+  else if (document.activeElement && document.getElementById('drawer').contains(document.activeElement)) document.activeElement.blur();
 }
 
 // ---------------------------------------------------------------------
@@ -4172,6 +4216,60 @@ function openSrdenDrawer(key){
 document.getElementById('drawerMask').addEventListener('click', closeDrawer);
 document.getElementById('drawerClose').addEventListener('click', closeDrawer);
 document.addEventListener('keydown', e=>{ if (e.key==='Escape') closeDrawer(); });
+
+// ---------------------------------------------------------------------
+// Keyboard use (Dec-2026 redesign, readability standard). Clickable tiles,
+// cards, rows and chart rows were mouse/touch only. kbdEnhance() gives each
+// one a keyboard stop (tabindex 0, role "button"); one shared handler turns
+// Enter or Space on it into the same click. Elements that already handle
+// the keyboard (buttons, links, form fields, or anything with its own
+// tabindex, such as the division cards) are left alone, so nothing fires
+// twice. Chart rows inside the SVG charts get a drawn focus ring.
+// ---------------------------------------------------------------------
+function kbdLocator(a){
+  const host = a && a.parentElement ? a.parentElement.closest('[id]') : null;
+  const list = host ? Array.from(host.querySelectorAll('[data-kbd="1"], button, [tabindex="0"]')) : [];
+  return {el: a, hostId: host ? host.id : null, idx: list.indexOf(a), t: Date.now()};
+}
+const KBD_SEL = '.kpi, .clickcard, .mlist-item, .dmachine-card, .dbreakrow, .sfx-row, .sfb-row[data-i], .sfr[data-r], ' +
+  '.exc-card, .yoy-num[data-i], .nm-chip, .ds-shift-card, [data-kbd], [style*="cursor:pointer"], [style*="cursor: pointer"]';
+function kbdEnhance(){
+  document.querySelectorAll(KBD_SEL).forEach(el=>{
+    if (el.getAttribute('data-kbd') === '1' && el.hasAttribute('tabindex')) return;
+    if (el.hasAttribute('tabindex') && el.getAttribute('data-kbd') !== '1') return;
+    if (/^(A|BUTTON|INPUT|SELECT|TEXTAREA|OPTION|LABEL)$/i.test(el.tagName)) return;
+    if (el.closest('button, a, select, label')) return;
+    if (/cursor:\s*default/.test(el.getAttribute('style') || '')) return;
+    if (el.classList.contains('dbreakrow') && !el.querySelector('.dbchev')) return;
+    if (el.parentElement && el.parentElement.closest('[data-kbd="1"]')) return;   // one stop per row
+    el.setAttribute('tabindex', '0');
+    if (!el.getAttribute('role')) el.setAttribute('role', 'button');
+    el.setAttribute('data-kbd', '1');
+  });
+}
+let __kbdTimer = null;
+new MutationObserver(()=>{ if (__kbdTimer) return; __kbdTimer = setTimeout(()=>{ __kbdTimer = null; kbdEnhance(); }, 120); })
+  .observe(document.documentElement, {childList: true, subtree: true});
+document.addEventListener('keydown', e=>{
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const t = e.target;
+  if (!t || !t.getAttribute || t.getAttribute('data-kbd') !== '1') return;
+  e.preventDefault();
+  window.__kbdLast = kbdLocator(t);
+  t.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, view: window}));
+});
+document.addEventListener('focusin', e=>{
+  const t = e.target;
+  if (!(t instanceof SVGElement) || t.getAttribute('data-kbd') !== '1') return;
+  try {
+    const bb = t.getBBox(), host = t.tagName.toLowerCase() === 'g' ? t : t.parentNode;
+    const ring = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    [['x', bb.x - 2], ['y', bb.y - 2], ['width', bb.width + 4], ['height', bb.height + 4], ['rx', 3], ['fill', 'none'],
+     ['stroke', '#17365D'], ['stroke-width', 1.6], ['pointer-events', 'none'], ['class', 'kbd-ring']].forEach(([k, v])=> ring.setAttribute(k, v));
+    host.appendChild(ring);
+    t.addEventListener('focusout', ()=> ring.remove(), {once: true});
+  } catch(err){}
+});
 
 // =====================================================================
 // chart / message download-as-image, via the platform `downloads`
@@ -4960,7 +5058,7 @@ const FL_STATUS_BADGE_CLS = {
   'Overdue for Release':'bad', 'Upcoming':'',
 };
 function fleetStatusBadge(status){
-  return `<span class="dbadge ${FL_STATUS_BADGE_CLS[status]||''}">${esc(status||'Upcoming')}</span>`;
+  return `<span class="dbadge flchip ${FL_STATUS_BADGE_CLS[status]||''}">${esc(status||'Upcoming')}</span>`;
 }
 function flSortEvents(evs){
   return [...evs].sort((a,b)=> (a.monthSort[0]-b.monthSort[0]) || (a.monthSort[1]-b.monthSort[1]) || String(a.machine).localeCompare(String(b.machine)));
@@ -5179,10 +5277,10 @@ function renderFlDivGrid(){
       <h3>${esc(FL_DIV_LABEL[div]||div)} <span class="dbadge accent">${div}</span></h3>
       <div class="cap">${row.total} machine(s) scheduled, FY ${esc(cy.fy||'26-27')}</div>
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
-        ${sc['Completed']?`<span class="dbadge good">${sc['Completed']} completed</span>`:''}
-        ${sc['Ongoing / Under Attention']?`<span class="dbadge accent">${sc['Ongoing / Under Attention']} ongoing</span>`:''}
-        ${sc['Overdue for Release']?`<span class="dbadge bad">${sc['Overdue for Release']} overdue for release</span>`:''}
-        ${sc['Upcoming']?`<span class="dbadge">${sc['Upcoming']} upcoming</span>`:''}
+        ${sc['Completed']?`<span class="dbadge flchip good">${sc['Completed']} completed</span>`:''}
+        ${sc['Ongoing / Under Attention']?`<span class="dbadge flchip accent">${sc['Ongoing / Under Attention']} ongoing</span>`:''}
+        ${sc['Overdue for Release']?`<span class="dbadge flchip bad">${sc['Overdue for Release']} overdue for release</span>`:''}
+        ${sc['Upcoming']?`<span class="dbadge flchip">${sc['Upcoming']} upcoming</span>`:''}
       </div>
       <div class="dcap" style="margin-top:8px; margin-bottom:0;">Click for the bulleted schedule &amp; Sr.DEN breakdown &rarr;</div>
     </div>`;
