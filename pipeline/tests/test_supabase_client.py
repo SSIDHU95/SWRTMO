@@ -323,6 +323,142 @@ class TestFetchRowsTimeBudget(_EnvBase):
         worst = 2 * (rdps_points.RDPS_FETCH_BUDGET_SECONDS + sc.PAGE_TIMEOUT_SECONDS)
         self.assertLessEqual(worst, 11 * 60)
         seen = {}
-        with patch.object(sc, "fetch_rows", side_effect=lambda *a, **k: seen.update(k) or []):
+        # 19-Dec-2026: the rows come from fetch_rows_by_id(), the station rows
+        # (for the database's own order) from fetch_rows(); both get the budget.
+        one = [{"id": 1, "division": "MYS", "route": "R", "km": 0, "station_code": "ABC"}]
+        with patch.object(sc, "fetch_rows_by_id", side_effect=lambda *a, **k: seen.update(by_id=k) or one), \
+             patch.object(sc, "fetch_rows", side_effect=lambda *a, **k: seen.update(sorted=k) or
+                          [{"id": 1, "division": "MYS", "route": "R"}]):
             rdps_points.fetch_rows()
-        self.assertEqual(seen.get("time_budget_seconds"), rdps_points.RDPS_FETCH_BUDGET_SECONDS)
+        self.assertEqual(seen["by_id"].get("time_budget_seconds"), rdps_points.RDPS_FETCH_BUDGET_SECONDS)
+        self.assertEqual(seen["sorted"].get("time_budget_seconds"), rdps_points.RDPS_FETCH_BUDGET_SECONDS)
+
+
+
+class _FakeRest:
+    """A tiny stand-in for PostgREST over an in-memory table, for the
+    query shapes fetch_rows_by_id() sends: select, id=gt./id=lte. filters,
+    order=id.asc|desc, limit, and `Prefer: count=exact` (Content-Range).
+    `cap` is the server's own row cap (Supabase: 1000)."""
+
+    def __init__(self, rows, cap=1000, fail_once_after=None, count_override=None):
+        import threading
+        self.rows = sorted(rows, key=lambda r: r["id"])
+        self.cap = cap
+        self.requests = []
+        self.fail_once_after = fail_once_after
+        self.count_override = count_override
+        self.lock = threading.Lock()
+
+    def __call__(self, req, timeout=30):
+        from urllib.parse import urlsplit, parse_qsl
+        url = req.full_url
+        q = parse_qsl(urlsplit(url).query)
+        with self.lock:
+            self.requests.append(url)
+            if self.fail_once_after is not None and ("id", f"gt.{self.fail_once_after}") in q:
+                self.fail_once_after = None
+                raise TimeoutError("The read operation timed out")
+        rows = self.rows
+        for k, v in q:
+            if k == "id" and v.startswith("gt."):
+                rows = [r for r in rows if r["id"] > int(v[3:])]
+            elif k == "id" and v.startswith("lte."):
+                rows = [r for r in rows if r["id"] <= int(v[4:])]
+        order = dict(q).get("order", "id.asc")
+        if order == "id.desc":
+            rows = list(reversed(rows))
+        limit = min(int(dict(q).get("limit", self.cap)), self.cap)
+        out = rows[:limit]
+        resp = _resp(json.dumps(out).encode(), gzipped=True)
+        total = self.count_override if self.count_override is not None else len(self.rows)
+        prefer = req.get_header("Prefer") or ""
+
+        def hget(k, default=""):
+            if k == "Content-Encoding":
+                return "gzip"
+            if k == "Content-Range" and "count=exact" in prefer:
+                return f"0-{max(len(out) - 1, 0)}/{total}"
+            return default
+        resp.headers.get.side_effect = hget
+        return resp
+
+
+class TestFetchRowsById(_EnvBase):
+    """Added 19-Dec-2026. The daily refresh of 19-Dec-2026 left the map out:
+    the rdps_points download "stopped at row 360000" at its 4-minute limit,
+    because fetch_rows() makes the database sort the whole table again for
+    every 1000-row page. fetch_rows_by_id() asks for the next rows after
+    the last id instead (primary-key index, no sort), in parallel parts,
+    and checks the total against the server's own row count."""
+
+    def setUp(self):
+        super().setUp()
+        p = patch.object(sc, "_sleep", side_effect=lambda s: None)
+        p.start(); self.addCleanup(p.stop)
+
+    def _rows(self, ids):
+        return [{"id": i, "v": i * 2} for i in ids]
+
+    def test_all_rows_in_id_order_with_parallel_parts(self):
+        fake = _FakeRest(self._rows(range(1, 4501)))
+        with patch("urllib.request.urlopen", side_effect=fake):
+            rows = sc.fetch_rows_by_id("rdps_points", select="id,v", workers=4)
+        self.assertEqual([r["id"] for r in rows], list(range(1, 4501)))
+        pages = [u for u in fake.requests if "id=gt." in u]
+        self.assertTrue(all("order=id.asc" in u and "limit=1000" in u for u in pages))
+        self.assertTrue(all("Range" not in u for u in pages))
+
+    def test_sparse_ids_and_gaps(self):
+        ids = list(range(1, 300)) + list(range(50000, 50700)) + [99999]
+        fake = _FakeRest(self._rows(ids))
+        with patch("urllib.request.urlopen", side_effect=fake):
+            rows = sc.fetch_rows_by_id("rdps_points", select="id,v")
+        self.assertEqual([r["id"] for r in rows], ids)
+
+    def test_server_cap_below_page_size_never_cuts_a_part_short(self):
+        fake = _FakeRest(self._rows(range(1, 2001)), cap=300)
+        with patch("urllib.request.urlopen", side_effect=fake):
+            rows = sc.fetch_rows_by_id("rdps_points", select="id,v", workers=2)
+        self.assertEqual(len(rows), 2000)
+
+    def test_count_mismatch_raises_instead_of_returning_a_short_table(self):
+        fake = _FakeRest(self._rows(range(1, 1001)), count_override=1200)
+        with patch("urllib.request.urlopen", side_effect=fake):
+            with self.assertRaises(sc.SupabaseFetchError) as cm:
+                sc.fetch_rows_by_id("rdps_points", select="id,v")
+        self.assertIn("1200", str(cm.exception))
+
+    def test_empty_table(self):
+        fake = _FakeRest([])
+        with patch("urllib.request.urlopen", side_effect=fake):
+            self.assertEqual(sc.fetch_rows_by_id("rdps_points", select="id,v"), [])
+
+    def test_a_timed_out_page_is_retried(self):
+        fake = _FakeRest(self._rows(range(1, 2501)), fail_once_after=1000)
+        with patch("urllib.request.urlopen", side_effect=fake):
+            rows = sc.fetch_rows_by_id("rdps_points", select="id,v", workers=1)
+        self.assertEqual(len(rows), 2500)
+
+    def test_filters_are_passed_on(self):
+        fake = _FakeRest(self._rows(range(1, 11)))
+        with patch("urllib.request.urlopen", side_effect=fake):
+            sc.fetch_rows_by_id("rdps_points", select="id,v", params="&division=eq.MYS")
+        self.assertTrue(all("division=eq.MYS" in u for u in fake.requests))
+
+    def test_select_must_include_id(self):
+        with self.assertRaises(ValueError):
+            sc.fetch_rows_by_id("rdps_points", select="v")
+
+    def test_time_budget_stops_the_fetch(self):
+        now = [0.0]
+
+        class Slow(_FakeRest):
+            def __call__(self, req, timeout=30):
+                now[0] += 50
+                return super().__call__(req, timeout)
+        with patch.object(sc, "_monotonic", side_effect=lambda: now[0]):
+            with patch("urllib.request.urlopen", side_effect=Slow(self._rows(range(1, 20001)))):
+                with self.assertRaises(sc.SupabaseFetchError) as cm:
+                    sc.fetch_rows_by_id("rdps_points", select="id,v", workers=1, time_budget_seconds=240)
+        self.assertIn("time limit", str(cm.exception))

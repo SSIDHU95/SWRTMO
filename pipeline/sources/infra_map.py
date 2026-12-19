@@ -69,6 +69,7 @@ crashing, strikeouts/depot/RB-target sections are simply omitted, and this
 is logged by the caller, not raised here (this module is a pure function,
 same convention as network_map.build_network_map).
 """
+import copy
 import re
 from collections import Counter, defaultdict
 
@@ -139,7 +140,7 @@ def _resolve_geo(code, stations_geo):
     return None
 
 
-def _build_stations_geo(rdps_by_div):
+def _build_stations_geo(rdps_by_div, survey_stations=None):
     """Live RDPS first; network_map.APPROX_STATIONS fills in ONLY the
     codes RDPS genuinely has no point for. Deliberately NOT using
     network_map.merge_supplement_stations() here -- that function always
@@ -149,7 +150,8 @@ def _build_stations_geo(rdps_by_div):
     own 26-Nov-2026 RDPS corrections added live points for codes (e.g.
     HPT) that also happen to have an old hardcoded APPROX_STATIONS entry
     -- the live, freshly-surveyed point should win."""
-    stations = network_map.build_stations_from_rdps(rdps_by_div)
+    stations = (copy.deepcopy(survey_stations) if survey_stations is not None
+                else network_map.build_stations_from_rdps(rdps_by_div))
     for code, info in network_map.APPROX_STATIONS.items():
         if code not in stations:
             stations[code] = dict(lat=info['lat'], lon=info['lon'], code=code, div=None,
@@ -321,11 +323,14 @@ def _feature_status(avail, sanc, prop):
     return None
 
 
-def build_infra_map(payload, rdps_by_div, supplement):
+def build_infra_map(payload, rdps_by_div, supplement, layers=None):
+    """`layers` (added 19-Dec-2026): survey stations and track lines from
+    network_map.build_survey_layers() -- today's download or the saved
+    copy. Without it, both are built from `rdps_by_div` as before."""
     if not payload:
         return None
     supplement = supplement or {}
-    stations_geo = _build_stations_geo(rdps_by_div)
+    stations_geo = _build_stations_geo(rdps_by_div, (layers or {}).get('stations'))
     station_rows = _parse_srden_detailed(payload, stations_geo)
     remark_by_station = {r['station']: r['remark'] for r in station_rows if r.get('remark')}
     strikeouts_by_div = {d: set(v) for d, v in (supplement.get('strikeouts') or {}).items()}
@@ -397,7 +402,7 @@ def build_infra_map(payload, rdps_by_div, supplement):
     # builder (same live rdps_by_div input is already passed in here) --
     # added 26-Nov-2026 per the user's feature-parity request so the Infra
     # map shows the actual route alignment, not just bare station dots.
-    tracks_by_div = network_map.build_tracks_from_rdps(rdps_by_div)
+    tracks_by_div = layers['tracksByDiv'] if layers else network_map.build_tracks_from_rdps(rdps_by_div)
 
     return dict(
         asOf=ms.get('asOf') or payload.get('masterSummary', {}).get('asOf'),

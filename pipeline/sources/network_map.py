@@ -125,6 +125,7 @@ tolerantly now (match_machine_to_station): "At STMRD/UBL", "STMRD / UBL",
 "CPOH-RYP" or just "STMRD" all land on the depot, instead of falling
 through to the station half of the code (e.g. Hubballi Jn for "UBL").
 """
+import copy
 import math
 import re
 from collections import Counter
@@ -620,7 +621,20 @@ def _div_names(sheet_depots):
     return dict(DIV_NAME, SHARED=f"Depots / Workshops ({', '.join(short)})")
 
 
-def build_network_map(rdps_rows, positions_payload, srden_payload=None, depots_payload=None):
+def build_survey_layers(rdps_rows):
+    """Added 19-Dec-2026: the two map layers that come from the survey
+    points alone -- {"stations": build_stations_from_rdps(...),
+    "tracksByDiv": build_tracks_from_rdps(...)} -- so the daily refresh
+    can keep a saved copy of them (sources/map_layers_cache.py) and still
+    draw the maps on a day the survey download fails. Both layers change
+    only when the survey sheets are re-synced."""
+    rdps_by_div = rdps_points.extract_points(rdps_rows)
+    return dict(stations=build_stations_from_rdps(rdps_by_div),
+                tracksByDiv=build_tracks_from_rdps(rdps_by_div))
+
+
+def build_network_map(rdps_rows, positions_payload, srden_payload=None, depots_payload=None,
+                      layers=None):
     """Pure function: combines already-fetched `rdps_points` rows (as
     rdps_points.fetch_rows() returns them), an already-fetched
     `daily_positions` payload (as daily_positions.fetch_payload()
@@ -667,13 +681,18 @@ def build_network_map(rdps_rows, positions_payload, srden_payload=None, depots_p
     why (the live/null-starting index.html build has nothing baked to
     fall back on for this metadata).
     """
-    rdps_by_div = rdps_points.extract_points(rdps_rows)
-    stations_geo = build_stations_from_rdps(rdps_by_div)
+    # `layers` (added 19-Dec-2026): survey stations and track lines already
+    # built by build_survey_layers() -- from today's download, or the saved
+    # copy when today's download failed. Without it, built here from
+    # `rdps_rows` exactly as before.
+    if layers is None:
+        layers = build_survey_layers(rdps_rows)
+    stations_geo = copy.deepcopy(layers['stations'])
     # Added 19-Dec-2026: the office's own depot list, when available (see
     # the module docstring's "DEPOTS FROM THE OFFICE'S OWN SHEET").
     sheet_depots = depot_locations.extract_depots(depots_payload)['depots']
     stations_geo = merge_supplement_stations(stations_geo, sheet_depots)
-    tracks_by_div = build_tracks_from_rdps(rdps_by_div)
+    tracks_by_div = layers['tracksByDiv']
 
     positions = daily_positions.extract_positions(positions_payload)
     srden_lookup = daily_progress_srden.extract_srden(srden_payload).get('srden') or {}

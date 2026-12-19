@@ -181,12 +181,12 @@ def _out_of_time(deadline, extra=0):
     return deadline is not None and _monotonic() + extra > deadline
 
 
-def _fetch_page_with_retry(req, table, offset, page_size, deadline=None):
+def _fetch_page_with_retry(req, table, offset, page_size, deadline=None, label=None):
     """-> the page's (decompressed) body bytes, or None on HTTP 416 (end
     of table). Raises SupabaseFetchError once retries are used up, when a
     retry would overrun `deadline`, or at once for a non-temporary
     error."""
-    rows_label = f"rows {offset}-{offset + page_size - 1} of '{table}'"
+    rows_label = label or f"rows {offset}-{offset + page_size - 1} of '{table}'"
     for attempt in range(1, PAGE_ATTEMPTS + 1):
         try:
             with urllib.request.urlopen(req, timeout=PAGE_TIMEOUT_SECONDS) as resp:
@@ -302,6 +302,113 @@ def fetch_rows(table, select="*", params="", limit=20000, page_size=1000, order=
         offset += page_size
     return rows[:limit]
 
+
+
+def _get_json_page(url, table, label, deadline):
+    """One GET with the same retry/time-limit rules as every other page.
+    -> parsed JSON list ([] on HTTP 416)."""
+    req = urllib.request.Request(url, headers={
+        "apikey": _read_key(), "Authorization": f"Bearer {_read_key()}", "Accept-Encoding": "gzip"})
+    body = _fetch_page_with_retry(req, table, 0, 0, deadline, label=label)
+    return json.loads(body) if body else []
+
+
+def _exact_count(table, params, deadline):
+    """Row count for `table` (with the same filters), from PostgREST's
+    `Prefer: count=exact` Content-Range header; None if the server does
+    not report one."""
+    url = f"{_base_url()}/rest/v1/{table}?select=id{params}&limit=1"
+    req = urllib.request.Request(url, headers={
+        "apikey": _read_key(), "Authorization": f"Bearer {_read_key()}",
+        "Accept-Encoding": "gzip", "Prefer": "count=exact"})
+    for attempt in range(1, PAGE_ATTEMPTS + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=PAGE_TIMEOUT_SECONDS) as resp:
+                cr = resp.headers.get("Content-Range") or ""
+                resp.read()
+            total = cr.rsplit("/", 1)[-1] if "/" in cr else ""
+            return int(total) if total.isdigit() else None
+        except (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError,
+                http.client.HTTPException) as e:
+            code = getattr(e, "code", None)
+            if (code is not None and code not in RETRYABLE_HTTP_CODES) or attempt == PAGE_ATTEMPTS:
+                raise SupabaseFetchError(f"Counting rows of '{table}' failed: {e}") from e
+            wait = RETRY_WAITS_SECONDS[min(attempt - 1, len(RETRY_WAITS_SECONDS) - 1)]
+            if _out_of_time(deadline, wait):
+                raise SupabaseFetchError(f"Counting rows of '{table}' failed and the time limit is used up: {e}")
+            _sleep(wait)
+
+
+def fetch_rows_by_id(table, select="*", params="", page_size=1000, workers=4,
+                     time_budget_seconds=None):
+    """All rows of `table` (optionally filtered by `params`, e.g.
+    "&division=eq.MYS"), returned in `id` order.
+
+    Added 19-Dec-2026 for rdps_points (~430,000 rows). fetch_rows() above
+    pages with `Range` offsets and an `order=` on several columns, so for
+    every one of its ~431 pages the database sorts the whole table again
+    and then skips to the requested offset -- each page costs about as
+    much as reading the full table, and the later pages cost the most.
+    The full download had grown to about 4 minutes and was stopping at
+    the 4-minute limit (daily refresh of 19-Dec-2026: "stopped at row
+    360000"). Here every request instead asks for the next rows after the
+    last `id` already received (`id=gt.<last>&order=id&limit=<page_size>`),
+    which the table's primary-key index answers directly, with no sort and
+    no skipping. The id range is split into `workers` contiguous parts
+    fetched side by side, each part page by page.
+
+    Each part keeps asking until the server returns an empty page, so a
+    server row cap smaller than `page_size` can never cut a part short.
+    The total is then checked against the server's own row count
+    (`Prefer: count=exact`); a mismatch raises SupabaseFetchError rather
+    than returning an incomplete table. Same per-page retry and overall
+    time limit as fetch_rows(). `select` must include `id`."""
+    if select != "*" and "id" not in [c.strip() for c in select.split(",")]:
+        raise ValueError("fetch_rows_by_id needs `id` in `select`")
+    deadline = (_monotonic() + time_budget_seconds) if time_budget_seconds else None
+    base = f"{_base_url()}/rest/v1/{table}"
+
+    def bound(desc):
+        url = f"{base}?select=id{params}&order=id.{'desc' if desc else 'asc'}&limit=1"
+        rows = _get_json_page(url, table, f"the {'last' if desc else 'first'} id of '{table}'", deadline)
+        return rows[0]["id"] if rows else None
+
+    lo, hi = bound(False), bound(True)
+    if lo is None or hi is None:
+        return []
+    expected = _exact_count(table, params, deadline)
+    n_parts = max(1, min(int(workers), hi - lo + 1))
+    step = -(-(hi - lo + 1) // n_parts)
+    parts = [(lo + i * step, min(hi, lo + (i + 1) * step - 1)) for i in range(n_parts) if lo + i * step <= hi]
+
+    def fetch_part(first, last_id):
+        out, after = [], first - 1
+        while True:
+            if _out_of_time(deadline):
+                raise SupabaseFetchError(
+                    f"Fetching rows of '{table}' (ids {first}-{last_id}) stopped after id {after}: "
+                    f"the {time_budget_seconds} s time limit for this fetch is used up.")
+            url = (f"{base}?select={select}{params}&id=gt.{after}&id=lte.{last_id}"
+                   f"&order=id.asc&limit={page_size}")
+            page = _get_json_page(url, table, f"rows of '{table}' after id {after}", deadline)
+            if not page:
+                return out
+            out.extend(page)
+            after = page[-1]["id"]
+            if after >= last_id:
+                return out
+
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=len(parts)) as ex:
+        results = list(ex.map(lambda p: fetch_part(*p), parts))
+    rows = [r for part in results for r in part]
+    ids = [r["id"] for r in rows]
+    if any(b <= a for a, b in zip(ids, ids[1:])):
+        raise SupabaseFetchError(f"Fetching rows of '{table}': ids came back out of order or repeated.")
+    if expected is not None and len(rows) != expected:
+        raise SupabaseFetchError(
+            f"Fetching rows of '{table}': received {len(rows)} rows but the table has {expected}.")
+    return rows
 
 def log(*a):
     print(*a, file=sys.stderr)

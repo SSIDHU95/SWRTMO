@@ -83,7 +83,7 @@ from sources import (
     exception_reports, indent_position, ioh_poh_planning, monthly_machine,
     shortfall_reasons, sidings_rest_house, tenders_contracts, unit_cost,
     action_plan_53, cumulative_failure, rdps_points, network_map,
-    daily_progress_srden, infra_map, assistant_pack, depot_locations,
+    daily_progress_srden, infra_map, assistant_pack, depot_locations, map_layers_cache,
 )
 # hq_summary is deliberately NOT imported/fetched here - see the module
 # docstring above (01-Nov-2026, the user's explicit request; never consumed
@@ -553,27 +553,85 @@ def extract_raw_sources():
 # build_network_map(). Kept OUTSIDE extract_raw_sources() and wrapped in
 # its own try/except, deliberately: unlike the 4 for-later-use tables
 # (whose failure only empties one Live-Data-Sources-tab card), a failure
-# here must never abort the whole run -- the website's own
-# baked-literal NMDATA fallback (dashboard_template2.html/index.html's
-# Network Map script, `if (d) NMDATA = d;`) already exists precisely to
-# cover "no live networkMap this run" gracefully (the 01-Nov-2026 fix),
-# so the correct degrade-on-failure here is to simply omit the
-# `networkMap` key, not to crash the pipeline over a map refresh.
+# here must never abort the whole run. With no `networkMap` key the
+# website shows a "map not available" note (19-Dec-2026; the old baked
+# map copy in the HTML was removed then), so the correct degrade-on-failure
+# is to omit the key, not to crash the pipeline over a map refresh. Since
+# 19-Dec-2026 a failed survey download first falls back to the saved map
+# layers (_survey() below), so the key is only omitted if both fail.
 # ---------------------------------------------------------------------
-# rdps_points.fetch_rows() with no division filter is the ~430,000-row,
-# ~2-minute fetch described in its own docstring. Cached here (separately
+# rdps_points.fetch_rows() with no division filter is the ~430,000-row
+# fetch described in its own docstring. Cached here (separately
 # from _PAYLOAD_CACHE, which only covers the {payload jsonb} adapters) so
 # extract_infra_map() below -- added 26-Nov-2026, needs the exact same
 # rows for its own station-geo lookup -- reuses it instead of paying for
 # a second full fetch every run.
 _RDPS_ROWS_CACHE = None
+_RDPS_FETCH_ERROR = None   # 19-Dec-2026: a failed download is not repeated in the same run
+_SURVEY = None
 
 
 def _cached_rdps_rows():
-    global _RDPS_ROWS_CACHE
+    global _RDPS_ROWS_CACHE, _RDPS_FETCH_ERROR
     if _RDPS_ROWS_CACHE is None:
-        _RDPS_ROWS_CACHE = rdps_points.fetch_rows()
+        if _RDPS_FETCH_ERROR is not None:
+            raise _RDPS_FETCH_ERROR
+        try:
+            _RDPS_ROWS_CACHE = rdps_points.fetch_rows()
+        except Exception as e:
+            _RDPS_FETCH_ERROR = e
+            raise
     return _RDPS_ROWS_CACHE
+
+
+def _survey():
+    """Added 19-Dec-2026. -> dict(layers, by_div, source, rowCount, builtAt):
+    the survey stations and track lines used by BOTH maps this run.
+    source='today'  -- built from today's rdps_points download;
+    source='saved'  -- today's download failed, so the copy saved by the
+                       last successful refresh (sources/map_layers_cache.py)
+                       is used with today's machine positions;
+    source=None     -- neither available: both maps are left out and the
+                       website shows its "map not available" note."""
+    global _SURVEY
+    if _SURVEY is not None:
+        return _SURVEY
+    try:
+        rows = _cached_rdps_rows()
+        layers = network_map.build_survey_layers(rows)
+        _SURVEY = dict(layers=layers, by_div=rdps_points.extract_points(rows), source='today',
+                       rowCount=len(rows), builtAt=None)
+        log(f"Survey points: {len(rows)} rows downloaded; {len(layers['stations'])} station(s) and "
+            f"{sum(len(v) for v in layers['tracksByDiv'].values())} track line(s) built.")
+        return _SURVEY
+    except Exception as e:
+        log(f"WARN: rdps_points fetch failed ({e}).")
+    layers, record = map_layers_cache.fetch_saved()
+    if layers:
+        _SURVEY = dict(layers=layers, by_div=None, source='saved',
+                       rowCount=record.get('rowCount'), builtAt=record.get('builtAt'))
+        log(f"Using the saved track lines and station positions built on {record.get('builtAt')} "
+            f"({len(layers['stations'])} station(s)); machine positions are today's.")
+    else:
+        _SURVEY = dict(layers=None, by_div=None, source=None, rowCount=None, builtAt=None)
+        log("WARN: no saved copy of the map layers is available (table 'map_layers_cache' empty, "
+            "missing or unreadable) - 'networkMap' and 'infraMap' omitted; the website shows its "
+            "'map not available' note.")
+    return _SURVEY
+
+
+def _write_map_layers_cache(outdir):
+    """Writes <outdir>/map_layers_cache.json when today's layers were built
+    from today's download (push_to_supabase.py stores it). Counts only in
+    the log, which is public."""
+    s = _SURVEY
+    if not s or s.get('source') != 'today':
+        return None
+    path = os.path.join(outdir, map_layers_cache.FILE_NAME)
+    with open(path, 'w') as f:
+        json.dump(map_layers_cache.make_record(s['layers'], s['rowCount']), f)
+    log(f"Map layers saved for the next refresh to fall back on ({s['rowCount']} survey rows).")
+    return path
 
 
 def _fetch_depots_payload():
@@ -598,11 +656,8 @@ def _fetch_depots_payload():
 
 
 def extract_network_map():
-    try:
-        rdps_rows = _cached_rdps_rows()
-    except Exception as e:
-        log(f"WARN: rdps_points fetch failed ({e}) - 'networkMap' omitted from payload "
-            f"(the website's baked-literal NMDATA fallback covers this).")
+    survey = _survey()
+    if not survey['layers']:
         return None
     try:
         positions_payload = _cached_payload(daily_positions)
@@ -628,8 +683,11 @@ def extract_network_map():
         srden_payload = None
     depots_payload = _fetch_depots_payload()
     try:
-        return network_map.build_network_map(rdps_rows, positions_payload, srden_payload,
-                                             depots_payload)
+        nm = network_map.build_network_map(None, positions_payload, srden_payload,
+                                           depots_payload, layers=survey['layers'])
+        if survey['source'] == 'saved':
+            nm['surveyLayers'] = dict(source='saved copy', builtAt=survey['builtAt'])
+        return nm
     except Exception as e:
         log(f"WARN: network_map.build_network_map() failed ({e}) - 'networkMap' omitted from payload.")
         return None
@@ -648,12 +706,10 @@ def extract_infra_map():
     extract_network_map() above) rather than aborting the whole run --
     losing this one new section on a bad day is far better than losing
     the entire daily refresh over it."""
-    try:
-        rdps_rows = _cached_rdps_rows()
-        rdps_by_div = rdps_points.extract_points(rdps_rows)
-    except Exception as e:
-        log(f"WARN: rdps_points fetch failed ({e}) - 'infraMap' omitted from payload.")
+    survey = _survey()
+    if not survey['layers']:
         return None
+    rdps_by_div = survey['by_div']
     try:
         payload = _cached_payload(sidings_rest_house)
     except Exception as e:
@@ -668,7 +724,7 @@ def extract_infra_map():
             f"from live data only (KPI figures fall back to the live, confirmed-incomplete "
             f"masterSummary; strikeouts/depot/RB-target sections omitted).")
     try:
-        return infra_map.build_infra_map(payload, rdps_by_div, supplement)
+        return infra_map.build_infra_map(payload, rdps_by_div, supplement, layers=survey['layers'])
     except Exception as e:
         log(f"WARN: infra_map.build_infra_map() failed ({e}) - 'infraMap' omitted from payload.")
         return None
@@ -939,8 +995,8 @@ def run(outdir, as_of=None):
             f"{sum(len(s['machines']) for s in network_map_payload['stations'].values())} machine(s) placed, "
             f"{len(network_map_payload['unmatched'])} unmatched).")
     else:
-        log("WARN: 'networkMap' key omitted from payload (see extract_network_map()'s own WARN above; "
-            "the website's baked NMDATA fallback will keep showing its last-known snapshot).")
+        log("WARN: 'networkMap' key omitted from payload (see the WARN above; the website shows "
+            "its 'map not available' note).")
     if infra_map_payload:
         p['infraMap'] = infra_map_payload
         log(f"infraMap added to payload ({len(infra_map_payload['mapStations'])} station(s) placed, "
@@ -2100,6 +2156,10 @@ def run(outdir, as_of=None):
     out_path = os.path.join(outdir, 'dashboard_payload.json')
     with open(out_path, 'w') as f:
         json.dump(p, f, default=str)
+    try:
+        _write_map_layers_cache(outdir)
+    except Exception as e:
+        log(f"WARN: could not save the map layers for later ({e}).")
     log("Saved", out_path, "size", os.path.getsize(out_path))
     return out_path
 

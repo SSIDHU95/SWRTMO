@@ -346,6 +346,14 @@
   .exc-card.t-maintenance .ecat{background:var(--cat-maintenance-bg); color:var(--cat-maintenance);}
   .exc-card.t-transit .ecat{background:var(--cat-transit-bg); color:var(--cat-transit);}
   .exc-card.t-other .ecat{background:var(--surface-2); color:var(--faint);}
+  /* Dec-2026 redesign (5D): exception colours follow the shortfall reasons (cards only; map colours unchanged) */
+  .exc-card.t-failure{border-left-color:#7A5BA6;} .exc-card.t-failure .ecat{background:#F3F0F8; color:#5E4585;}
+  .exc-card.t-iohpoh{border-left-color:#3F5F8F;} .exc-card.t-iohpoh .ecat{background:#EEF2F7; color:#2F4A72;}
+  .exc-card.t-commissioning{border-left-color:#5F7F5A;} .exc-card.t-commissioning .ecat{background:#F0F4EF; color:#46633F;}
+  .exc-card.t-block{border-left-color:#B5543C;} .exc-card.t-block .ecat{background:#F8EFEC; color:#93402C;}
+  .exc-card.t-maintenance{border-left-color:#3B8A84;} .exc-card.t-maintenance .ecat{background:#EDF5F4; color:#2C6B66;}
+  .exc-card.t-transit{border-left-color:#C9A227;} .exc-card.t-transit .ecat{background:#FAF5E6; color:#7D6414;}
+  .exc-card.t-other{border-left-color:#94A3B8;} .exc-card.t-other .ecat{background:#F1F3F6; color:#64748B;}
   .exc-card .emeta{font-size:11px; color:var(--muted);}
   .exc-card .eremark{font-size:11.5px; color:var(--muted); margin-top:4px; white-space:normal;}
   .exc-card .edays{font-family:var(--mono); font-size:12px; font-weight:700; color:var(--text); flex:none; text-align:right;}
@@ -1927,13 +1935,13 @@ svg.leaflet-image-layer.leaflet-interactive path {
         <div><h3 id="excListTitle">Exceptions</h3><div class="cap">Linear summary, colour-coded by type, with start date &bull; click any card for full remarks</div></div>
       </div>
       <div class="exc-legend">
-        <span><i style="background:var(--bad)"></i>Failure / Under Repair</span>
-        <span><i style="background:var(--steel-2)"></i>Under IOH/POH</span>
-        <span><i style="background:var(--cat-commissioning)"></i>Under Commissioning</span>
-        <span><i style="background:var(--warn)"></i>Block / Line-Clear Not Availed</span>
-        <span><i style="background:var(--cat-maintenance)"></i>Under Maintenance</span>
-        <span><i style="background:var(--cat-transit)"></i>Under Movement / Transit</span>
-        <span><i style="background:var(--faint)"></i>Other / Uncategorised</span>
+        <span><i style="background:#7A5BA6"></i>Failure / Under Repair</span>
+        <span><i style="background:#3F5F8F"></i>Under IOH/POH</span>
+        <span><i style="background:#5F7F5A"></i>Under Commissioning</span>
+        <span><i style="background:#B5543C"></i>Block / Line-Clear Not Availed</span>
+        <span><i style="background:#3B8A84"></i>Under Maintenance</span>
+        <span><i style="background:#C9A227"></i>Under Movement / Transit</span>
+        <span><i style="background:#94A3B8"></i>Other / Uncategorised</span>
       </div>
       <div class="searchbar">
         <select id="excTypeFilter">
@@ -2053,7 +2061,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <div class="kpirow" id="dsKpiRow"></div>
     <div class="card">
       <div class="cardhead">
-        <div><h3>Double-Shift Progress by Machine</h3><div class="cap">Days worked in double shift &bull; click a bar for the shift-by-shift log</div></div>
+        <div><h3>Double-Shift Progress by Machine</h3><div class="cap">Days worked in double shift (top 20) &bull; shifts over 12 hours written in red next to the bar &bull; click a bar for the shift-by-shift log</div></div>
       </div>
       <div class="chartwrap" style="height:340px"><div id="dsRosterChart" class="svgchart"></div></div>
     </div>
@@ -2316,10 +2324,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
         <div><h3>Contract Runway</h3><div class="cap" id="tcRunwayCap">Every agreement's full life &mdash; LOA issue to currency date &mdash; on one timeline &bull; click a bar for full agreement detail</div></div>
       </div>
       <div class="tc-runway-legend">
-        <span><i style="background:var(--bad)"></i>Expired, no renewal yet</span>
-        <span><i style="background:var(--bad)"></i>&nbsp;<i style="background:var(--good)" class="tc-rn-chip"></i>Expired, renewal in pipeline</span>
-        <span><i style="background:var(--warn)"></i>Expiring within 90 days</span>
-        <span><i style="background:var(--good)"></i>Valid</span>
+        <span><i style="background:var(--ch-bad)"></i>Expired, no renewal yet</span>
+        <span><i style="background:var(--ch-bad)"></i>&nbsp;<i style="background:var(--ch-good)" class="tc-rn-chip"></i>Expired, renewal in pipeline</span>
+        <span><i style="background:var(--ch-flag)"></i>Expiring within 90 days</span>
+        <span><i style="background:var(--ch-actual)"></i>Valid</span>
+        <span id="tcHatchLegend" style="display:none"><i style="background:repeating-linear-gradient(45deg,var(--ch-actual) 0 2px,#fff 2px 4px)"></i>Hatched: LOA date not in the sheet, start assumed 1 year before the currency date</span>
         <span><i style="background:var(--navy)"></i>Today</span>
       </div>
       <div class="chartwrap" id="tcRunwayWrap"><div id="tcRunwayChart" class="svgchart"></div></div>
@@ -2575,7 +2584,7 @@ function legendRow(el, items, color){
   el.appendChild(legend);
 }
 
-function svgBar(el, {labels, series, horizontal=false, stacked=false, pct=false, minHeight, onBarClick, scaleMode='shared', showValues, unitSuffix, valueFmt}){
+function svgBar(el, {labels, series, horizontal=false, stacked=false, pct=false, minHeight, onBarClick, scaleMode='shared', showValues, unitSuffix, valueFmt, flagAt}){
   if (!labels || !labels.length){ el.innerHTML = '<div class="emptynote">No data</div>'; return; }
   // unitSuffix: a constant string when every bar shares one unit of measure (e.g.
   // a single machine type), or a function (i)=>unit when each label/bar can have
@@ -2602,7 +2611,7 @@ function svgBar(el, {labels, series, horizontal=false, stacked=false, pct=false,
   const cols = c.palette;
   const svg = svgEl('svg', {viewBox:`0 0 ${w} ${h}`, width:'100%', height:h, preserveAspectRatio:'xMidYMid meet'});
   const margin = horizontal
-    ? {top:6, right:38, bottom:6, left: Math.min(Math.round(w*0.42), 190)}
+    ? {top:6, right:38 + ((typeof flagAt==='function' && labels.some((_,i)=> flagAt(i))) ? 58 : 0), bottom:6, left: Math.min(Math.round(w*0.42), 190)}
     : {top:10, right:8, bottom:36, left:36};
   const plotW = Math.max(w - margin.left - margin.right, 10);
   const plotH = Math.max(h - margin.top - margin.bottom, 10);
@@ -2676,6 +2685,8 @@ function svgBar(el, {labels, series, horizontal=false, stacked=false, pct=false,
           if (showVals){
             const t = svgEl('text',{x:margin.left+bw+5,y:y+barW*0.8/2+3.5,'font-size':9.5,fill:c.text});
             t.textContent = (pct? val.toFixed(1)+'%' : fmtV(val)) + (unitAt(i)?(' '+unitAt(i)):'');
+            const fl = (typeof flagAt==='function' && si===0) ? flagAt(i) : '';
+            if (fl){ const ts = svgEl('tspan',{fill: cssVar('--ch-bad')||'#C03939', 'font-weight':700, dx:6}); ts.textContent = fl; t.appendChild(ts); }
             svg.appendChild(t);
           }
         });
@@ -5151,7 +5162,7 @@ function renderFlAgeChart(){
     // Horizontal (age bands on the Y axis, with values) per the user 28-Nov-2026,
     // like the other category charts -- easier to read than 4 wide columns.
     labels: order, horizontal:true, showValues:true,
-    series:[{label:'Machines', data:order.map(k=>ab[k]||0), color:c.palette[1]}],
+    series:[{label:'Machines', data:order.map(k=>ab[k]||0), color: cssVar('--ch-actual')||c.palette[0]}],
     onBarClick:(i)=>drillMachines(`Fleet Age ${order[i]}`, 'Machines in this age band', m=>m.ageBucket===order[i])
   });
 }
@@ -6480,12 +6491,21 @@ function drawShortfallCharts(){
   safe('shortfall:rawSheet', drawShortfallRawCards);
 }
 
+// Exception categories in the same colours as the matching Reason-for-Shortfall
+// reasons (Dec-2026 redesign, 5D). Categories with no matching reason are grey.
+const EXC_CAT_COLORS = {
+  'Under IOH/POH':'#3F5F8F', 'Failure / Under Repair':'#7A5BA6', 'Under Maintenance':'#3B8A84',
+  'Not Availing Block (>5 days)':'#B5543C', 'Not Availing Block (<5 days)':'#D99A85',
+  'Line Clear Not Permitted':'#8E5A73', 'Under Movement / Transit':'#C9A227',
+  'GSU / Construction Block':'#7C8595', 'Under Commissioning':'#5F7F5A'
+};
+function excCatColor(cat){ return EXC_CAT_COLORS[cat] || '#A3ACB9'; }
 function drawExceptionsCharts(){
   const c = chartColors();
   const catCounts = Object.entries(DATA.exceptions.latestCatCounts).sort((a,b)=>b[1]-a[1]);
   svgBar(document.getElementById('excCatChart'), {
     labels: catCounts.map(x=>x[0]), horizontal:true, showValues:true,
-    series:[{label:'Machines', data:catCounts.map(x=>x[1]), color:c.palette[3]}],
+    series:[{label:'Machines', data:catCounts.map(x=>x[1]), colors:catCounts.map(x=> excCatColor(x[0]))}],
     onBarClick:(i)=>{ const cat = catCounts[i][0]; openExceptionsDrawer(e=>(e.CategoryLabel||e.Category)===cat); }
   });
   setupSrdenSections();
@@ -6763,7 +6783,8 @@ function drawDoubleShiftCharts(){
   const roster = [...ds.machineRollup].sort((a,b)=>b.days-a.days).slice(0,20);
   svgBar(document.getElementById('dsRosterChart'), {
     labels: roster.map(r=>r.machine), horizontal:true,
-    series:[{label:'Days', data:roster.map(r=>r.days), colors:roster.map(r=>r.over12hCount>0?c.palette[3]:c.palette[0])}],
+    series:[{label:'Days', data:roster.map(r=>r.days), color: cssVar('--ch-actual')||c.palette[0]}],
+    unitSuffix:'d', flagAt:(i)=> roster[i].over12hCount>0 ? `${roster[i].over12hCount} >12 h` : '',
     onBarClick:(i)=>openDoubleShiftMachineDrawer(roster[i].machine)
   });
 
@@ -6841,7 +6862,7 @@ function hydrateDynamicCaptions(){
   const rvSfMonths = fyMonthsPresent(DATA.progress.machines);
   const rvSfSpan = `${FY_MONTH_LABELS[rvSfMonths[0]]}&ndash;${FY_MONTH_LABELS[rvSfMonths[rvSfMonths.length-1]]} ${DATA.meta.fy||''}`;
   setHtml('rvSfCap', `${rvSfSpan} &bull; ${(DATA.shortfall.totalEntries||0).toLocaleString()} tagged Remarks entries`);
-  setHtml('excCatCap', `${esc(day)} &bull; click a bar for the machines`);
+  setHtml('excCatCap', `${esc(day)} &bull; same colour as the matching shortfall reason where the meaning is the same &bull; click a bar for the machines`);
   setText('excListTitle', `Exceptions — ${day}`);
 }
 
@@ -6985,6 +7006,7 @@ function renderUcGroupBox(){
     <div class="yoy-delta" style="background:var(--surface-2);color:var(--muted);">${rows.length} machine${rows.length===1?'':'s'}</div>
   </div>`;
 }
+function ucBarColor(){ return (DATA.unitCost && ucFy && ucFy !== DATA.unitCost.latestFy) ? (cssVar('--ch-prior')||'#94A3B8') : (cssVar('--ch-actual')||'#2455A4'); }
 function renderUcTypeCharts(){
   const unitEl = document.getElementById('ucTypeUnitChart');
   const dailyEl = document.getElementById('ucTypeDailyChart');
@@ -7006,13 +7028,13 @@ function renderUcTypeCharts(){
     if (dailyCapEl) dailyCapEl.innerHTML = `${esc(focus)} &bull; Rs/day, one bar per machine &bull; click a bar for that machine's full detail`;
     safe('ucTypeUnitChart', ()=> svgBar(unitEl, {
       labels: unitRows.map(m=>m.machine),
-      series:[{label:'Unit Cost (Rs)', data: unitRows.map(m=>m.unitCost||0), color: cssVar('--steel-2')}],
+      series:[{label:'Unit Cost (Rs)', data: unitRows.map(m=>m.unitCost||0), color: ucBarColor()}],
       horizontal:true, scaleMode:'perRow', unitSuffix:(i)=>'/'+(unitRows[i].unit||''), valueFmt: fmtRs,
       onBarClick:(i)=> openUcMachineDrawer(unitRows[i].machineKey),
     }));
     safe('ucTypeDailyChart', ()=> svgBar(dailyEl, {
       labels: dailyRows.map(m=>m.machine),
-      series:[{label:'Daily Cost (Rs)', data: dailyRows.map(m=>m.dailyCost||0), color: cssVar('--target')}],
+      series:[{label:'Daily Cost (Rs)', data: dailyRows.map(m=>m.dailyCost||0), color: ucBarColor()}],
       horizontal:true, scaleMode:'perRow', unitSuffix:'/day', valueFmt: fmtRs,
       onBarClick:(i)=> openUcMachineDrawer(dailyRows[i].machineKey),
     }));
@@ -7020,17 +7042,18 @@ function renderUcTypeCharts(){
   }
   if (wrapU) wrapU.style.height = '280px';
   if (wrapD) wrapD.style.height = '280px';
-  if (unitCapEl) unitCapEl.innerHTML = 'Average Rs per unit of progress, by type &bull; click a bar to see every machine of that type';
-  if (dailyCapEl) dailyCapEl.innerHTML = 'Average Rs/day (incurred regardless of output), by type &bull; click a bar to see every machine of that type';
+  const fyNote = (DATA.unitCost && ucFy && ucFy !== DATA.unitCost.latestFy) ? ` &bull; ${esc(ucFy)} (earlier year, shown in grey)` : '';
+  if (unitCapEl) unitCapEl.innerHTML = 'Average Rs per unit of progress, by type' + fyNote + ' &bull; click a bar to see every machine of that type';
+  if (dailyCapEl) dailyCapEl.innerHTML = 'Average Rs/day (incurred regardless of output), by type' + fyNote + ' &bull; click a bar to see every machine of that type';
   const u = ucTypeChartData('avgUnitCost');
   const d = ucTypeChartData('avgDailyCost');
   safe('ucTypeUnitChart', ()=> svgBar(unitEl, {
-    labels: u.labels, series:[{label:'Avg Unit Cost (Rs)', data:u.data, color: cssVar('--steel-2')}],
+    labels: u.labels, series:[{label:'Avg Unit Cost (Rs)', data:u.data, color: ucBarColor()}],
     horizontal:true, scaleMode:'perRow', valueFmt: fmtRs,
     onBarClick:(i)=> ucFocusType(u.labels[i]),
   }));
   safe('ucTypeDailyChart', ()=> svgBar(dailyEl, {
-    labels: d.labels, series:[{label:'Avg Daily Cost (Rs)', data:d.data, color: cssVar('--target')}],
+    labels: d.labels, series:[{label:'Avg Daily Cost (Rs)', data:d.data, color: ucBarColor()}],
     horizontal:true, scaleMode:'perRow', valueFmt: fmtRs,
     onBarClick:(i)=> ucFocusType(d.labels[i]),
   }));
@@ -7774,7 +7797,7 @@ function renderInfraTargetCharts(){
   // the RB circular gives no Rest House target at all for SWR, only a
   // Siding target and the Satellite Depot target now on the KPI row).
   safe('infraSidingTargetChart', ()=> svgBar(document.getElementById('infraSidingTargetChart'), {
-    labels: divs, series:[{label:'FY 2026-27 Target (new sidings)', data: divs.map(d=>(st.byDivision||{})[d]||0), color: cssVar('--target')}],
+    labels: divs, series:[{label:'FY 2026-27 Target (new sidings)', data: divs.map(d=>(st.byDivision||{})[d]||0), color: '#B8C2D0'}],
     onBarClick:()=>openInfraTargetDrawer('sidings')
   }));
 }
@@ -8778,9 +8801,9 @@ function renderTcRunway(){
   const rows = tc.agreements.map(a=>{
     const end = tcParseDate(a.effectiveCurrencyDate);
     if (!end) return null;
-    let start = tcParseDate(a.dateOfIssueOfLoa);
-    if (!start || start>=end) start = new Date(end.getFullYear()-1, end.getMonth(), end.getDate());
-    return {a, start, end};
+    let start = tcParseDate(a.dateOfIssueOfLoa), assumed = false;
+    if (!start || start>=end){ start = new Date(end.getFullYear()-1, end.getMonth(), end.getDate()); assumed = true; }
+    return {a, start, end, assumed};
   }).filter(Boolean).sort((x,y)=> x.end-y.end);
   if (!rows.length){ el.innerHTML = '<div class="emptynote">No agreement has a usable date to plot.</div>'; return; }
 
@@ -8814,7 +8837,11 @@ function renderTcRunway(){
     }
   }
 
-  const colorFor = {bad: cssVar('--bad'), warn: cssVar('--warn'), good: cssVar('--good'), neutral: c.text};
+  const colorFor = {bad: cssVar('--ch-bad')||cssVar('--bad'), warn: cssVar('--ch-flag')||cssVar('--warn'), good: cssVar('--ch-actual')||cssVar('--good'), neutral: c.text};
+  const defs = svgEl('defs', {});
+  const pat = svgEl('pattern', {id:'tcHatch', patternUnits:'userSpaceOnUse', width:6, height:6, patternTransform:'rotate(45)'});
+  pat.appendChild(svgEl('rect', {x:0, y:0, width:3, height:6, fill:'#ffffff', 'fill-opacity':0.75}));
+  defs.appendChild(pat); svg.appendChild(defs);
   rows.forEach((r,i)=>{
     const yTop = margin.top + i*rowH;
     const bx0 = xPos(r.start.getTime()), bx1 = xPos(r.end.getTime());
@@ -8822,11 +8849,12 @@ function renderTcRunway(){
     const cls = tcExpiryClass(r.a.expiryStatus);
     const g = svgEl('g', {class:'tc-runway-row'});
     const rect = svgEl('rect', {class:'tc-rn-bar', x:bx0, y:yTop+(rowH-bh)/2, width:Math.max(bx1-bx0,3), height:bh, rx:3, fill: colorFor[cls]||colorFor.neutral});
-    const tt = svgEl('title',{}); tt.textContent = `${r.a.firmName} — ${r.a.effectiveCurrencyDate} (${r.a.expiryStatus})`;
+    const tt = svgEl('title',{}); tt.textContent = `${r.a.firmName} — ${r.a.effectiveCurrencyDate} (${r.a.expiryStatus})${r.assumed ? ' — LOA date not in the sheet, start assumed' : ''}`;
     rect.appendChild(tt);
     g.appendChild(rect);
+    if (r.assumed) g.appendChild(svgEl('rect', {x:bx0, y:yTop+(rowH-bh)/2, width:Math.max(bx1-bx0,3), height:bh, rx:3, fill:'url(#tcHatch)', 'pointer-events':'none'}));
     if ((r.a.renewalProposals||[]).length && cls!=='good'){
-      g.appendChild(svgEl('circle', {cx:bx1+6, cy:yTop+rowH/2, r:3.2, fill:colorFor.good}));
+      g.appendChild(svgEl('circle', {cx:bx1+6, cy:yTop+rowH/2, r:3.2, fill:cssVar('--ch-good')||cssVar('--good')}));
     }
     const lblEl = svgEl('text', {x:margin.left-8, y:yTop+rowH/2+3.5, 'font-size':10, fill:c.text, 'text-anchor':'end'});
     const maxChars = Math.max(Math.floor((margin.left-12)/5.6), 4);
@@ -8846,6 +8874,8 @@ function renderTcRunway(){
   svg.appendChild(todayLbl);
 
   el.appendChild(svg);
+  const hl = document.getElementById('tcHatchLegend');
+  if (hl) hl.style.display = rows.some(r=> r.assumed) ? '' : 'none';
 }
 
 // ---------------------------------------------------------------------

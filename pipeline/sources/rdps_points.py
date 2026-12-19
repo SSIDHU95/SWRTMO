@@ -24,44 +24,113 @@ TABLE = "rdps_points"
 RDPS_FETCH_BUDGET_SECONDS = 240
 
 
+SELECT = "id,division,route,km,distance_m,lat,lon,station_code,station_name,review_notes"
+
+
 def fetch_rows(division=None):
-    """-> list of raw rdps_points rows. Pass division='MYS'/'SBC'/'UBL' to
-    fetch just one division's points (cheaper - this table can hold tens
-    of thousands of rows across all three); omit for everything.
+    """-> list of raw rdps_points rows, in the order division, route, km,
+    id -- exactly the order the database's own `order=division,route,km,id`
+    gives. Pass division='MYS'/'SBC'/'UBL' to fetch just one division's
+    points; omit for everything.
 
-    Fixed 14-Nov-2026: this table holds ~430,000 rows total (UBL 210,502
-    / SBC 173,018 / MYS 46,850) - far past supabase_client.fetch_rows()'s
-    old default `limit=20000`, which silently truncated every call here
-    to a small fraction of one division. `limit` is now raised well past
-    the real total (the fetch still stops as soon as a page comes back
-    short, via the pagination fix in supabase_client.fetch_rows() itself,
-    so this is just a safety ceiling, not the actual request size).
+    History: 14-Nov-2026 paging past the 1000-row cap; 26-Nov-2026 a
+    stable sort so no row is skipped or repeated; 1-Dec-2026 `id` added
+    as the last sort key (the survey sheet's own row order).
 
-    Fixed 26-Nov-2026: passes a stable `order` through to
-    supabase_client.fetch_rows() now - see that function's own 26-Nov-2026
-    docstring entry for why an unordered paginated fetch of this many rows
-    could silently skip/duplicate rows (confirmed: it was).
+    Changed 19-Dec-2026: that sorted, offset-paged download made the
+    database sort the whole ~430,000-row table again for each of its ~431
+    pages; it had grown to about 4 minutes and stopped at its 4-minute
+    limit on 19-Dec-2026 (the map was left out). Now:
+      1. every row is fetched in `id` order by
+         supabase_client.fetch_rows_by_id() (primary-key index, no sort,
+         four parts side by side, row count checked);
+      2. for each division + route that has a station code, the database
+         is asked to sort one of its rows by division, route
+         (`id=in.(...)&order=division,route`, one small request); and
+      3. order_like_database() puts all rows in division, route, km, id
+         order, taking the order of divisions and routes from step 2.
+    Why step 2: route names are text, and the database may sort text
+    differently from Python (spaces, punctuation, upper/lower case) --
+    on this data it does change results. The station list keeps the FIRST
+    row of each station code in this order
+    (network_map.build_stations_from_rdps), so the order of routes that
+    hold station codes must be exactly the database's. Within a route the
+    order is by numbers (km, id), which sort the same everywhere. The track
+    builder sorts routes and points itself, so the order of rows without a
+    station code does not change any line.
 
-    Changed 1-Dec-2026 (Task #117): also fetches `id` (the survey sheet's
-    own row order), with `id` added as the last sort key so rows sharing
-    a km come back in a fixed order. The station list keeps reading rows
-    in the same division/route/km order as before; the track builder
-    (sources/track_network.py) re-sorts each route by `id` itself."""
+    If the new download fails for any reason other than its time limit
+    (for example a request the server does not accept), the old sorted
+    download is used for that run, so a run is never worse than before."""
     params = f"&division=eq.{division}" if division else ""
-    return supabase_client.fetch_rows(
-        TABLE,
-        select="id,division,route,km,distance_m,lat,lon,station_code,station_name,review_notes",
-        params=params,
-        limit=500000,
-        order="division,route,km,id",
-        # Added 19-Dec-2026: a normal full fetch takes about 2 minutes. If
-        # Supabase is so slow that it needs more than 4, this fetch gives
-        # up (the map/infra map are left out for the day) rather than let
-        # page retries push the whole daily refresh past its 15-minute
-        # limit. Worst case, both callers each use 4 min + one page.
+    try:
+        rows = supabase_client.fetch_rows_by_id(
+            TABLE, select=SELECT, params=params,
+            time_budget_seconds=RDPS_FETCH_BUDGET_SECONDS,
+        )
+        return order_like_database(rows, _route_order_rows(rows))
+    except supabase_client.SupabaseFetchError as e:
+        if 'time limit' in str(e):
+            raise
+        supabase_client.log(f"WARN: fast rdps_points download failed ({e}); using the old sorted download this run.")
+        return supabase_client.fetch_rows(
+            TABLE, select=SELECT, params=params, limit=500000,
+            order="division,route,km,id", time_budget_seconds=RDPS_FETCH_BUDGET_SECONDS,
+        )
+
+
+def _has_station_code(r):
+    # Same test as network_map.build_stations_from_rdps(): blank or
+    # spaces-only codes are not stations.
+    return bool((r.get('station_code') or '').strip())
+
+
+def _route_order_rows(rows):
+    """One row per division + route that holds a station code, sorted by
+    the database itself (division, route). -> [{"id","division","route"}]"""
+    rep = {}
+    for r in rows:
+        if _has_station_code(r):
+            rep.setdefault((r.get('division'), r.get('route')), r['id'])
+    if not rep:
+        return []
+    ids = ",".join(str(i) for i in sorted(rep.values()))
+    got = supabase_client.fetch_rows(
+        TABLE, select="id,division,route", params=f"&id=in.({ids})",
+        limit=len(rep) + 1, order="division,route",
         time_budget_seconds=RDPS_FETCH_BUDGET_SECONDS,
     )
+    if len(got) != len(rep):
+        raise supabase_client.SupabaseFetchError(
+            f"rdps_points route order: asked for {len(rep)} rows, received {len(got)}.")
+    return got
 
+def order_like_database(rows, station_rows):
+    """Sort `rows` by division, route, km, id, where the order of divisions
+    and routes is the order in which they first appear in `station_rows`
+    (rows already in the database's own division, route order). Divisions/routes with no
+    station row follow in plain text order -- they hold no station code,
+    so their place changes no station and no track line. Missing values
+    sort last, as in the database (ascending order puts NULLs last)."""
+    div_rank, route_rank = {}, {}
+    for r in station_rows or []:
+        d = r.get('division')
+        div_rank.setdefault(d, len(div_rank))
+        route_rank.setdefault((d, r.get('route')), len(route_rank))
+    n_div, n_route = len(div_rank), len(route_rank)
+
+    def text_key(v):
+        return (1, '') if v is None else (0, v)
+
+    def key(r):
+        d, rt, km, rid = r.get('division'), r.get('route'), r.get('km'), r.get('id')
+        dk = (0, div_rank[d], (0, '')) if d in div_rank else (1, n_div, text_key(d))
+        rk = (0, route_rank[(d, rt)], (0, '')) if (d, rt) in route_rank else (1, n_route, text_key(rt))
+        kk = (1, 0.0) if km is None else (0, float(km))
+        ik = (1, 0) if rid is None else (0, rid)
+        return (dk, rk, kk, ik)
+
+    return sorted(rows or [], key=key)
 
 def _is_depot_tab(route):
     return bool(re.match(r'^\s*depots?\s*$', str(route or ''), re.I))

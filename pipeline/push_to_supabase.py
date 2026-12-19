@@ -261,9 +261,56 @@ def push_parts(payload_path):
     return names
 
 
+# ---------------------------------------------------------------------------
+# Added 19-Dec-2026: the saved copy of the map layers (survey stations and
+# track lines -- see sources/map_layers_cache.py). aggregate.py writes
+# map_layers_cache.json next to the payload only when that day's survey
+# download succeeded; it is stored here (one row kept) so a later refresh
+# whose download fails can still draw the maps. Never stops this step: the
+# payload and parts above are already pushed, and a missing table (before
+# map_layers_cache_setup.sql has been run) only means there is no saved
+# copy yet. Counts only in the log, which is public.
+MAP_LAYERS_TABLE = "map_layers_cache"
+MAP_LAYERS_FILE = "map_layers_cache.json"
+
+
+def push_map_layers_cache(payload_path):
+    path = os.path.join(os.path.dirname(os.path.abspath(payload_path)), MAP_LAYERS_FILE)
+    if not os.path.exists(path):
+        log("Map layers: no new copy to save this run (survey download not used today).")
+        return None
+    base_url = os.environ.get("SUPABASE_URL")
+    service_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+    if not base_url or not service_key:
+        log("Warning: map layers not saved (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY not set).")
+        return None
+    try:
+        with open(path) as f:
+            record = json.load(f)
+        status, resp_body = _insert(base_url, service_key, MAP_LAYERS_TABLE, record)
+        rows = json.loads(resp_body) if resp_body else []
+        new_id = (rows[0] if rows else {}).get("id")
+        if new_id is not None:
+            try:
+                _delete_other_rows(base_url, service_key, MAP_LAYERS_TABLE, new_id)
+            except (urllib.error.HTTPError, urllib.error.URLError) as e:
+                log(f"Warning: map layers saved, but removing the older copy failed: {e}")
+        log(f"Map layers saved to '{MAP_LAYERS_TABLE}': HTTP {status}, "
+            f"{record.get('stationCount')} station(s), {record.get('rowCount')} survey rows.")
+        return new_id
+    except urllib.error.HTTPError as e:
+        log(f"Warning: map layers not saved to '{MAP_LAYERS_TABLE}' (HTTP {e.code}). If the table "
+            f"has not been created yet, run map_layers_cache_setup.sql once; the maps still work, "
+            f"there is just no saved copy to fall back on.")
+    except Exception as e:
+        log(f"Warning: map layers not saved to '{MAP_LAYERS_TABLE}' ({e}).")
+    return None
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         print("Usage: python3 push_to_supabase.py <path-to-dashboard_payload.json>", file=sys.stderr)
         sys.exit(1)
     push(sys.argv[1])
     push_parts(sys.argv[1])
+    push_map_layers_cache(sys.argv[1])
