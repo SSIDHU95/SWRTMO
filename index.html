@@ -1506,6 +1506,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .psum-kpis{margin:0 0 20px;}
   .psum-kpis .kpi:focus-visible{outline:2px solid #17365D; outline-offset:2px;}
   .ctrlrow select{max-width:100%;}
+  .sfb-bars > div.sfb-badside{display:flex; align-items:flex-start; height:auto; min-height:11px; font-size:10.5px; color:#8A5A12; line-height:1.35;}
   .ch-seg button{font-family:var(--sans); font-size:12px; padding:5px 12px; border:0; background:var(--surface); color:var(--muted); cursor:pointer;}
   .ch-seg button.on{background:#17365D; color:#fff;}
   .attn{border:1px solid #E9D3A6; background:#FFF8EB; border-radius:6px; padding:8px 12px; margin:0 0 10px;}
@@ -3668,12 +3669,12 @@ function srdenNotesList(prefix, key){
         });
       });
     } else if (prefix === 'shortfallRaw' && typeof SFRAW !== 'undefined' && SFRAW){
-      const mws = (((DATA.rawSources||{}).shortfallReasonsRaw)||{}).machineWiseShortfall || {};
-      const ntRows = (mws.nonTamping||{}).rows || [];
-      if (!ntRows.some(r=> r.rowType === 'machine' && r.group)) notes.push('Covers tamping machines only: the non-tamping block of the Shortfall Reasons sheet has not been received.');
+      const cov = sfrawCoverage();
+      if (!cov.nonTamping) notes.push('Covers tamping machines only: the Shortfall Reasons sheet has no non-tamping machines in it.');
+      else if (!cov.tamping) notes.push('Covers non-tamping machines only: the Shortfall Reasons sheet has no tamping machines in it.');
       const r = sfrawFindSrden(key);
       (r ? r.machines : []).filter(e=> e.checkSheet).forEach(e=>{
-        notes.push(`${esc(e.matchedMachine||e.name)}: its machine-side reasons add up to ${Math.round(e.tmoSum)} days but the row's Total down Days is ${Math.round(e.sheetTmoTotal)} days. The message shows the reasons as entered; being verified.`);
+        sfrawSideChecks(e).forEach(c=> notes.push(`${esc(e.matchedMachine||e.name)}: its ${c.label.toLowerCase()} reasons add up to ${Math.round(c.sum)} days but the row's ${c.col} ${c.blank ? 'is blank' : 'is ' + Math.round(c.total) + ' days'}. Being verified.`));
       });
       const un = (SFRAW.matchStats && SFRAW.matchStats.unmatched) || [];
       const months = un.filter(n=> SRDEN_MONTH_RE.test(String(n).trim()));
@@ -3961,33 +3962,46 @@ function last15DaysHtml(m){
 // back to the Daily Progress sheet" for a single machine.
 // ---------------------------------------------------------------------
 function openMachineDetailDrawer(machineName, back){
+  // Common machine drawer (Package A, Dec-2026): one fixed set of sections
+  // whose order and open/collapsed state depend on which tab it was opened
+  // from; a compact "Needs attention" strip always comes first and is never
+  // collapsed. Every figure is the same as before -- only the layout changed.
   const m = DATA.progress.machines.find(x=>x.machine===machineName);
   if (!m) return;
   const months = fyMonthsPresent([m]);
   const monthLbls = fyMonthLabelsFor(months);
   const monthVals = months.map(k=> typeof m[k]==='number'? m[k] : 0);
-  const c = chartColors();
+  const activeSec = document.querySelector('section.module.active');
+  const ctx = (activeSec && activeSec.id ? activeSec.id.replace(/^mod-/,'') : '') || 'overview';
 
-  // Some machines (so far: BCM only) also carry a Turnout/T/O target alongside
-  // their Km target (added 08-Oct-2026 per the user's screenshot of the source
-  // sheet: "show both Km and T/O") -- fold it into the top summary as a
-  // breakdown so it's visible immediately, not just in the chart card below.
+  // ---- key figures (unchanged values; green/red at target only) ----
   const targetTxt = m.secondary ? `${fmtNum(m.targetToDate)} ${esc(m.unit||'')} + ${fmtNum(m.secondary.targetToDate)} ${esc(m.secondary.unit)}` : (m.targetToDate!=null? fmtNum(m.targetToDate)+' '+esc(m.unit||'') : '—');
   const achievedTxt = m.secondary ? `${fmtNum(m.actualToDate)} ${esc(m.unit||'')} + ${fmtNum(m.secondary.actualToDate)} ${esc(m.secondary.unit)}` : (m.actualToDate!=null? fmtNum(m.actualToDate)+' '+esc(m.unit||'') : '—');
-  let html = statRow([
+  const dq = dqMachineNotes(m);
+  const pctFlag = dq.some(n=>n.kind==='pct') ? ' &#9873;' : '';
+  const kpiHtml = statRow([
     {l:'Status', v:esc(m.status)}, {l:'Division', v:esc(m.workingAt||m.div)},
-    {l:'Progress to date', v:fmtPct(m.pct||0), cls:(m.pct>=1?'good':(m.pct>=0.85?'warn':'bad'))},
+    {l:'Progress to date', v:fmtPct(m.pct||0)+pctFlag, cls:(m.targetToDate>0 ? (m.pct>=1?'good':'bad') : '')},
     {l:'Sr.DEN', v:esc(m.srden||'—')},
     {l:'Target to date', v: targetTxt},
     {l:'Achieved to date', v: achievedTxt},
   ]);
-  html += dcard('Month-by-month: Target vs Progress', `${monthLbls[0]}&ndash;${monthLbls[monthLbls.length-1]} ${DATA.meta.fy||''} &bull; orange = target, green = met, red = shortfall`, `<div class="chartwrap" style="height:220px"><div id="mdMonthChart" class="svgchart"></div></div>`);
-  if (m.secondary){
-    html += dcard(`Month-by-month: Target vs Progress — Turnouts (T/O)`, 'This machine also carries a Turnout (T/O) target alongside its Km target', `<div class="chartwrap" style="height:220px"><div id="mdMonthChartSec" class="svgchart"></div></div>`);
-  }
 
+  // ---- month chart(s): Monthly / Cumulative ----
+  const hasMonthData = (m.targetMonth>0) || FY_MONTH_KEYS.some(k=> typeof m[k]==='number');
+  let monthHtml = hasMonthData
+    ? chMonthCardHtml('mdMonthChart', 'Month-by-month: Target vs Progress', `${DATA.meta.fy||''}, April to March &bull; ${esc(m.unit||'')}`)
+    : dcard('Month-by-month: Target vs Progress', null, '<div class="dcap">No monthly target and no month entries for this machine in the Cumulative Progress sheet.</div>');
+  if (m.secondary){
+    monthHtml += chMonthCardHtml('mdMonthChartSec', `Month-by-month — Turnouts (${esc(m.secondary.unit)})`, 'This machine also carries a Turnout (T/O) target alongside its Km target');
+  }
+  const monthOpts = {keys: FY_MONTH_KEYS, targets: FY_MONTH_KEYS.map(()=> m.targetMonth||0), actuals: FY_MONTH_KEYS.map(k=> typeof m[k]==='number'? m[k] : null), unitSuffix: m.unit||'', targetToDate: m.targetToDate, actualToDate: m.actualToDate};
+  const monthOptsSec = m.secondary ? {keys: FY_MONTH_KEYS, targets: FY_MONTH_KEYS.map(()=> m.secondary.targetMonth||0), actuals: FY_MONTH_KEYS.map(k=> typeof m.secondary[k]==='number'? m.secondary[k] : null), unitSuffix: m.secondary.unit||'', targetToDate: m.secondary.targetToDate, actualToDate: m.secondary.actualToDate} : null;
+
+  // ---- IOH / POH, deputation and the FY schedule (same content as before) ----
+  let iohHtml = '';
   if (m.iohPohStart){
-    html += dcard('IOH / POH', null, statRow([
+    iohHtml += dcard('IOH / POH', null, statRow([
       {l:'Location', v:esc(m.iohPohLocation||'—')},
       {l:'Started', v:esc(m.iohPohStart)},
       {l:'Total days designated', v:m.iohPohDays??'—'},
@@ -3996,26 +4010,13 @@ function openMachineDetailDrawer(machineName, back){
   }
   if ((m.status||'').startsWith('Deputed')){
     const given = monthVals.reduce((a,b)=>a+b,0);
-    html += dcard('Deputed Out', null, statRow([
+    iohHtml += dcard('Deputed Out', null, statRow([
       {l:'Home division', v:esc(m.homeDiv||'—')},
       {l:'Currently at', v:esc(m.workingAt||'—')},
       {l:`Progress given (${monthLbls[0]}–${monthLbls[monthLbls.length-1]})`, v:given.toFixed(1)+' '+esc(m.unit||'')},
     ]) + `<div class="dcap" style="margin-top:8px;">Exact deputation start date is not separately tracked in the source workbooks; figures above are the machine's recorded progress for FY2026-27 at its current location.</div>`);
   }
-
-  // Added 26-Nov-2026 per the user ("Whenever I click the data for a
-  // particular machine which has been planned, you can just show it
-  // there, like DT machine, how many days, how many required... All the
-  // details are there: whether it is first IOH, first POH, or second
-  // subsequent"): this is the FY2026-27 PLANNED schedule entry (from the
-  // Progress 2026-2027 sheet, via DATA.fleet.iohPohSchedule.currentYear),
-  // not the same thing as the "IOH / POH" card above (which is the
-  // Exception Sheet's live reconciled under-IOH/POH status) -- a machine
-  // can appear in one, the other, both, or neither. The matching IRTMM
-  // norm for this machine's type (the former standalone "IOH/POH Service
-  // Norms" card, now reference-only) is shown alongside so the actual vs.
-  // stipulated days are both visible in one place.
-  const cySched = DATA.fleet.iohPohSchedule && DATA.fleet.iohPohSchedule.currentYear;
+  const cySched = DATA.fleet && DATA.fleet.iohPohSchedule && DATA.fleet.iohPohSchedule.currentYear;
   const cyEvent = cySched && cySched.events.find(e=>e.machine===m.machine);
   if (cyEvent){
     const norm = iohPohNormFor(m.type);
@@ -4038,68 +4039,94 @@ function openMachineDetailDrawer(machineName, back){
     if (norm){
       body += `<div class="dcap" style="margin-top:8px;">IRTMM norm for ${esc(m.type||'this type')}: IOH ${norm.iohDays??'—'}d &bull; 1st POH ${norm.firstPohDays??'—'}d &bull; subsequent POH ${norm.subsequentPohDays??'—'}d &bull; IOH ${norm.iohHrs??'—'} hrs &bull; POH ${esc(norm.pohHrs??'—')} hrs${normDays!=null?` (this ${cyEvent.type==='IOH'?'IOH':'POH term'} is normally ${normDays} days)`:''}</div>`;
     }
-    html += dcard(`IOH/POH Schedule — FY ${esc(cySched.fy||'26-27')}`, `From the Progress ${esc(cySched.fy||'2026-27')} sheet`, body);
+    iohHtml += dcard(`IOH/POH Schedule — FY ${esc(cySched.fy||'26-27')}`, `From the Progress ${esc(cySched.fy||'2026-27')} sheet`, body);
   }
 
-  // exact match always safe; fuzzy (alnum/leading-zero) match only when this
-  // machine's key isn't shared by another real machine (see ensureMachineKeyIndex)
+  // ---- issue history (exceptions; same matching as before) ----
   const mKey = machineKeyJs(m.machine);
   const mKeyUnambiguous = ensureMachineKeyIndex()[mKey] === m.machine;
-  const excRows = (DATA.exceptions.latest||[]).filter(e=> e.Machine===m.machine || (mKeyUnambiguous && machineKeyJs(e.Machine)===mKey));
-  const sfEntries = (DATA.shortfall.catMachine? Object.entries(DATA.shortfall.catMachine).filter(([cat,list])=>list.some(x=>x[0]===m.machine)) : []);
-  html += dcard('Issue history', null,
+  const excRows = (DATA.exceptions && DATA.exceptions.latest||[]).filter(e=> e.Machine===m.machine || (mKeyUnambiguous && machineKeyJs(e.Machine)===mKey));
+  const sfEntries = (DATA.shortfall && DATA.shortfall.catMachine? Object.entries(DATA.shortfall.catMachine).filter(([cat,list])=>list.some(x=>x[0]===m.machine)) : []);
+  const issuesHtml = dcard('Issue history', null,
     (excRows.length? excRows.map(e=>`<div class="dmachine-card" style="cursor:default;"><div class="dmtop"><span class="dmname">${esc(e.Category)}</span><span class="dbadge bad">${e.DaysUnder??'—'}d</span></div><div class="dmmeta">Not working since ${esc(e.UnderSince||'—')} &bull; ${esc(e.Location||'')}</div><div class="eremark" style="margin-top:4px;">${esc(e.Remarks||'')}</div></div>`).join('')
-      : `<div class="dcap">No open exception logged for this machine as of ${esc((DATA.exceptions.latestDayLabel)||'the latest snapshot')}.</div>`) +
+      : `<div class="dcap">No open exception logged for this machine as of ${esc((DATA.exceptions && DATA.exceptions.latestDayLabel)||'the latest snapshot')}.</div>`) +
     (sfEntries.length? `<div class="dcap" style="margin-top:8px;">Also appears among the top machines for: ${sfEntries.map(([cat])=>esc(cat)).join(', ')} (${monthLbls[0]}&ndash;${monthLbls[monthLbls.length-1]} shortfall log).</div>` : '')
   );
 
-  // Added 25-Nov-2026 per the user: "whenever we click on a machine in the
-  // shortfall reasons thing, the exact breakup of this also we need here:
-  // how many days have been lost where" -- "connecting data" into this
-  // SAME universal machine drawer (used everywhere a machine name is
-  // clicked), not just from the Reason-for-Shortfall tab, so the day-by-
-  // reason breakdown is always one click away for any machine that has an
-  // entry in the separate "Shortfall Reasons" sheet. SFRAW is only built
-  // once the Reason-for-Shortfall tab has been drawn at least once in this
-  // session (lazy, like every other tab here) -- guarded so this drawer
-  // never breaks for someone who opens it before visiting that tab.
+  // ---- Shortfall Reasons sheet (only when that data has been received and built) ----
+  let sfrawE = null, shortfallHtml = '';
+  // As before: shown only once the Reason for Shortfall tab has been drawn
+  // in this session (that data is built there, for logins allowed that tab).
   if (typeof SFRAW !== 'undefined' && SFRAW && SFRAW.machineShortfall){
-    const sfrawE = SFRAW.machineShortfall.find(x=>x.matchedMachine===m.machine);
-    if (sfrawE){
-      html += dcard('Reason for Shortfall — Day Breakdown', `From the separate &ldquo;Shortfall Reasons&rdquo; sheet &bull; FY-to-date as of ${esc(SFRAW.asOf||'—')}`, sfrawEntityDetailHtml(sfrawE));
-    }
+    sfrawE = SFRAW.machineShortfall.find(x=>x.matchedMachine===m.machine) || null;
+    if (sfrawE) shortfallHtml = dcard('Reason for Shortfall — Day Breakdown', `From the separate &ldquo;Shortfall Reasons&rdquo; sheet &bull; FY-to-date as of ${esc(SFRAW.asOf||'—')}`, sfrawEntityDetailHtml(sfrawE));
+  }
+  const last15Html = last15DaysHtml(m);
+
+  // ---- Needs attention: operational / data verification / missing data ----
+  const op = [], dv = [], mi = [];
+  excRows.forEach(e=> op.push(`Open exception: <b>${esc(e.CategoryLabel||e.Category||'')}</b>${e.DaysUnder!=null?`, ${e.DaysUnder} days`:''}${e.UnderSince?` (since ${esc(e.UnderSince)})`:''}${e.Remarks?` &mdash; ${esc(String(e.Remarks).slice(0,110))}${String(e.Remarks).length>110?'&hellip;':''}`:''}`));
+  if (m.iohPohStart) op.push(`Under IOH/POH since ${esc(m.iohPohStart)}${m.iohPohLocation?' at '+esc(m.iohPohLocation):''}${m.iohPohDays!=null?` &mdash; ${m.iohPohDaysElapsed??'—'} of ${m.iohPohDays} days designated`:''}.`);
+  else if (m.status && m.status!=='Active') op.push(`Status: <b>${esc(m.status)}</b>${m.statusNote?' &mdash; '+esc(m.statusNote):''}.`);
+  dq.forEach(n=> dv.push(n.text));
+  if (sfrawE && sfrawE.checkSheet) sfrawSideChecks(sfrawE).forEach(c=> dv.push(`Shortfall Reasons sheet: the ${c.label.toLowerCase()} reasons add up to ${Math.round(c.sum)} days but the row's ${c.col} ${c.blank ? 'is blank' : 'is ' + Math.round(c.total) + ' days'}. Figures shown as entered; being verified.`));
+  const asOf = chPayloadDate();
+  const doneKeys = FY_MONTH_KEYS.filter(k=> chMonthState(k, asOf)==='done');
+  const fleetPresent = new Set(fyMonthsPresent());
+  const blanks = doneKeys.filter(k=> fleetPresent.has(k) && typeof m[k]!=='number');
+  if (m.targetToDate>0 && blanks.length){
+    mi.push(blanks.length===doneKeys.filter(k=>fleetPresent.has(k)).length ? 'No month entries in the Cumulative Progress sheet for this machine.' : `No entry (blank, not zero) for ${blanks.map(k=>FY_MONTH_LABELS[k]).join(', ')} in the Cumulative Progress sheet.`);
+  }
+  let attn = '';
+  if (op.length || dv.length || mi.length){
+    attn = `<div class="attn">` +
+      (op.length ? `<div class="grp"><div class="ah op">Operational</div><ul>${op.map(x=>`<li>${x}</li>`).join('')}</ul></div>` : '') +
+      (dv.length ? `<div class="grp"><div class="ah dq">Data being verified</div><ul>${dv.map(x=>`<li>${x}</li>`).join('')}</ul></div>` : '') +
+      (mi.length ? `<div class="grp"><div class="ah mi">Missing information</div><ul>${mi.map(x=>`<li>${x}</li>`).join('')}</ul></div>` : '') +
+      `</div>`;
   }
 
-  // Added 18-Nov-2026 per the user: "below the issue history, there should
-  // be the last 15 days' progress, day by day, as it has happened,
-  // connected with the monthly progress sheet." m.dailyLog comes from
-  // aggregate.py's monthly_machine.extract_monthly_machine_by_machine(),
-  // oldest-first, so the last 15 entries are the most recent 15 days
-  // this sheet has a value for (a number, or a short remark on a day
-  // with no numeric progress -- shown either way, same convention as
-  // the Network Map popup's "last team's progress"). Not every machine
-  // has a log (MDU/RBMV/UNI/RMV aren't tracked in this sheet at all) --
-  // the card is simply omitted for those.
-  html += last15DaysHtml(m);
+  // ---- sections and their order by entry point ----
+  const latest = Array.isArray(m.dailyLog) && m.dailyLog.length ? m.dailyLog[m.dailyLog.length-1] : null;
+  const SEC = {
+    month:    {title:'Month-by-month progress', sum: `${m.targetMonth?('Target / Month '+fmtNum(m.targetMonth)+' '+esc(m.unit||'')):'no monthly target'}`, html: monthHtml},
+    issues:   {title:'Issue history', sum: excRows.length ? `${excRows.length} open exception${excRows.length>1?'s':''}` : 'no open exception', html: issuesHtml},
+    last15:   {title:'Last 15 days', sum: latest ? `latest entry ${esc(fmtIsoDateShort(latest.date))}` : '', html: last15Html},
+    shortfall:{title:'Reason for Shortfall — day breakdown', sum: sfrawE ? `% Utilisation ${sfPctE(sfrawE,'util')} &bull; ${Math.round(sfrawE.totalDownDays)} down days${sfrawE.checkSheet?' &bull; being verified':''}` : '', html: shortfallHtml},
+    ioh:      {title:'IOH/POH, deputation and schedule', sum: m.iohPohStart ? 'under IOH/POH' : (cyEvent ? `planned ${esc(cyEvent.type||'')} ${esc(cyEvent.month||'')}` : ''), html: iohHtml},
+  };
+  const ORDER = {
+    overview:   [['month',1],['issues',1],['last15',1],['shortfall',0],['ioh',0]],
+    progress:   [['month',1],['last15',0],['shortfall',0],['issues',0],['ioh',0]],
+    shortfall:  [['shortfall',1],['issues',0],['month',0],['last15',0],['ioh',0]],
+    shortfallRaw:[['shortfall',1],['issues',0],['month',0],['last15',0],['ioh',0]],
+    exceptions: [['issues',1],['last15',1],['month',0],['shortfall',0],['ioh',0]],
+    fleet:      [['ioh',1],['issues',0],['month',0],['shortfall',0],['last15',0]],
+  };
+  const order = ORDER[ctx] || ORDER.overview;
+  let html = attn + kpiHtml;
+  order.forEach(([k, open])=>{
+    const sct = SEC[k];
+    if (!sct.html) return;                       // nothing to show (e.g. data not received for this login)
+    const isOpen = open || (k==='ioh' && !!m.iohPohStart) || (k==='issues' && excRows.length>0 && ctx!=='progress');
+    html += dsec('mdsec-'+k, sct.title, sct.sum, sct.html, isOpen);
+  });
 
-  // Added 18-Nov-2026 per the user: "when we go to any machine chart, you
-  // can write the full form of the machine at the top" -- m.typeFullName
-  // comes straight off aggregate.py's ph.MTYPE_FULL_NAME table.
   const typeLabel = m.typeFullName ? `${esc(m.type)} &mdash; ${esc(m.typeFullName)}` : esc(m.type);
   if (Array.isArray(back)) html = backBtn(back[0], back[1]) + html;
   openDrawer(m.machine, `${typeLabel} &bull; ${esc(m.tamping)}`, html);
-  const monthTargets = months.map(()=> m.targetMonth||0);
-  safe('mdMonthChart', ()=> svgTargetProgress(document.getElementById('mdMonthChart'), {
-    labels: monthLbls, targets: monthTargets, actuals: monthVals, unitSuffix: m.unit||''
-  }));
-  if (m.secondary){
-    const secMonthVals = months.map(k=> typeof m.secondary[k]==='number'? m.secondary[k] : 0);
-    const secMonthTargets = months.map(()=> m.secondary.targetMonth||0);
-    safe('mdMonthChartSec', ()=> svgTargetProgress(document.getElementById('mdMonthChartSec'), {
-      labels: monthLbls, targets: secMonthTargets, actuals: secMonthVals, unitSuffix: m.secondary.unit||''
-    }));
+  // Charts are drawn when their section is open (now, or when first opened).
+  const drawMonth = ()=>{
+    if (hasMonthData) chMonthCardDraw('mdMonthChart', monthOpts);
+    if (monthOptsSec) chMonthCardDraw('mdMonthChartSec', monthOptsSec);
+  };
+  const ms = document.getElementById('mdsec-month');
+  if (ms){
+    if (ms.open) drawMonth();
+    else ms.addEventListener('toggle', function once(){ if (ms.open){ ms.removeEventListener('toggle', once); drawMonth(); } });
   }
 }
+
 
 // ---------------------------------------------------------------------
 // Fleet Size drawer — by type, by division, by tamping split, with a
@@ -4850,9 +4877,11 @@ function renderSrdenBannerInto(prefix, opts){
   host.innerHTML = `<div class="cardhead"><div><h3>${heading}</h3><div class="cap">${cap}</div></div></div>
     <div class="srden-picker"><select id="${selId}">${keys.map(k=>`<option value="${esc(k)}" ${k===defaultKey?'selected':''}>${esc(k)} (${countFn(k)} ${countLabel})</option>`).join('')}</select></div>
     <div class="msgbox" id="${boxId}" style="max-height:170px;"></div>
-    <div class="msgbtns"><button class="btn primary" id="${openId}">Open full detail &amp; message &rarr;</button></div>`;
+    <div class="msgbtns"><button class="btn primary" id="${openId}">Open full detail &amp; message &rarr;</button></div>
+    <div id="${boxId}-notes"></div>`;
   const sel = document.getElementById(selId), box = document.getElementById(boxId), openBtn = document.getElementById(openId);
-  function render(){ box.textContent = messageFn(sel.value); }
+  const notesEl = document.getElementById(boxId+'-notes');
+  function render(){ box.textContent = messageFn(sel.value); if (notesEl) notesEl.innerHTML = srdenNotesHtml(prefix, sel.value); }
   sel.addEventListener('change', render);
   openBtn.addEventListener('click', ()=>openFn(sel.value));
   render();
@@ -6142,7 +6171,8 @@ function sfrawBuildEntities(rows){
         mcAvailableDays:0, divDownDays:0, totalDays:0, totalDownDays:0,
         // Package B: the sheet's own columns, kept as the sheet has them
         rowsN:0, blockGranted:0, sheetMcDown:0, sheetDivDown:0, sheetTotalDown:0, mcBlank:false, divBlank:false, totBlank:false,
-        mOk:true, dOk:true, sheetAvail1:null, sheetUtil1:null};
+        mOk:true, dOk:true, sheetAvail1:null, sheetUtil1:null,
+        noType: !row.group, sheetTmoTotal:0, hasSheetTmoTotal:false};
       SFRAW_CATS_ALL.forEach(c=>{ cur[c[0]] = 0; });
       entities.push(cur);
     }
@@ -6161,6 +6191,7 @@ function sfrawBuildEntities(rows){
     cur.mcAvailableDays += sfrawNum(row['M/c made available']);
     cur.divDownDays += sfrawNum(row['Div down days']);
     cur.totalDays += sfrawNum(row['Total days']);
+    if (typeof row['Total down Days'] === 'number'){ cur.sheetTmoTotal += row['Total down Days']; cur.hasSheetTmoTotal = true; }
     SFRAW_CATS_ALL.forEach(c=>{ cur[c[0]] += sfrawNum(row[c[3]]); });
     cur.totalDownDays = SFRAW_CATS_ALL.reduce((s,c)=>s+cur[c[0]], 0);
   });
@@ -6191,6 +6222,17 @@ function sfrawBuildEntities(rows){
     e.sheetMcDownShown = e.mcBlank ? null : e.sheetMcDown;
     e.sheetDivDownShown = e.divBlank ? null : e.sheetDivDown;
     if (!e.totBlank) e.totalDownDays = e.sheetTotalDown;
+    // Dec-2026: data checks, shown -- never used to hide or alter a row.
+    //  noType     = the row has no machine type in the sheet (e.g. the
+    //               month-wise table read below the tamping machines).
+    //  checkSheet = the machine-side reasons don't add up to the row's own
+    //               "Total down Days", or the division-side reasons don't add
+    //               up to its "Div down days" (whole days, so exact).
+    e.tmoSum = SFRAW_TMO_CATS.reduce((s,c)=>s+(e[c[0]]||0), 0);
+    e.divSum = SFRAW_DIV_CATS.reduce((s,c)=>s+(e[c[0]]||0), 0);
+    e.tmoOk = !e.hasSheetTmoTotal || Math.round(e.tmoSum) === Math.round(e.sheetTmoTotal);
+    e.divOk = Math.round(e.divSum) === Math.round(e.divDownDays);
+    e.checkSheet = !e.noType && (!e.tmoOk || !e.divOk);
   });
   return entities;
 }
@@ -6221,6 +6263,9 @@ function sfrawBuildData(){
     SFRAW_CATS_ALL.forEach(c=>{ tr[c[0]] = (tr[c[0]]||0) + e[c[0]]; });
     tr.machineCount++; tr.mcAvailableDays += e.mcAvailableDays; tr.divDownDays += e.divDownDays; tr.totalDays += e.totalDays; tr.totalDownDays += e.totalDownDays;
     tr.blockGranted = (tr.blockGranted||0) + (e.blockGranted||0);
+    tr.checkCount = (tr.checkCount||0) + (e.checkSheet ? 1 : 0); tr.noType = !!e.noType;
+    tr.sheetTmoTotal = (tr.sheetTmoTotal||0) + (e.hasSheetTmoTotal ? e.sheetTmoTotal : e.tmoSum);
+    tr.checkNames = (tr.checkNames||[]).concat(e.checkSheet ? [e.name] : []);
   });
   Object.values(typeMap).forEach(tr=>{
     tr.pctMachineAvailability = tr.totalDays ? Math.round(1000*tr.mcAvailableDays/tr.totalDays)/10 : null;
@@ -6289,8 +6334,15 @@ function sfrawBuildData(){
   };
 }
 
-function sfrawPctCls(p){ if (p==null) return ''; return p>=90?'good':(p>=75?'warn':'bad'); }
-function sfrawPctColor(p){ if (p==null) return 'var(--faint)'; return p>=90?'var(--good)':(p>=75?'var(--warn)':'var(--bad)'); }
+// Neutral since Dec-2026: the earlier green/amber/red used 90% / 75%
+// thresholds that were never agreed. Re-introduce here once approved.
+function sfrawPctCls(p){ return ''; }
+function sfrawPctColor(p){ return p==null ? 'var(--faint)' : 'var(--text)'; }
+function sfrawFlagHtml(e){
+  if (e.noType) return '<span class="ch-flag" title="This row has no machine type in the sheet, so it may not be a machine (for example a month-wise table read together with the machines).">ROW TO CHECK</span>';
+  if (e.checkSheet) return `<span class="ch-flag" title="${sfrawSideChecks(e).map(c=> `${c.label}: reasons ${Math.round(c.sum)} d vs ${c.col} ${c.blank ? 'blank' : Math.round(c.total) + ' d'}`).join('; ')} (being verified)">BEING VERIFIED</span>`;
+  return '';
+}
 function sfrawFindUtilRow(type){
   const norm = s=>String(s||'').toUpperCase().replace(/[-\s]/g,'');
   const nt = norm(type);
@@ -6299,29 +6351,50 @@ function sfrawFindUtilRow(type){
 function sfrawFindSrden(key){ return SFRAW.srdenRollup.find(r=>r.srden===key); }
 
 function sfrawEntityDetailHtml(e){
-  return statRow([
-    {l:'% Availability', v:(e.pctMachineAvailability??'—')+'%', cls:sfrawPctCls(e.pctMachineAvailability)},
-    {l:'% Utilisation', v:(e.pctUtilisation??'—')+'%', cls:sfrawPctCls(e.pctUtilisation)},
-    {l:'Total down days', v:Math.round(e.totalDownDays)},
-  ]) + `<div class="dcap" style="margin:10px 0 4px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;">Machine-side reasons</div>` +
-  SFRAW_TMO_CATS.map(c=>`<div class="drawer-row"><div class="t1">${esc(c[1])}</div><div class="t2">${Math.round(e[c[0]]||0)} days</div></div>`).join('') +
-  `<div class="dcap" style="margin:10px 0 4px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;">Division-side reasons</div>` +
-  SFRAW_DIV_CATS.map(c=>`<div class="drawer-row"><div class="t1">${esc(c[1])}</div><div class="t2">${Math.round(e[c[0]]||0)} days</div></div>`).join('');
+  // Dec-2026 redesign: three figures, then reason bars by side (shared
+  // colours). Figures as before; a row that doesn't add up says so.
+  const bars = (cats, title)=>{
+    const tot = cats.reduce((s,c)=>s+(e[c[0]]||0),0);
+    const mx = Math.max(1, ...cats.map(c=>e[c[0]]||0));
+    const rowsHtml = cats.filter(c=>(e[c[0]]||0)>0).map(c=>`<div class="sfx-rb"><span>${esc(c[1])}</span><div class="tr"><div class="fl" style="width:${((e[c[0]]||0)/mx*100).toFixed(1)}%;background:${c[2]}"></div></div><span class="n">${Math.round(e[c[0]]||0)}</span></div>`).join('');
+    return `<div class="sfx-sec">${title} &middot; ${Math.round(tot)} days as entered</div>` + (rowsHtml || '<div class="dcap">None recorded.</div>');
+  };
+  let note = '';
+  if (e.noType) note = `<div class="sfx-note">This row has no machine type in the Shortfall Reasons sheet, so it may not be a machine (for example a month-wise table read together with the machines).</div>`;
+  else if (e.checkSheet) note = `<div class="sfx-note">Being verified: ${sfrawSideChecks(e).map(c=> `${c.label.toLowerCase()} reasons ${Math.round(c.sum)} days against ${c.col} ${c.blank ? '(blank)' : Math.round(c.total)}`).join('; ')}. The figures below are as entered.</div>`;
+  return `<div class="sfx-kpis"><div><div class="l">% Availability</div><div class="v">${sfPctE(e,'avail')}</div></div><div><div class="l">% Utilisation</div><div class="v">${sfPctE(e,'util')}</div></div><div><div class="l">Down days</div><div class="v">${Math.round(e.totalDownDays)}</div><div class="s">${e.totBlank ? 'sum of reasons (sheet total blank)' : (e.checkSheet ? "sheet's Total Down Days" : '')}</div></div></div>` +
+    note + bars(SFRAW_TMO_CATS, 'Machine-side') + bars(SFRAW_DIV_CATS, 'Division-side') +
+    `<div class="dcap" style="margin-top:8px;">% Availability = days made available &divide; total days &bull; % Utilisation = (days made available &minus; division-side down days) &divide; days made available (as in the sheet)</div>`;
 }
-// "Connecting data": when this shortfall-sheet entity matched a real machine
-// on the Progress vs Target roster, clicking it opens that machine's full
-// cross-tab detail drawer (the SAME one used everywhere else on the site) --
-// not a dead end. The handful that don't match yet fall back to their own
-// figures only, clearly labelled as unmatched.
-function sfrawMachineRowHtml(e){
+// Lowest % utilisation first; rows to check (no machine type) at the end.
+function sfrawSortForList(rows){
+  return [...rows].sort((a,b)=> ((a.noType?1:0)-(b.noType?1:0)) || ((a.pctUtilisation??999)-(b.pctUtilisation??999)));
+}
+function sfPct1(v){ return (v == null || !isFinite(v)) ? '—' : Number(v).toFixed(1) + '%'; }
+function sfPctE(e, which){
+  const f = which === 'util' ? e.sheetUtil : e.sheetAvail;
+  return (f != null && isFinite(f)) ? pmxPct(f) : sfPct1(which === 'util' ? e.pctUtilisation : e.pctMachineAvailability);
+}
+function sfDays(v){ return v == null ? '—' : Math.round(v).toLocaleString('en-IN'); }
+function sfrawMachineListHtml(rows, back){
+  if (!rows || !rows.length) return '';
+  return `<div class="sfx-head"><div>Machine</div><div>% Utilisation</div><div>% Avail.</div><div>Down days<br>M/c + Div (sheet)</div></div>` + rows.map(e=> sfrawMachineRowHtml(e, back)).join('');
+}
+// "Connecting data": a shortfall-sheet row matched to a Progress vs Target
+// machine opens that machine's full drawer (the same one used everywhere);
+// rows not matched yet show their own figures, clearly labelled.
+function sfrawMachineRowHtml(e, back){
   const id = 'sfm'+Math.random().toString(36).slice(2,9);
   setTimeout(()=>{ const el=document.getElementById(id); if (el) el.addEventListener('click', ()=>{
-    if (e.matchedMachine) openMachineDetailDrawer(e.matchedMachine);
-    else openDrawer(e.name, `${esc(e.type||'Unknown type')} &bull; not yet matched to a Progress vs Target machine by name`, sfrawEntityDetailHtml(e));
+    if (e.matchedMachine) openMachineDetailDrawer(e.matchedMachine, back);
+    else openDrawer(e.name, `${esc(e.type||'Unknown type')} &bull; not yet matched to a Progress vs Target machine by name`, (Array.isArray(back) ? backBtn(back[0], back[1]) : '') + sfrawEntityDetailHtml(e));
   }); }, 0);
-  return `<div class="dmachine-card" id="${id}" style="cursor:pointer;">
-    <div class="dmtop"><span class="dmname">${esc(e.matchedMachine||e.name)}</span><span class="dbadge accent">${esc(e.type||'—')}</span></div>
-    <div class="dmmeta">${esc((e.divisions||[]).join(', ')||e.div||'—')} &bull; ${e.pctUtilisation!=null?e.pctUtilisation+'% utilised':'—'} &bull; ${Math.round(e.totalDownDays)} down days${e.matchedMachine?'':' &bull; <span style="color:var(--warn)">name not yet matched</span>'}</div>
+  const u = e.pctUtilisation;
+  return `<div class="sfx-row" id="${id}">
+    <div><span class="sfx-name">${esc(e.matchedMachine||e.name)}</span>${sfrawFlagHtml(e)}<div class="sfx-sub">${esc(e.type||'—')} &bull; ${esc((e.divisions||[]).join(', ')||e.div||'—')}${e.matchedMachine?'':' &bull; <span style="color:#8A5A12">name not yet matched</span>'}</div></div>
+    <div class="sfx-util"><div class="sfx-track"><div class="sfx-fill" style="width:${u!=null?Math.max(0,Math.min(100,u)):0}%"></div></div><span class="sfx-num">${sfPctE(e,'util')}</span></div>
+    <div class="sfx-num">${sfPctE(e,'avail')}</div>
+    <div class="sfx-num">${sfDays(e.sheetMcDownShown)} + ${sfDays(e.sheetDivDownShown)}</div>
   </div>`;
 }
 
@@ -6342,6 +6415,18 @@ function sfrawTop(vals, side, n){
   return side.map(([k,lab])=>[Math.round(vals[k]||0), lab]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]).slice(0,n).map(([v,lab])=>`${lab} ${v}`).join(', ');
 }
 function sfrawRatio(a, b){ return b ? a/b : null; }
+function sfrawSrdenChips(key){
+  const ms = ((SFRAW && SFRAW.machineShortfall) || []).filter(e=> e.srden === key);
+  if (!ms.length) return '';
+  const J = sfrawJurStats(ms), sum = f=> ms.reduce((s,e)=> s + (f(e)||0), 0);
+  return statRow([
+    {l:'Machines', v: ms.length},
+    {l:'% Availability', v: pmxPct(J.avail)},
+    {l:'% Utilisation', v: pmxPct(J.util)},
+    {l:'Machine-side down days', v: sfDays(sum(e=> e.sheetMcDown))},
+    {l:'Division-side down days', v: sfDays(sum(e=> e.sheetDivDown))},
+  ]);
+}
 function sfrawJurStats(ms){
   const A = ms.reduce((s,e)=>s+e.totalDays,0), M = ms.reduce((s,e)=>s+e.mcAvailableDays,0), G = ms.reduce((s,e)=>s+(e.blockGranted||0),0);
   return {avail: sfrawRatio(M, A), util: sfrawRatio(G, M)};
@@ -6423,7 +6508,7 @@ function sfrawOpenSrdenDrawer(key){
   const r = sfrawFindSrden(key);
   if (!r) return;
   openDrawer(key, `${r.machineCount} machines &bull; ${r.pctUtilisation}% utilised &bull; ${r.pctMachineAvailability}% available (Shortfall Reasons sheet) &bull; click any machine for full detail`,
-    r.machines.map(sfrawMachineRowHtml).join(''));
+    sfrawSrdenChips(key) + sfrawMachineListHtml(r.machines, ['Back to ' + key, ()=> sfrawOpenSrdenDrawer(key)]) + dcard('Drafted message', null, `<div class="msgbox">${esc(sfrawBuildSrdenMessage(key))}</div>` + srdenNotesHtml('shortfallRaw', key)));
 }
 function sfrawDrawSrdenBanner(){
   renderSrdenBannerInto('shortfallRaw', {
@@ -6442,18 +6527,27 @@ function sfrawDrawSrdenBanner(){
 function sfrawRenderAvailability(){
   const host = document.getElementById('sfAvailRow');
   if (!host) return;
+  // Dec-2026 redesign: kept as numbers (the values are close together, bars
+  // would add nothing), neutral colour, machine-days under each, Construction
+  // Line and Fleet Total set apart. Same click-through as before.
+  host.className = 'sfx-avail';
   host.innerHTML = SFRAW.availability.rows.map((r,i)=>{
     const label = r.division==='CN Line' ? 'Construction Line' : (r.division==='Total' ? 'Fleet Total' : r.division);
-    return `<div class="yoy-num" data-i="${i}" style="cursor:pointer;"><div class="v" style="color:${sfrawPctColor(r.pctAvailability)}">${r.pctAvailability}%</div><div class="l">${esc(label)}</div></div>`;
-  }).join('<div style="width:1px;background:var(--border);align-self:stretch;"></div>');
+    const sub = r.division==='Total' ? 'all divisions + construction' : (r.division==='CN Line' ? 'new-line construction' : 'division');
+    const md = (typeof r.totalMachineDays === 'number') ? `${r.totalMachineDays.toLocaleString('en-IN')} machine-days` : '';
+    return `<div class="yoy-num${r.division==='Total'?' tot':(r.division==='CN Line'?' cn':'')}" data-i="${i}" title="Click for the machines"><div class="l">${esc(label)} <span style="font-size:9.5px">&middot; ${sub}</span></div><div class="v">${r.pctAvailability!=null?r.pctAvailability+'%':'—'}</div><div class="s">${md}</div></div>`;
+  }).join('');
+  if (!document.getElementById('sfAvailDef')) host.insertAdjacentHTML('afterend', `<div class="dcap" id="sfAvailDef" style="margin-top:8px;">% Availability as given in the sheet's AVAILABILITY tab &bull; machine-days = Total Machine days &bull; no colour thresholds are applied</div>`);
   Array.from(host.querySelectorAll('.yoy-num')).forEach(el=>{
-    el.addEventListener('click', ()=>{
+    const openDiv = ()=>{
       const r = SFRAW.availability.rows[+el.dataset.i];
       const rows = r.division==='Total' ? SFRAW.machineShortfall : SFRAW.machineShortfall.filter(e=>(e.div===r.division) || (e.divisions||[]).includes(r.division));
-      const sorted = [...rows].sort((a,b)=>(a.pctUtilisation??999)-(b.pctUtilisation??999));
-      openDrawer(r.division==='CN Line'?'Construction Line':r.division, `${r.pctAvailability}% availability &bull; ${sorted.length} machine(s) &bull; click any machine for full detail`,
-        sorted.map(sfrawMachineRowHtml).join('') || '<div class="emptynote">No machine-level rows matched to this division.</div>');
-    });
+      const sorted = sfrawSortForList(rows);
+      const ttl = r.division==='CN Line' ? 'Construction Line' : (r.division==='Total' ? 'Fleet Total' : r.division);
+      openDrawer(ttl, `${r.pctAvailability}% availability &bull; ${sorted.length} row(s) &bull; lowest % utilisation first, rows to check at the end &bull; click any machine for full detail`,
+        sfrawMachineListHtml(sorted, ['Back to ' + ttl, openDiv]) || '<div class="emptynote">No machine-level rows matched to this division.</div>');
+    };
+    el.addEventListener('click', openDiv);
   });
 }
 
@@ -6486,34 +6580,118 @@ function sfrawRenderTypeStats(){
   }
 }
 
+// Which machines the Shortfall Reasons sheet actually covers, worked out from
+// the rows themselves (tamping / non-tamping as in SAMARTH's machine list).
+function sfrawCoverage(){
+  const typed = ((SFRAW && SFRAW.machineShortfall) || []).filter(e=>!e.noType);
+  const tamp = typed.filter(e=> e.tampingGroup === 'Tamping'), nont = typed.filter(e=> e.tampingGroup !== 'Tamping');
+  const types = list=> Array.from(new Set(list.map(e=>e.type))).sort();
+  return {n: typed.length, tamping: tamp.length, nonTamping: nont.length, tampTypes: types(tamp), nontTypes: types(nont)};
+}
+// Each side of a row whose reasons don't add up to the row's own total.
+function sfrawSideChecks(e){
+  const out = [];
+  if (e.noType) return out;
+  if (!e.tmoOk) out.push({side:'tmo', label:'Machine-side', col:'Total down Days', sum:e.tmoSum, total:e.sheetTmoTotal, blank:!e.hasSheetTmoTotal});
+  if (!e.divOk) out.push({side:'div', label:'Division-side', col:'Div down days', sum:e.divSum, total:e.divDownDays, blank:!!e.divBlank});
+  return out;
+}
+function sfrawCoverHtml(){
+  const ents = SFRAW.machineShortfall;
+  const typed = ents.filter(e=>!e.noType), untyped = ents.filter(e=>e.noType), chk = typed.filter(e=>e.checkSheet);
+  const cov = sfrawCoverage();
+  const part = (n, lbl, t)=> n ? `${n} ${lbl} (${t.map(esc).join(', ')})` : '';
+  return `<div class="sf-cover"><b>Covers:</b> ${typed.length} machines from the Machine-wise sheet &mdash; ` +
+    [part(cov.tamping, 'tamping', cov.tampTypes), part(cov.nonTamping, 'non-tamping', cov.nontTypes)].filter(Boolean).join('; ') +
+    (!cov.nonTamping ? ` &bull; <b>Not covered:</b> non-tamping machines (none in the sheet)` : '') +
+    (!cov.tamping ? ` &bull; <b>Not covered:</b> tamping machines (none in the sheet)` : '') +
+    (untyped.length ? ` &bull; ${untyped.length} rows without a machine type kept aside (marked ROW TO CHECK)` : '') +
+    (chk.length ? ` &bull; <span class="ch-flag" style="margin-left:0">BEING VERIFIED</span> ${chk.map(e=>esc(e.name)).join(', ')}: reasons don't add up to the row's totals` : '') + `</div>`;
+}
 function sfrawRenderTypeChart(){
+  // Redesigned Dec-2026: "Absolute days" (default) -- each row's down days
+  // in days on one common scale, machine-side and division-side as separate
+  // bars (never added into one bar); "By reason" -- reason totals ranked.
+  // Same figures and clicks as before; nothing converted to a share.
   const typeSel = document.getElementById('sfRawTypePicker');
   const type = typeSel.value;
-  const group = document.getElementById('sfRawReasonGroup').value;
-  const cats = group==='tmo' ? SFRAW_TMO_CATS : SFRAW_DIV_CATS;
-  document.getElementById('sfRawChartLegend').innerHTML = cats.map(c=>`<span><span class="sfraw-sw" style="background:${c[2]}"></span>${esc(c[1])}</span>`).join('');
-  let rows, getCats, onClickRow;
-  if (type){
-    rows = SFRAW.machineShortfall.filter(e=>(e.type||'UNKNOWN')===type).sort((a,b)=>(b.totalDownDays||0)-(a.totalDownDays||0));
-    getCats = e=> cats.map(c=>e[c[0]]||0);
-    onClickRow = i=>{ const e = rows[i]; if (e.matchedMachine) openMachineDetailDrawer(e.matchedMachine); else openDrawer(e.name, `${esc(e.type||'Unknown type')} &bull; not matched by name`, sfrawEntityDetailHtml(e)); };
-  } else {
-    rows = [...SFRAW.typeRollup].sort((a,b)=>(b.totalDownDays||0)-(a.totalDownDays||0));
-    getCats = t=> cats.map(c=>t[c[0]]||0);
-    onClickRow = i=>{ typeSel.value = rows[i].type; sfrawRenderTypeStats(); sfrawRenderTypeChart(); };
-  }
-  const maxTotal = Math.max(1, ...rows.map(r=>getCats(r).reduce((s,v)=>s+v,0)));
+  const side = document.getElementById('sfRawReasonGroup').value || 'both';
+  const viewEl = document.getElementById('sfRawView');
+  const view = viewEl ? ((viewEl.querySelector('button.on')||{}).dataset||{}).v || 'abs' : 'abs';
+  const sides = side==='both' ? ['tmo','div'] : [side];
+  const catsOf = sd=> sd==='tmo' ? SFRAW_TMO_CATS : SFRAW_DIV_CATS;
+  const coverEl = document.getElementById('sfRawCover');
+  if (coverEl) coverEl.innerHTML = sfrawCoverHtml();
+  const legendEl = document.getElementById('sfRawChartLegend');
+  legendEl.innerHTML = sides.map(sd=> `<span style="font-weight:700;color:var(--text)">${sd==='tmo'?'Machine-side:':'Division-side:'}</span>` + catsOf(sd).map(c=>`<span><span class="sfraw-sw" style="background:${c[2]}"></span>${esc(c[1])}</span>`).join('')).join('<span style="flex-basis:100%;height:0"></span>');
   const chart = document.getElementById('sfRawTypeChart');
-  chart.innerHTML = rows.map((r,i)=>{
-    const vals = getCats(r);
-    const total = vals.reduce((s,v)=>s+v,0);
-    const segs = vals.map((v,ci)=> v>0 ? `<div class="sfraw-seg" style="width:${(v/maxTotal*100).toFixed(2)}%;background:${cats[ci][2]}" title="${esc(cats[ci][1])}: ${Math.round(v)}"></div>` : '').join('');
-    const label = type ? (r.matchedMachine||r.name) : r.type;
-    return `<div class="sfraw-barrow" data-i="${i}"><div class="sfraw-bl">${esc(label)}</div><div class="sfraw-bwrap">${segs}</div><div class="sfraw-bn">${Math.round(total)} days</div></div>`;
-  }).join('') || '<div class="emptynote">No data</div>';
-  Array.from(chart.querySelectorAll('.sfraw-barrow')).forEach(el=>{
-    el.addEventListener('click', ()=> onClickRow(+el.dataset.i));
-  });
+  let rows, onClickRow, nameOf, subOf, isMachine = !!type;
+  if (type){
+    rows = SFRAW.machineShortfall.filter(e=>(e.type||'UNKNOWN')===type);
+    onClickRow = e=>{ if (e.matchedMachine) openMachineDetailDrawer(e.matchedMachine); else openDrawer(e.name, `${esc(e.type||'Unknown type')} &bull; not matched by name`, sfrawEntityDetailHtml(e)); };
+    nameOf = e=> e.matchedMachine||e.name;
+    subOf = e=> esc(((e.divisions||[]).join(', '))||'—') + (e.matchedMachine?'':' &bull; name not matched');
+  } else {
+    rows = [...SFRAW.typeRollup];
+    onClickRow = t=>{ typeSel.value = t.type; sfrawRenderTypeStats(); sfrawRenderTypeChart(); };
+    nameOf = t=> t.type;
+    subOf = t=> `${t.machineCount} ${t.noType?'rows':'machine'+(t.machineCount===1?'':'s')}`;
+  }
+  if (!rows.length){ chart.innerHTML = '<div class="emptynote">No data</div>'; return; }
+  const sumOf = (r, sd)=> catsOf(sd).reduce((s,c)=>s+(r[c[0]]||0),0);
+  const flagOf = r=> isMachine ? sfrawFlagHtml(r) : (r.noType ? '<span class="ch-flag">ROW TO CHECK</span>' : (r.checkCount ? `<span class="ch-flag" title="Includes ${esc((r.checkNames||[]).join(', '))}, whose reasons don't add up to the row's own totals.">BEING VERIFIED</span>` : ''));
+
+  if (view==='reason'){
+    const pool = (type ? rows : SFRAW.machineShortfall).filter(e=>!e.noType);
+    chart.innerHTML = `<div style="display:flex;gap:28px;flex-wrap:wrap;">` + sides.map(sd=>{
+      const cats = catsOf(sd);
+      const tot = {}; cats.forEach(c=> tot[c[0]] = pool.reduce((s,e)=>s+(e[c[0]]||0),0));
+      const mx = Math.max(1, ...Object.values(tot));
+      const bad = pool.filter(e=> sd==='tmo' ? !e.tmoOk : !e.divOk);
+      const sheetTot = pool.reduce((s,e)=> s + (sd==='tmo' ? (e.hasSheetTmoTotal ? e.sheetTmoTotal : e.tmoSum) : e.divDownDays), 0);
+      const sum = Object.values(tot).reduce((a,b)=>a+b,0);
+      const warn = bad.length ? `<div class="sfb-warn">&#9679; includes ${bad.map(e=>esc(e.name)).join(', ')}, whose reasons add up to ${Math.round(bad.reduce((s,e)=>s+(sd==='tmo'?e.tmoSum:e.divSum),0))} days against the row's own total of ${Math.round(bad.reduce((s,e)=>s+(sd==='tmo'?e.sheetTmoTotal:e.divDownDays),0))} days (being verified). Sum of reasons: ${Math.round(sum)} days; sheet's totals: ${Math.round(sheetTot)} days.</div>` : '';
+      return `<div style="flex:1;min-width:260px;"><div style="font-weight:700;font-size:12.5px;">${sd==='tmo'?'Machine-side':'Division-side'} reasons <span style="color:var(--muted);font-weight:400">${Math.round(sum)} days as entered</span></div>${warn}` +
+        [...cats].sort((a,b)=>tot[b[0]]-tot[a[0]]).map(c=>`<div class="sfr" data-r="${c[0]}" title="Click for the machines with ${esc(c[1])} days"><span>${esc(c[1])}${bad.some(e=>e[c[0]])?' <span style="color:#B7791F">&#9679;</span>':''}</span><div class="tr"><div style="height:11px;width:${(tot[c[0]]/mx*100).toFixed(1)}%;background:${c[2]}"></div></div><span class="n"><b>${Math.round(tot[c[0]])}</b></span></div>`).join('') + `</div>`;
+    }).join('') + `</div><div class="dcap" style="margin-top:8px;">Down days summed over ${pool.length} machine${pool.length===1?'':'s'}${type?' of this type':''}, as entered in the sheet &bull; rows without a machine type are left out here &bull; click a reason for the machines contributing to it</div>`;
+    Array.from(chart.querySelectorAll('.sfr[data-r]')).forEach(el=> el.addEventListener('click', ()=>{
+      const key = el.dataset.r, cat = SFRAW_CATS_ALL.find(c=>c[0]===key);
+      const list = pool.filter(e=> (e[key]||0)>0).sort((a,b)=>(b[key]||0)-(a[key]||0));
+      const ttl = `${cat?cat[1]:key} — down days by machine`;
+      const openR = ()=> openDrawer(ttl, `${list.length} machine(s) &bull; as entered in the Shortfall Reasons sheet &bull; click a machine for full detail`, sfrawMachineListHtml(list, ['Back to ' + (cat?cat[1]:key), openR]));
+      openR();
+    }));
+    return;
+  }
+
+  // Absolute days (default)
+  rows.sort((a,b)=> ((a.noType?1:0)-(b.noType?1:0)) || (sides.reduce((s,sd)=>s+sumOf(b,sd),0) - sides.reduce((s,sd)=>s+sumOf(a,sd),0)));
+  const maxSide = Math.max(1, ...rows.flatMap(r=> sides.map(sd=> sumOf(r, sd))), ...rows.map(r=> r.sheetTmoTotal||0));
+  chart.innerHTML = `<div class="sfb-row" style="cursor:default;border-bottom:1px solid var(--border);font-size:10.5px;color:var(--muted);padding:0 0 4px;"><div>${type?'Machine':'Machine type'}</div><div>Down days, one common day scale${sides.length>1?' (machine-side and division-side as separate bars)':''}</div><div style="text-align:right">${sides.map(sd=>sd==='tmo'?'M/c-side':'Div-side').join(' / ')} days</div></div>` +
+    rows.map((r,i)=>{
+      let bars = '';
+      const badSides = isMachine ? sfrawSideChecks(r) : [];
+      bars = `<div class="sfb-bars">` + sides.map(sd=>{
+        const bad = badSides.find(c=> c.side === sd);
+        const lbl = sides.length>1 ? `<span class="sd">${sd==='tmo'?'M/c':'Div'}</span>` : '';
+        if (bad) return `<div class="sfb-badside">${lbl}<span>No bar: reasons ${Math.round(bad.sum)} d (${catsOf(sd).filter(c=>r[c[0]]).map(c=>esc(c[1])+' '+Math.round(r[c[0]])).join(', ')||'none'}) vs ${bad.col} ${bad.blank ? 'blank' : Math.round(bad.total) + ' d'} &mdash; being verified</span></div>`;
+        const segs = catsOf(sd).map(c=>{ const v = r[c[0]]||0; return v>0 ? `<div class="seg" style="width:${(v/maxSide*100).toFixed(2)}%;background:${c[2]}" title="${esc(c[1])}: ${Math.round(v)} days"></div>` : ''; }).join('');
+        return `<div>${lbl}${segs}</div>`;
+      }).join('') + `</div>`;
+      if (!isMachine && r.checkCount){
+        const mach = SFRAW.machineShortfall.filter(e=> (e.type||'UNKNOWN') === r.type && e.checkSheet);
+        sides.forEach(sd=>{
+          const who = mach.filter(e=> sfrawSideChecks(e).some(c=> c.side === sd));
+          if (!who.length) return;
+          const sheetTot = SFRAW.machineShortfall.filter(e=> (e.type||'UNKNOWN') === r.type).reduce((s,e)=> s + (sd==='tmo' ? (e.hasSheetTmoTotal ? e.sheetTmoTotal : e.tmoSum) : e.divDownDays), 0);
+          bars += `<div class="sfb-warn">${sd==='tmo'?'Machine-side':'Division-side'}: sum of reasons ${Math.round(sumOf(r,sd))} d; sheet's total ${Math.round(sheetTot)} d (includes ${who.map(e=>esc(e.name)).join(', ')}, being verified)</div>`;
+        });
+      }
+      const nums = sides.map(sd=> Math.round(sumOf(r, sd))).join(' / ');
+      return `<div class="sfb-row" data-i="${i}"><div><div class="nm">${esc(nameOf(r))}${flagOf(r)}</div><div class="sb">${subOf(r)}</div></div><div>${bars}</div><div class="sfb-num"><b>${nums}</b><div class="sb">${r.totalDays ? r.totalDays.toLocaleString('en-IN')+' machine-days' : ''}</div></div></div>`;
+    }).join('') +
+    `<div class="dcap" style="margin-top:8px;">Days as entered in the Shortfall Reasons sheet &bull; flags mark rows being verified; they are shown, never hidden or changed &bull; click a row for its detail</div>`;
+  Array.from(chart.querySelectorAll('.sfb-row[data-i]')).forEach(el=> el.addEventListener('click', ()=> onClickRow(rows[+el.dataset.i])));
 }
 
 function sfrawSetupTypePicker(){
@@ -6527,6 +6705,8 @@ function sfrawSetupTypePicker(){
   sel.addEventListener('change', ()=>{ sfrawRenderTypeStats(); sfrawRenderTypeChart(); });
   const grp = document.getElementById('sfRawReasonGroup');
   if (grp) grp.addEventListener('change', sfrawRenderTypeChart);
+  const vw = document.getElementById('sfRawView');
+  if (vw && !vw.dataset.wired){ vw.dataset.wired = '1'; Array.from(vw.querySelectorAll('button')).forEach(b=> b.addEventListener('click', ()=>{ Array.from(vw.querySelectorAll('button')).forEach(x=> x.classList.toggle('on', x===b)); sfrawRenderTypeChart(); })); }
 }
 
 function drawShortfallRawCards(){
