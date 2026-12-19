@@ -20,8 +20,13 @@ Payload shape:
           "Duration (in Days) IOH": 30, "Duration (in Days) 1st POH": 75,
           "Duration (in Days) Subsequent POHs": 90, "Duration (in Days)
           IOH Hrs": 2000, "Duration (in Days) POH Hrs": "8000 , 14000"}]},
-      "currentYearProgress": {"poh": {...}|None, "ioh": {...}|None}  # not
-          read by run_pipeline.py's two functions - kept raw, unused here
+      "currentYearProgress": {"poh": {...}|None, "ioh": {...}|None,
+          "sheetName": "Progress 2026-2027", "fy": "2026-27"}  # read by
+          extract_current_year_progress() below
+      "pastYears": [{"sheetName": "2025-2026", "fy": "2025-26", "poh":
+          {...}, "ioh": {...}}, ...]  # earlier year tabs, oldest first,
+          same row shape; read by extract_iohpoh_yearly() below. Sent by
+          the 19-Dec-2026 version of the sync; absent before that.
     }
 
 Confirmed against the real uploaded workbook (the same file run_pipeline.
@@ -232,9 +237,18 @@ def extract_current_year_progress(payload, as_of=None):
     the Overdue-vs-Upcoming cutoff is deterministic."""
     as_of = as_of or datetime.date.today()
     cyp = (payload or {}).get('currentYearProgress') or {}
+    return _progress_rows(cyp, as_of)
+
+
+def _progress_rows(block, as_of):
+    """One year tab's {poh: {rows}, ioh: {rows}} block -> the row dicts
+    described in extract_current_year_progress(). Shared by the current-
+    year tab and the earlier year tabs (extract_iohpoh_yearly), so both
+    are read and classified by exactly the same rules."""
+    block = block or {}
     out = []
     for kind, key in (('POH', 'poh'), ('IOH', 'ioh')):
-        rows = ((cyp.get(key) or {}) or {}).get('rows') or []
+        rows = ((block.get(key) or {}) or {}).get('rows') or []
         for r in rows:
             machine = _g(r, 'MACHINE', 'Machine No.', 'Machine')
             if not machine:
@@ -270,6 +284,149 @@ def extract_current_year_progress(payload, as_of=None):
                 Status=status,
             ))
     return out
+
+
+# ---------------------------------------------------------------------------
+# IOH/POH done year by year (added 19-Dec-2026, Fleet Health tab's
+# "IOH/POH Done - Year on Year" card).
+#
+# Source: the IOH/POH Planning workbook's own year tabs -- the current-year
+# "Progress YYYY-YYYY" tab (payload.currentYearProgress) and the earlier
+# tabs "2025-2026", "2024-2025", ... (payload.pastYears, sent by the
+# 19-Dec-2026 sync). Every tab is read by _progress_rows(), so a machine
+# counts as done exactly when extract_current_year_progress() would call it
+# 'Completed' (a real completion date on record) -- the current year's
+# total therefore always equals the Fleet Health "Completed" figure.
+#
+# Counting rules, as approved with the user on 19-Dec-2026:
+#   - each machine is counted in the year of the tab it is listed in;
+#   - split three ways: IOH in SWR (section C), POH in SWR and POH at
+#     CPOH/RYP (sections A/B, told apart by "Planned At" naming CPOH/RYP);
+#   - the current year is compared with the SAME PART of the earlier years
+#     (completed from the start of the tab up to the same day and month),
+#     never a part-year against a full year;
+#   - "under way" (arrived, not yet completed) is reported for the current
+#     year only.
+# Returns None until at least one earlier year tab is present, so the
+# website keeps the card hidden rather than showing a single bar.
+# ---------------------------------------------------------------------------
+_FY_TAB_RE = re.compile(r'(\d{4})\s*[-/\u2013]\s*(\d{4}|\d{2})(?!\d)')
+YEARLY_CATS = ('iohSwr', 'pohSwr', 'pohCpoh')
+
+
+def _fy_label(text):
+    """'2025-2026' / 'Progress 2025-2026' / '2025-26' -> '2025-26'; None
+    for anything that is not a single financial year."""
+    m = _FY_TAB_RE.search(str(text or ''))
+    if not m:
+        return None
+    start, end_txt = int(m.group(1)), m.group(2)
+    end = int(end_txt) if len(end_txt) == 4 else int(str(start)[:2] + end_txt)
+    if end != start + 1:
+        return None
+    return f"{start}-{str(start + 1)[-2:]}"
+
+
+def _fy_of(day):
+    start = day.year if day.month >= 4 else day.year - 1
+    return f"{start}-{str(start + 1)[-2:]}"
+
+
+def _same_day_in_fy(fy_start, as_of):
+    """as_of's day and month, inside the financial year starting fy_start
+    (29 Feb falls back to 28 Feb in a non-leap year)."""
+    year = fy_start if as_of.month >= 4 else fy_start + 1
+    day = as_of.day
+    while True:
+        try:
+            return datetime.date(year, as_of.month, day)
+        except ValueError:
+            day -= 1
+
+
+def _yearly_cat(kind, planned_at):
+    if kind == 'IOH':
+        return 'iohSwr'
+    p = (planned_at or '').upper()
+    return 'pohCpoh' if ('CPOH' in p or 'RYP' in p) else 'pohSwr'
+
+
+def _num(v):
+    """A days figure as a number, or None (text such as 'NA' stays out
+    rather than being guessed)."""
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, (int, float)):
+        return int(v) if float(v).is_integer() else v
+    if isinstance(v, str) and re.fullmatch(r'\s*\d+(\.\d+)?\s*', v):
+        f = float(v)
+        return int(f) if f.is_integer() else f
+    return None
+
+
+def extract_iohpoh_yearly(payload, as_of=None):
+    """-> {asOf, currentFy, years: [{fy, current, done{iohSwr, pohSwr,
+    pohCpoh}, total, samePeriod{...}, samePeriodTotal, cutoff, underWay,
+    machines: [...]}, ...]} oldest first, or None when the payload carries
+    no earlier year tab yet. See the comment block above for the rules."""
+    as_of = as_of or datetime.date.today()
+    payload = payload or {}
+    current_fy = _fy_of(as_of)
+    current_start = int(current_fy[:4])
+
+    blocks = {}
+    cyp = payload.get('currentYearProgress') or {}
+    cyp_fy = cyp.get('fy') or _fy_label(cyp.get('sheetName')) or current_fy
+    if (cyp.get('poh') or {}).get('rows') or (cyp.get('ioh') or {}).get('rows'):
+        blocks[cyp_fy] = cyp
+    past = payload.get('pastYears') or []
+    if not isinstance(past, list):
+        past = []
+    n_past = 0
+    for b in past:
+        b = b or {}
+        fy = b.get('fy') or _fy_label(b.get('sheetName'))
+        if not fy or fy in blocks or int(fy[:4]) > current_start:
+            continue  # unlabelled, a repeat of a year already read, or a future year
+        blocks[fy] = b
+        n_past += 1
+    if not n_past:
+        return None
+
+    years = []
+    for fy in sorted(blocks):
+        fy_start = int(fy[:4])
+        is_current = fy == current_fy
+        cutoff = _same_day_in_fy(fy_start, as_of)
+        rows = _progress_rows(blocks[fy], as_of)
+        done, under = [], []
+        for r in rows:
+            item = dict(
+                machine=r['Machine'], kind=r['Kind'], cat=_yearly_cat(r['Kind'], r['PlannedAt']),
+                plannedAt=r['PlannedAt'], division=r['Division'] or r['DivisionRaw'],
+                arrival=r['DateOfArrival'], completion=r['DateOfCompletion'],
+                days=_num(r['TotalDays']), stipulated=_num(r['StipulatedDays']), term=r['Term'],
+            )
+            if r['Status'] == 'Completed':
+                done.append((_parse_any_date(r['DateOfCompletion']), item))
+            elif is_current and r['Status'] == 'Ongoing / Under Attention':
+                under.append(dict(item, underWay=True))
+        done.sort(key=lambda t: t[0])
+        same = [it for d, it in done if d <= cutoff]
+
+        def count(items):
+            return {c: sum(1 for it in items if it['cat'] == c) for c in YEARLY_CATS}
+
+        done_counts = count([it for _, it in done])
+        same_counts = count(same)
+        years.append(dict(
+            fy=fy, current=is_current,
+            done=done_counts, total=sum(done_counts.values()),
+            samePeriod=same_counts, samePeriodTotal=sum(same_counts.values()),
+            cutoff=cutoff.strftime('%d.%m.%Y'), underWay=len(under),
+            machines=[it for _, it in done] + under,
+        ))
+    return dict(asOf=as_of.strftime('%d.%m.%Y'), currentFy=current_fy, years=years)
 
 
 def extract_ioh_poh(payload):

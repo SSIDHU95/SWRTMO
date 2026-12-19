@@ -470,6 +470,11 @@ def extract_current_year_progress(base, as_of):
     return ioh_poh_planning.extract_current_year_progress(payload, as_of=as_of)
 
 
+def extract_iohpoh_yearly(base, as_of):
+    payload = _cached_payload(ioh_poh_planning)
+    return ioh_poh_planning.extract_iohpoh_yearly(payload, as_of=as_of)
+
+
 def extract_ioh_poh_letter(base, as_of):
     """No live table backs the current-year IOH/POH Dy.CE/TM office letter
     (a Word .docx with no Supabase equivalent) - degrades to None, same as
@@ -2186,6 +2191,26 @@ def run(outdir, as_of=None):
         p['fleet']['cpohPlanning'] = cpoh_planning
     else:
         p['fleet']['cpohPlanning'] = None
+
+    # IOH/POH done year by year (19-Dec-2026) -- see extract_iohpoh_yearly()
+    # in sources/ioh_poh_planning.py. Optional card: if it cannot be built,
+    # the refresh carries on and the website keeps the card hidden.
+    try:
+        iohpoh_yearly = extract_iohpoh_yearly(base, as_of)
+    except Exception as e:  # noqa: BLE001 - logged, never silently dropped
+        log(f"WARN: IOH/POH year-on-year figures could not be built ({e}) - that card stays hidden this refresh.")
+        iohpoh_yearly = None
+    p['fleet']['iohPohYearly'] = iohpoh_yearly
+    if iohpoh_yearly:
+        _cur = next((y for y in iohpoh_yearly['years'] if y['current']), None)
+        if _cur and _cur['total'] != completed_total:
+            log(f"WARN: IOH/POH year-on-year shows {_cur['total']} done for {_cur['fy']} but the "
+                f"Fleet Health Completed figure is {completed_total} - check the Progress tab.")
+        log("IOH/POH year on year: " + ", ".join(
+            f"{y['fy']} {y['total']}" + (f" (to {y['cutoff']}; same part of earlier years shown alongside)" if y['current'] else "")
+            for y in iohpoh_yearly['years']) + ".")
+    else:
+        log("IOH/POH year on year: no earlier year tab in the IOH/POH Planning data yet - that card stays hidden.")
 
     log(f"Fleet Health IOH/POH schedule: {len(current_events)} current-year events "
         f"(Progress {current_fy_label} sheet), {len(future_events)} future-year events "

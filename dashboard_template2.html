@@ -273,7 +273,14 @@
   }
   .searchbar input{flex:1; min-width:160px;}
 
-  footer{padding:22px 20px 40px; text-align:center; color:var(--faint); font-size:11px;}
+  footer{padding:22px 20px 40px; text-align:center; color:var(--faint); font-size:12px; font-weight:700; letter-spacing:.14em;}
+  .kpi.exc-kpi{border-left:4px solid var(--kc, #94A3B8);}
+  .kpi.exc-kpi.zero .val{color:var(--faint);}
+  .kpi .val .sm{font-size:20px; line-height:1.25; display:inline-block;}
+  .sf-avail-kpis{margin-bottom:0;}
+  .sf-avail-kpis .kpi.tot{border-left:3px solid #334155; background:#F8FAFC;}
+  .sf-avail-kpis .kpi.cn{border-style:dashed;}
+  .yr-note{font-size:12px; color:var(--muted); margin-top:8px; line-height:1.5;}
 
   /* ---- interactivity: clickable charts/kpis ---- */
   .kpi{cursor:pointer; transition:box-shadow var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-spring), border-color var(--dur-fast) var(--ease-out);}
@@ -1951,7 +1958,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
     <div class="kpirow" id="excKpiRow"></div>
 
-    <div class="card">
+    <div class="card" id="excListCard" hidden>
       <div class="cardhead">
         <div><h3 id="excListTitle">Exceptions</h3><div class="cap">Linear summary, colour-coded by type, with start date &bull; click any card for full remarks</div></div>
       </div>
@@ -1994,6 +2001,15 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <div class="cap" id="flHeaderCap">Primary source: IOH/POH Planning's own &ldquo;Progress 2026-27&rdquo; sheet (parent division, who's arrived, who's completed) &bull; not the Exception Sheet or Cumulative Progress Status. The current-FY schedule above, the all-fleet multi-year outlook (FY 27-30), and CPOH/RYP's own forward POH planning for FY 27-30 are all below, on this tab.</div>
     </div>
     <div class="kpirow" id="flKpiRow"></div>
+
+    <div class="card" id="flIohPohYearly" hidden>
+      <div class="cardhead">
+        <div><h3>IOH/POH Done &mdash; Year on Year</h3><div class="cap" id="flYrCap">From the IOH/POH Planning sheet&rsquo;s year tabs &bull; click a year for its machines</div></div>
+      </div>
+      <div class="ch-seg" id="flYrSeg" style="margin:2px 0 10px;"><button type="button" data-v="years" class="on">Year by year</button><button type="button" data-v="same">This year vs last year</button></div>
+      <div class="chartwrap" style="height:220px"><div id="flYrChart" class="svgchart"></div></div>
+      <div class="yr-note" id="flYrNote"></div>
+    </div>
 
     <div class="card">
       <h3>Fleet Age Distribution</h3>
@@ -2042,28 +2058,6 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <div class="cap" id="cpohHeaderCap">Dy.CE/TM's own forward proposal to Dy.CE/CPOH/RYP &bull; the current year's CPOH/RYP release status is in the &ldquo;Division-wise FY 2026-27 Schedule&rdquo; card above</div>
     </div>
     <div class="kpirow" id="cpohKpiRow"></div>
-    <div class="card">
-      <div class="cardhead">
-        <div><h3>Proposed for POH &mdash; FY 2027-28</h3><div class="cap">Firm proposal with engine-hours, governing reason and probable sparing month &bull; click a row for full detail</div></div>
-      </div>
-      <div class="tblwrap"><table id="cpohProposedTable"><thead><tr><th>Machine</th><th>Last POH</th><th class="num">EH Since Last POH</th><th>Governing Reason</th><th>Probable Sparing</th></tr></thead><tbody></tbody></table></div>
-    </div>
-    <div class="grid2">
-      <div class="card">
-        <div class="cardhead"><div><h3>Tentative &mdash; FY 2028-29</h3><div class="cap">Lighter detail, still provisional</div></div></div>
-        <div class="tblwrap"><table id="cpohTentative2829Table"><thead><tr><th>Machine</th><th>Type</th><th>Last POH</th></tr></thead><tbody></tbody></table></div>
-      </div>
-      <div class="card">
-        <div class="cardhead"><div><h3>Tentative &mdash; FY 2029-30</h3><div class="cap">Lighter detail, still provisional</div></div></div>
-        <div class="tblwrap"><table id="cpohTentative2930Table"><thead><tr><th>Machine</th><th>Type</th><th>Last POH Details</th></tr></thead><tbody></tbody></table></div>
-      </div>
-    </div>
-    <div class="card">
-      <div class="cardhead">
-        <div><h3>Tamping Unit Demand</h3><div class="cap">Which tamping unit each machine will need, and when &bull; same letter, FY 2027-28 &amp; 2028-29</div></div>
-      </div>
-      <div class="tblwrap"><table id="cpohTampingTable"><thead><tr><th>For FY</th><th>Tamping Type</th><th>Machine</th><th>Month</th><th>Make</th></tr></thead><tbody></tbody></table></div>
-    </div>
   </section>
 
   <!-- ============ DOUBLE-SHIFT ROSTER (separate module) ============ -->
@@ -2452,7 +2446,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   </section>
 </main>
 
-<footer>SAMARTH &mdash; South Western Automated Monitoring, Alerting &amp; Real-Time Track-Machine Hub &bull; built from Daily Progress, Cumulative Progress, Exception Sheet, IOH/POH Planning &amp; Machine Detail sheets &bull; snapshot, refresh on request</footer>
+<footer>SAMARTH</footer>
 
 <div class="drawer-mask" id="drawerMask"></div>
 <div class="drawer" id="drawer">
@@ -4184,8 +4178,8 @@ function openExceptionsDrawer(filterFn){
   }).join('');
   openDrawer(`Open Exceptions — ${esc(DATA.exceptions.latestDayLabel||'')}`, `${rows.length} machines &bull; click a card for the full issue history`, html);
 }
-function openExceptionDeepDrawer(e){
-  let html = backBtn('Back to Open Exceptions', ()=>openExceptionsDrawer());
+function openExceptionDeepDrawer(e, back){
+  let html = back ? backBtn(back[0], back[1]) : backBtn('Back to Open Exceptions', ()=>openExceptionsDrawer());
   html += statRow([
     {l:'Not working for', v: (e.DaysUnder??'—')+' days', cls:(e.DaysUnder>20?'bad':(e.DaysUnder>7?'warn':''))},
     {l:'Category', v: esc(e.CategoryLabel||e.Category)},
@@ -4439,8 +4433,7 @@ function renderKpis(){
     {l:'Deputed Out', v:deputed, hint:'click a machine for progress given', fn:()=>openDeputedOutDrawer()},
     (function(){ const X = PMX(), F = X && X.scopes.fleet, km = F && F.tamping.km;
       if (!km) return {l:'Overall % Progress', v:fmtPct(overallPct), hint:'by machine type, not division', fn:()=>openDivProgressDrawer()};
-      const sep = (F.tamping.separate||[]).map(d=>`${esc(d.type)} ${d.pText} (${esc(d.unit)})`).join(' &bull; ');
-      return {l:'Tamping Progress (Km)', v:km.pText, hint:(sep?sep+' &bull; ':'')+'non-tamping by type', fn:()=>openDivProgressDrawer()}; })(),
+      return {l:'Progress vs Target', v:`<span class="sm">${esc(X.periodLabel||'')}</span>`, hint:'tamping, UNI and non-tamping by type &bull; by division &bull; click for details', fn:()=>openDivProgressDrawer()}; })(),
     {l:'Open Exceptions', v:excOpen, hint:'click for full list', fn:()=>openExceptionsDrawer()},
   ];
   document.getElementById('kpiRow').innerHTML = kpis.map((k)=>
@@ -4665,13 +4658,14 @@ function renderPmxSummary(){
 function openPmxOverallDrawer(view){
   const X = PMX(), F = X.scopes.fleet; view = view || 'W';
   const km = F.tamping.km, kmTypes = new Set(km ? km.types : []);
-  let html = pmxScopeStats(F);
+  // Divisions first (19-Dec-2026), so a division's own figures are one click away.
+  let html = dcard('By Division', 'Working division = where the Daily Progress Sr.DEN sheet places each machine today &bull; Home division = its parent division &bull; click a division for its figures',
+    subNavHtml('pmxDivNav', ['Working division', 'Home division'], view==='W'?0:1) + `<div id="pmxDivRows">${pmxDivRows(view)}</div>`);
+  html += pmxScopeStats(F);
   html += chMonthCardHtml('pmxMonthChart', `Month-by-month — Tamping Km (${km ? km.types.join(', ') : '—'})`,
     'Km tamping types only, so no units are mixed &bull; target line = the sheet&rsquo;s Target / Month, added over these machines');
   html += dcard('By Machine Type', 'Fleet &bull; each type in its own unit &bull; where the sheet has its own total row for a type, that row is used',
     F.tamping.types.concat(F.nonTamping.types).map(d=>pmxTypeRow(d, ()=>openMachineTypeMonthlyDrawer(d.main ? d.type : `${d.type} (${d.unit})`, ['Back to Progress vs Target — SWR', ()=>openPmxOverallDrawer(view)]))).join(''));
-  html += dcard('By Division', 'Working division = where the Daily Progress Sr.DEN sheet places each machine today &bull; Home division = its parent division',
-    subNavHtml('pmxDivNav', ['Working division', 'Home division'], view==='W'?0:1) + `<div id="pmxDivRows">${pmxDivRows(view)}</div>`);
   openDrawer('Progress vs Target — SWR', `${esc(X.periodLabel)}, cumulative against pro-rata target`, html);
   wireSubNav('pmxDivNav', i=>{ const el = document.getElementById('pmxDivRows'); if (el) el.innerHTML = pmxDivRows(i===0?'W':'H'); });
   const ms = DATA.progress.machines.filter(m=>m.tamping==='Tamping' && kmTypes.has(m.type) && m.unit==='Km');
@@ -5020,17 +5014,41 @@ function openShortfallSrdenDrawer(key){
   });
 }
 
+// Exceptions tab KPI cards (19-Dec-2026): the total, then one card per type
+// in the Exception Sheet's own order; each opens a drawer with that type's
+// machines (the scrolling list card is no longer shown). Block and line
+// clear are separate cards; "Other" takes anything not in a named type, so
+// the cards always add up to the total.
+const EXC_KPI_TYPES = [
+  {k:'failure', l:'Failure / Under Repair', c:'#7A5BA6', f:e=> e.Type==='failure'},
+  {k:'iohpoh', l:'Under IOH/POH', c:'#3F5F8F', f:e=> e.Type==='iohpoh'},
+  {k:'commissioning', l:'Under Commissioning', c:'#5F7F5A', f:e=> e.Type==='commissioning'},
+  {k:'block', l:'Block Not Availed', c:'#B5543C', f:e=> e.Type==='block' && !/line\s*clear/i.test(e.CategoryLabel||e.Category||'')},
+  {k:'lineclear', l:'Line Clear Not Permitted', c:'#8E5A73', f:e=> e.Type==='block' && /line\s*clear/i.test(e.CategoryLabel||e.Category||'')},
+  {k:'maintenance', l:'Under Maintenance', c:'#3B8A84', f:e=> e.Type==='maintenance'},
+  {k:'transit', l:'Under Movement / Transit', c:'#C9A227', f:e=> e.Type==='transit'},
+  {k:'other', l:'Other / Uncategorised', c:'#94A3B8', f:e=> !['failure','iohpoh','commissioning','block','maintenance','transit'].includes(e.Type)},
+];
+function openExcTypeDrawer(t){
+  const rows = DATA.exceptions.latest.filter(t.f);
+  const reopen = ()=> openExcTypeDrawer(t);
+  const html = rows.length ? rows.map(e=>{
+    const id = 'ex'+Math.random().toString(36).slice(2,9);
+    setTimeout(()=>{ const el=document.getElementById(id); if(el) el.addEventListener('click', ()=>openExceptionDeepDrawer(e, ['Back to ' + t.l, reopen])); }, 0);
+    return `<div id="${id}">${excCardHtml(e)}</div>`;
+  }).join('') : '<div class="emptynote">No machine in this category in the Exception Sheet of this day.</div>';
+  openDrawer(`${t.l} — ${esc(DATA.exceptions.latestDayLabel||'')}`, `${rows.length} machine${rows.length===1?'':'s'} &bull; from the Exception Sheet &bull; click a card for the full remarks`, html);
+}
 function setupExceptionsTable(){
   const latest = DATA.exceptions.latest;
-  const reconciled = DATA.exceptions.iohPohReconciledCount;
-  const longestIohPoh = DATA.exceptions.longestIohPoh;
-  const kpis = [
-    {l:`Open Exceptions (${esc(DATA.exceptions.latestDay||'')})`, v:latest.length, hint:'click for full list', fn:()=>openExceptionsDrawer()},
-    {l:'Under IOH/POH (Exception Sheet)', v:reconciled, hint:(DATA.exceptions.iohPohStaleCount? `${DATA.exceptions.iohPohStaleCount} stale flag(s) cleared` : 'exception sheet is authoritative'), fn:()=>openIohPohDrawer()},
-    {l:'Longest Under IOH/POH', v: longestIohPoh? longestIohPoh.DaysUnder+' d' : '—', hint: longestIohPoh? esc(longestIohPoh.Machine) : '', fn:()=>openIohPohDrawer()},
-  ];
-  document.getElementById('excKpiRow').innerHTML = kpis.map(k=>`<div class="kpi"><div class="lbl">${k.l}</div><div class="val">${k.v}</div><div class="hint">${k.hint||''}</div></div>`).join('');
+  const kpis = [{l:`Open Exceptions (${esc(DATA.exceptions.latestDay||'')})`, v:latest.length, hint:'all types &bull; click for the full list', fn:()=>openExceptionsDrawer()}]
+    .concat(EXC_KPI_TYPES.map(t=>{ const n = latest.filter(t.f).length;
+      return {l:t.l, v:n, hint: n ? 'click for the machines' : 'none on this day', fn:()=>openExcTypeDrawer(t), c:t.c, zero:!n}; }));
+  document.getElementById('excKpiRow').innerHTML = kpis.map(k=>`<div class="kpi${k.c?' exc-kpi':''}${k.zero?' zero':''}"${k.c?` style="--kc:${k.c}"`:''}><div class="lbl">${k.l}</div><div class="val">${k.v}</div><div class="hint">${k.hint||''}</div></div>`).join('');
   Array.from(document.querySelectorAll('#excKpiRow .kpi')).forEach((el,i)=> el.addEventListener('click', kpis[i].fn));
+  const oldNote = document.getElementById('commissioningNote');
+  if (oldNote) oldNote.remove();
+  return;
 
   const longestComm = DATA.exceptions.longestCommissioning;
   if (longestComm && !document.getElementById('commissioningNote')){
@@ -5045,6 +5063,7 @@ function setupExceptionsTable(){
   document.getElementById('excTypeFilter').addEventListener('change', renderExcList);
 }
 function renderExcList(){
+  if (!document.getElementById('excTypeFilter') || !document.getElementById('excList')) return;
   const t = document.getElementById('excTypeFilter').value;
   const rows = DATA.exceptions.latest.filter(e=> !t || e.Type===t);
   const list = document.getElementById('excList');
@@ -5548,7 +5567,7 @@ function yoyRowState(r, machineLevel){
 // Paired quantity rows: last year (grey) and this year (navy), values
 // printed, the change in the type's own unit and %, and -- where only part
 // of a type could be compared -- the like-for-like change as well.
-function svgYoyPairRows(el, {rows, scaleMode, priorLbl, currentLbl, onRowClick}){
+function svgYoyPairRows(el, {rows, scaleMode, priorLbl, currentLbl, onRowClick, legendNotes}){
   const k = chKit();
   if (!rows || !rows.length){ el.innerHTML = '<div class="emptynote">No data</div>'; return; }
   const wrap = el.parentElement;
@@ -5602,9 +5621,9 @@ function svgYoyPairRows(el, {rows, scaleMode, priorLbl, currentLbl, onRowClick})
     svg.appendChild(g);
   });
   el.appendChild(svg);
-  const leg = [{sw: k.prior, label: priorLbl}, {sw: k.actual, label: currentLbl},
+  const leg = [{sw: k.prior, label: priorLbl}, {sw: k.actual, label: currentLbl}].concat(legendNotes || [
     {label: shared ? 'one scale for all rows (only meaningful within one unit)' : 'each row on its own scale; compare the printed figures across rows'},
-    {label: 'change in the type&rsquo;s own unit and %; &ldquo;like-for-like&rdquo; = machines compared in both years'}];
+    {label: 'change in the type&rsquo;s own unit and %; &ldquo;like-for-like&rdquo; = machines compared in both years'}]);
   if (rows.some(r=> !r.state || r.state !== 'ok')) leg.push({label: '\u2014 = not compared (reason given in the row)'});
   if (rows.some(r=> r.flag)) leg.push({label: '\u2691 = figures being verified (details in the machine drawer)'});
   chLegend(el, leg);
@@ -6386,15 +6405,15 @@ function sfrawRenderAvailability(){
   // Dec-2026 redesign: kept as numbers (the values are close together, bars
   // would add nothing), neutral colour, machine-days under each, Construction
   // Line and Fleet Total set apart. Same click-through as before.
-  host.className = 'sfx-avail';
+  host.className = 'kpirow sf-avail-kpis';
   host.innerHTML = SFRAW.availability.rows.map((r,i)=>{
     const label = r.division==='CN Line' ? 'Construction Line' : (r.division==='Total' ? 'Fleet Total' : r.division);
     const sub = r.division==='Total' ? 'all divisions + construction' : (r.division==='CN Line' ? 'new-line construction' : 'division');
     const md = (typeof r.totalMachineDays === 'number') ? `${r.totalMachineDays.toLocaleString('en-IN')} machine-days` : '';
-    return `<div class="yoy-num${r.division==='Total'?' tot':(r.division==='CN Line'?' cn':'')}" data-i="${i}" title="Click for the machines"><div class="l">${esc(label)} <span style="font-size:9.5px">&middot; ${sub}</span></div><div class="v">${r.pctAvailability!=null?r.pctAvailability+'%':'—'}</div><div class="s">${md}</div></div>`;
+    return `<div class="kpi${r.division==='Total'?' tot':(r.division==='CN Line'?' cn':'')}" data-i="${i}" title="Click for the machines"><div class="lbl">${esc(label)} &middot; ${sub}</div><div class="val">${r.pctAvailability!=null ? r.pctAvailability + '%' : '—'}</div><div class="hint">${md || '&nbsp;'}</div></div>`;
   }).join('');
   if (!document.getElementById('sfAvailDef')) host.insertAdjacentHTML('afterend', `<div class="dcap" id="sfAvailDef" style="margin-top:8px;">% Availability as given in the sheet's AVAILABILITY tab &bull; machine-days = Total Machine days &bull; no colour thresholds are applied</div>`);
-  Array.from(host.querySelectorAll('.yoy-num')).forEach(el=>{
+  Array.from(host.querySelectorAll('.kpi[data-i]')).forEach(el=>{
     const openDiv = ()=>{
       const r = SFRAW.availability.rows[+el.dataset.i];
       const rows = r.division==='Total' ? SFRAW.machineShortfall : SFRAW.machineShortfall.filter(e=>(e.div===r.division) || (e.divisions||[]).includes(r.division));
@@ -6662,6 +6681,7 @@ function drawFleetCharts(){
   // Planning on 08-Oct-2026 per the user's request; drawCpohPlanning() itself is
   // defined further down the file (function declarations hoist, so this call is safe).
   drawCpohPlanning();
+  safe('fleet:iohPohYearly', drawIohPohYearly);
 }
 
 // ---------------------------------------------------------------------
@@ -8676,10 +8696,10 @@ function renderCpohKpiRow(){
   const cp = DATA.fleet.cpohPlanning;
   if (!cp){ row.innerHTML = '<div class="kpi" style="cursor:default"><div class="lbl">CPOH/RYP Planning</div><div class="val">—</div><div class="hint">No CPOH/RYP planning letter found for this run</div></div>'; return; }
   const kpis = [
-    {l:'Proposed — 2027-28', v: cp.proposed2728.length, hint:'firm proposal, with governing reason', fn:()=>{ const el=document.getElementById('cpohProposedTable'); if (el) el.scrollIntoView({behavior:'smooth', block:'center'}); }},
-    {l:'Tentative — 2028-29', v: cp.tentative2829.length, hint:'provisional list', fn:()=>{ const el=document.getElementById('cpohTentative2829Table'); if (el) el.scrollIntoView({behavior:'smooth', block:'center'}); }},
-    {l:'Tentative — 2029-30', v: cp.tentative2930.length, hint:'provisional list', fn:()=>{ const el=document.getElementById('cpohTentative2930Table'); if (el) el.scrollIntoView({behavior:'smooth', block:'center'}); }},
-    {l:'Tamping Units Needed', v: cp.tampingDemand.length, hint:'FY 2027-28 & 2028-29 demand rows', fn:()=>{ const el=document.getElementById('cpohTampingTable'); if (el) el.scrollIntoView({behavior:'smooth', block:'center'}); }},
+    {l:'Proposed — 2027-28', v: cp.proposed2728.length, hint:'firm proposal, with governing reason &bull; click for the list', fn:()=> openCpohListDrawer('proposed')},
+    {l:'Tentative — 2028-29', v: cp.tentative2829.length, hint:'provisional list &bull; click for the list', fn:()=> openCpohListDrawer('t2829')},
+    {l:'Tentative — 2029-30', v: cp.tentative2930.length, hint:'provisional list &bull; click for the list', fn:()=> openCpohListDrawer('t2930')},
+    {l:'Tamping Units Needed', v: cp.tampingDemand.length, hint:'FY 2027-28 &amp; 2028-29 demand rows &bull; click for the list', fn:()=> openCpohListDrawer('tamping')},
   ];
   row.innerHTML = kpis.map(k=>`<div class="kpi"><div class="lbl">${k.l}</div><div class="val">${k.v}</div><div class="hint">${k.hint||''}</div></div>`).join('');
   Array.from(row.querySelectorAll('.kpi')).forEach((el,i)=> el.addEventListener('click', kpis[i].fn));
@@ -8701,8 +8721,8 @@ function renderCpohProposedTable(){
     tr.addEventListener('click', ()=>openCpohProposedDrawer(rows[i]));
   });
 }
-function openCpohProposedDrawer(r){
-  const html = statRow([
+function openCpohProposedDrawer(r, back){
+  const html = (back ? backBtn(back[0], back[1]) : '') + statRow([
     {l:'Division', v: esc(r.division||'—')}, {l:'Sr.DEN', v: esc(r.srden||'Not currently mapped')},
     {l:'Last POH', v: esc(r.lastPohDate||'—')}, {l:'Cum. Progress since', v: esc(r.cumProgress||'—')},
   ]) +
@@ -8728,6 +8748,90 @@ function renderCpohTampingTable(){
   tbody.innerHTML = rows.map(r=>`<tr>
     <td>${esc(r.forFy||'—')}</td><td>${esc(r.tampingType||'—')}</td><td>${esc(r.machine||'—')}</td><td>${esc(r.month||'—')}</td><td>${esc(r.requiredMake||'—')}</td>
   </tr>`).join('');
+}
+// IOH/POH done year on year (19-Dec-2026): counts of IOH and POH completed
+// in each financial year, as the IOH/POH Planning sheet lists them (its own
+// year tabs; a machine counts in the year whose tab lists it). The current
+// year is compared with the same part of last year (completed by the same
+// day and month), so a part-year is never set against a full year.
+let flYrView = 'years';
+const FL_YR_CATS = [['iohSwr', 'IOH in SWR', '#2455A4'], ['pohSwr', 'POH in SWR', '#7A93C2'], ['pohCpoh', 'POH at CPOH/RYP', '#17365D']];
+function flYrLabel(y){ return (y.current ? `${y.fy} (to ${y.cutoff.slice(0,5)})` : y.fy) + ` · ${y.total}`; }
+function drawIohPohYearly(){
+  const card = document.getElementById('flIohPohYearly');
+  const Y = DATA.fleet && DATA.fleet.iohPohYearly;
+  if (!card) return;
+  // hidden (not an inline style) until the refresh sends the year tabs, so the
+  // per-login card switches, which set inline styles, never show it empty.
+  card.hidden = !(Y && (Y.years||[]).length);
+  if (card.hidden) return;
+  if (typeof widgetAllowed === 'function' && !widgetAllowed('fleet', 'iohPohYearly')){ card.style.display = 'none'; return; }
+  const years = Y.years, el = document.getElementById('flYrChart'), note = document.getElementById('flYrNote');
+  Array.from(document.querySelectorAll('#flYrSeg button')).forEach(b=>{ b.classList.toggle('on', b.dataset.v === flYrView); b.onclick = ()=>{ flYrView = b.dataset.v; drawIohPohYearly(); }; });
+  const cur = years.find(y=> y.current), prev = cur ? years[years.indexOf(cur)-1] : null;
+  if (flYrView === 'years'){
+    el.parentElement.style.height = Math.max(years.length * 44 + 70, 200) + 'px';
+    svgBar(el, {labels: years.map(flYrLabel), horizontal:true, stacked:true, showValues:true,
+      series: FL_YR_CATS.map(([k, l, c])=>({label:l, data: years.map(y=> y.done[k]||0), color:c})),
+      onBarClick:(i)=> openIohPohYearDrawer(years[i].fy)});
+    const steps = years.filter(y=>!y.current).map((y,i,a)=> i ? `${y.fy}: ${y.total} (${y.total>=a[i-1].total?'+':''}${(100*(y.total-a[i-1].total)/a[i-1].total).toFixed(1)}% on ${a[i-1].fy})` : `${y.fy}: ${y.total}`);
+    note.innerHTML = `Full years &mdash; ${steps.join(' &bull; ')}` + (cur ? `<br>${cur.fy} to ${esc(cur.cutoff)}: <b>${cur.total}</b> done${cur.underWay ? `, ${cur.underWay} under way` : ''}${prev ? ` &bull; same part of ${prev.fy}: ${prev.samePeriodTotal}` : ''}` : '');
+  } else {
+    if (!cur || !prev){ el.innerHTML = '<div class="emptynote">No earlier year to compare with.</div>'; note.innerHTML = ''; return; }
+    const row = (label, a, b)=> ({label, prior:a, current:b, unit:'', state: a ? 'ok' : 'noprior', pct: a ? 100*(b-a)/a : null, note: a ? '' : 'none last year'});
+    svgYoyPairRows(el, {rows: [row('Total', prev.samePeriodTotal, cur.total)].concat(FL_YR_CATS.map(([k,l])=> row(l, prev.samePeriod[k]||0, cur.done[k]||0))),
+      scaleMode:'shared', priorLbl: `${prev.fy} (1 Apr – ${prev.cutoff.slice(0,5)})`, currentLbl: `${cur.fy} (1 Apr – ${cur.cutoff.slice(0,5)})`,
+      legendNotes: [{label: 'number of machines completed; change in machines and %'}],
+      onRowClick:()=> openIohPohYearDrawer(cur.fy)});
+    note.innerHTML = `Completed from 1 April up to the same day and month in each year &bull; ${prev.fy} as listed in its own year tab`;
+  }
+}
+function openIohPohYearDrawer(fy){
+  const Y = DATA.fleet.iohPohYearly, years = Y.years, y = years.find(v=> v.fy === fy);
+  if (!y) return;
+  const idx = years.indexOf(y);
+  const nav = 'flYrNav' + Math.random().toString(36).slice(2,7);
+  let html = subNavHtml(nav, years.map(v=> v.fy), idx);
+  html += statRow(FL_YR_CATS.map(([k,l])=> ({l, v: y.done[k]||0})).concat([{l: y.current ? 'Done so far' : 'Total done', v: y.total}]));
+  const cat = {iohSwr:'IOH in SWR', pohSwr:'POH in SWR', pohCpoh:'POH at CPOH/RYP'};
+  const rowHtml = r=>{
+    const over = (typeof r.days==='number' && typeof r.stipulated==='number') ? r.days - r.stipulated : null;
+    const sub = `${esc(r.division||'—')} &bull; ${esc(r.plannedAt||cat[r.cat])}${r.term?(' &bull; '+esc(r.term)):''} &bull; ${r.underWay ? 'arrived '+esc(r.arrival||'—')+', not yet completed' : esc(r.arrival||'—')+' &rarr; '+esc(r.completion||'—')}`;
+    const right = r.underWay ? 'under way' : (typeof r.days==='number' ? `${r.days} d${typeof r.stipulated==='number' ? ` / ${r.stipulated} d RDSO` : ''}` : '—');
+    return breakRow(r.machine, sub, `<span${over>0?' style="color:var(--ch-bad,#C03939)"':''}>${right}</span>`, null, null);
+  };
+  FL_YR_CATS.forEach(([k,l])=>{
+    const rs = y.machines.filter(r=> r.cat === k);
+    if (rs.length) html += dcard(`${l} — ${rs.filter(r=>!r.underWay).length} done${rs.some(r=>r.underWay)?`, ${rs.filter(r=>r.underWay).length} under way`:''}`, 'days taken / RDSO stipulated days, as in the sheet', rs.map(rowHtml).join(''));
+  });
+  openDrawer(`IOH/POH done — ${y.fy}`, `${y.current ? 'Up to '+esc(y.cutoff)+' &bull; ' : ''}as listed in the IOH/POH Planning sheet&rsquo;s ${esc(y.fy)} tab`, html);
+  wireSubNav(nav, j=> openIohPohYearDrawer(years[j].fy));
+}
+
+// CPOH/RYP planning cards open their lists in a drawer (19-Dec-2026).
+function openCpohListDrawer(which){
+  const cp = DATA.fleet.cpohPlanning || {};
+  const none = '<div class="emptynote">No entries found in the source letter.</div>';
+  if (which === 'proposed'){
+    const rows = cp.proposed2728 || [];
+    const back = ['Back to Proposed for POH — FY 2027-28', ()=>openCpohListDrawer('proposed')];
+    openDrawer('Proposed for POH — FY 2027-28', `Firm proposal with engine-hours, governing reason and probable sparing month &bull; ${rows.length} machines &bull; click a machine for full detail`,
+      dcard("Probable sparing month, in the letter's order", null, rows.map(r=> breakRow(r.machine,
+        `${/^\d/.test(r.lastPohDate||'') ? 'Last POH ' + esc(r.lastPohDate) : esc(r.lastPohDate||'—')}${r.ehSinceLastPoh && r.ehSinceLastPoh !== '-' ? ` &bull; ${esc(r.ehSinceLastPoh)} EH since last POH` : ''} &bull; ${esc(r.governingReason||'—')}`,
+        esc(r.probableSparingMonth||'—'), null, ()=> openCpohProposedDrawer(r, back))).join('') || none));
+  } else if (which === 't2829' || which === 't2930'){
+    const rows = (which === 't2829' ? cp.tentative2829 : cp.tentative2930) || [];
+    const fy = which === 't2829' ? '2028-29' : '2029-30', fld = which === 't2829' ? 'lastPohDate' : 'lastPohDetails';
+    openDrawer(`Tentative — FY ${fy}`, `Lighter detail, still provisional &bull; ${rows.length} machines`,
+      dcard('Machines', 'type &bull; last POH, as in the letter', rows.map(r=> breakRow(r.machine,
+        `${esc(r.type||'—')} &bull; ${/^\d/.test(r[fld]||'') ? 'last POH ' + esc(r[fld]) : esc(r[fld]||'—')}`, r.srden ? `<span class="dbadge">${esc(r.srden)}</span>` : '', null, null)).join('') || none));
+  } else {
+    const rows = cp.tampingDemand || [];
+    const fys = [...new Set(rows.map(r=> r.forFy || '—'))];
+    openDrawer('Tamping Unit Demand', `Which tamping unit each machine will need, and when &bull; same letter &bull; ${rows.length} rows`,
+      fys.map(fy=> dcard(`FY ${fy}`, null, rows.filter(r=> (r.forFy||'—') === fy).map(r=> breakRow(r.machine||'—',
+        `${esc(r.tampingType||'—')} &bull; ${esc(r.requiredMake||'—')}`, esc(r.month||'—'), null, null)).join(''))).join('') || none);
+  }
 }
 function drawCpohPlanning(){
   renderCpohKpiRow();
@@ -10779,8 +10883,11 @@ function animateKpiValue(el){
   let raw = el.dataset.mpTrueValue;
   if (raw === undefined){
     raw = (el.textContent || '').trim();
-    el.dataset.mpTrueValue = PLAIN_NUMBER_RE.test(raw) ? raw : '';
+    el.dataset.mpTrueValue = PLAIN_NUMBER_RE.test(raw.replace(/%$/, '')) ? raw : '';
   }
+  // A trailing % (e.g. "91.7%") counts up like a plain number, and keeps its sign.
+  const pctSuffix = /%$/.test(raw || '') ? '%' : '';
+  if (pctSuffix) raw = raw.slice(0, -1);
   if (!raw || !PLAIN_NUMBER_RE.test(raw)) return;
   const myToken = (el._mpToken = (el._mpToken || 0) + 1);
   const hasComma = raw.indexOf(',') !== -1;
@@ -10794,15 +10901,15 @@ function animateKpiValue(el){
     parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     return parts.join('.');
   };
-  el.textContent = fmt(0);
+  el.textContent = (fmt(0)) + pctSuffix;
   const dur = 600;
   const t0 = performance.now();
-  function settle(){ if (el._mpToken !== myToken) return; el.textContent = raw; }
+  function settle(){ if (el._mpToken !== myToken) return; el.textContent = (raw) + pctSuffix; }
   function tick(now){
     if (el._mpToken !== myToken) return; // superseded by a newer cycle -- stop writing
     const p = Math.min(1, (now - t0) / dur);
     const eased = 1 - Math.pow(1 - p, 3); // ease-out cubic
-    el.textContent = fmt(target * eased);
+    el.textContent = (fmt(target * eased)) + pctSuffix;
     if (p < 1) requestAnimationFrame(tick);
     else settle(); // land on the exact original string, never a rounding drift
   }
