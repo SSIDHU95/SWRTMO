@@ -56,6 +56,25 @@
   .toolbar input[type=search]{min-width:220px; flex:1 1 220px; max-width:360px;}
   .toolbar .count{margin-left:auto;}
   .tblwrap{overflow-x:auto; -webkit-overflow-scrolling:touch;}
+  .dc-sum{display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin:6px 0 4px;}
+  .dc-sum a{display:block; border:1px solid var(--border); border-radius:6px; padding:10px 12px; text-decoration:none; color:var(--text); background:var(--surface);}
+  .dc-sum a:hover{background:var(--surface-2);}
+  .dc-sum .n{font-size:20px; font-weight:800; margin-top:2px;}
+  .dc-sum .l{font-size:11.5px; color:var(--muted); font-weight:600;}
+  .dc-sum .na{font-size:12.5px; font-weight:700; color:var(--warn); margin-top:4px;}
+  .dc-h{display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap;}
+  .dc-sec{font-size:12px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin:16px 0 6px;}
+  .dc-state{border:1px dashed var(--border); border-radius:6px; padding:10px 12px; font-size:13px; color:var(--muted); background:var(--surface-2);}
+  .dc-state.err{border-color:#FCA5A5; color:var(--bad); background:var(--bad-bg);}
+  .dc-list{margin:4px 0 0 20px; padding:0; font-size:13px; line-height:1.55;}
+  .dc-ok{font-size:13px; color:var(--good); font-weight:600;}
+  table.dc td, table.dc th{padding:7px 9px; font-size:12.5px; vertical-align:top;}
+  .late{color:#8A5A12; background:#FFF8EB; border:1px solid #E3C384;}
+  .pill.ok{background:#EAF5EE; color:#15803D;}
+  .pill.lt{background:#FFF8EB; color:#8A5A12;}
+  .pill.nr{background:var(--surface-2); color:var(--faint);}
+  .banner{border-radius:6px; padding:10px 12px; font-size:13px; margin-bottom:12px; border:1px solid var(--border); background:var(--surface-2);}
+  .banner.late{border-color:#E3C384;}
   .btn:focus-visible, .toolbar input:focus-visible, .toolbar select:focus-visible{outline:2px solid #17365D; outline-offset:2px;}
   .toast{position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--navy); color:#fff; padding:12px 20px; border-radius:10px; font-size:13.5px; font-weight:600; box-shadow:var(--shadow-md); opacity:0; pointer-events:none; transition:all .25s ease; z-index:500; max-width:80vw;}
   .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
@@ -270,6 +289,8 @@
     <div class="navtabs">
       <button class="active" data-pane="users" onclick="showPane('users',this)">Users &amp; Access</button>
       <button data-pane="log" onclick="showPane('log',this)">Login Activity</button>
+      <button data-pane="checks" onclick="showPane('checks',this)">Data checks</button>
+      <button data-pane="sync" onclick="showPane('sync',this)">Sheet sync</button>
     </div>
 
     <div id="pane-users">
@@ -313,6 +334,22 @@
           <thead><tr><th>Email</th><th>Signed in at</th></tr></thead>
           <tbody id="logBody"><tr><td colspan="2" class="muted">Loading…</td></tr></tbody>
         </table></div>
+      </div>
+    </div>
+
+    <div id="pane-checks" style="display:none;">
+      <div class="card">
+        <div class="dc-h"><h2>Data checks</h2><span class="muted" id="dcWhen"></span></div>
+        <div class="sub">Rows where a sheet disagrees with itself, and what could not be placed on the maps. The dashboard shows the sheets&rsquo; figures as entered and no longer flags these; please correct them in the sheet. Only admins see this page.</div>
+        <div id="dcBody"><div class="muted">Loading…</div></div>
+      </div>
+    </div>
+
+    <div id="pane-sync" style="display:none;">
+      <div class="card">
+        <div class="dc-h"><h2>Sheet sync</h2><span class="muted" id="syWhen"></span></div>
+        <div class="sub">When each Google Sheet&rsquo;s Apps Script last sent it to the database, as at the website&rsquo;s last refresh. Every sheet is sent once a day, so a sheet is marked late when its last send is more than 26 hours before the refresh (a missed day).</div>
+        <div id="syBody"><div class="muted">Loading…</div></div>
       </div>
     </div>
   </main>
@@ -384,7 +421,6 @@ const TABS = [
   {key:'overview', label:'Overview', widgets:[
     {id:'kpis', label:'Overview KPI tiles'},
     {id:'map', label:'Live Machine Map'},
-    {id:'unplacedList', label:'Left off this map (list)'},
   ]},
   {key:'progress', label:'Progress vs Target', widgets:[
     {id:'srdenAlert', label:'Sr.DEN Alert — Progress vs Target'},
@@ -435,8 +471,6 @@ const TABS = [
     {id:'srdenAlert', label:'Sr.DEN Alert — Sidings & Rest Houses'},
     {id:'overviewKpis', label:'Infrastructure Planning overview (KPI row)'},
     {id:'map', label:'Sidings, Rest Houses & Satellite Depots — Map'},
-    {id:'unplacedList', label:'Not mapped yet (list)'},
-    {id:'sheetIssues', label:'Rows to correct in the sheet'},
     {id:'srdenBreakdown', label:'Sr.DEN-wise Breakdown'},
     {id:'divisionGrid', label:'By-Division detail cards'},
     {id:'sidingTarget', label:'FY Siding Target — by Division'},
@@ -592,8 +626,155 @@ document.getElementById('loginForm').addEventListener('submit', async (e)=>{
 function showPane(name, btn){
   document.querySelectorAll('.navtabs button').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
-  document.getElementById('pane-users').style.display = name==='users' ? '' : 'none';
-  document.getElementById('pane-log').style.display = name==='log' ? '' : 'none';
+  ['users', 'log', 'checks', 'sync'].forEach(p=>{ document.getElementById('pane-' + p).style.display = name===p ? '' : 'none'; });
+  if (name === 'checks' || name === 'sync') renderChecksPanes();
+}
+
+// ---- Data checks and Sheet sync (19-Dec-2026) ----
+// Both read the admin-only 'sheetchecks' data part (the database sends it
+// to admins only), once, when one of the two pages is first opened.
+let checksPart = null, checksLoading = null;
+async function loadChecksPart(){
+  if (checksPart) return checksPart;
+  if (!checksLoading){
+    checksLoading = (async()=>{
+      const { data, error } = await sb.from('dashboard_parts').select('payload,updated_at').eq('part', 'sheetchecks').maybeSingle();
+      if (error) throw error;
+      checksPart = data ? {sc: (data.payload||{}).sheetChecks || null, at: data.updated_at} : {sc: null, at: null};
+      return checksPart;
+    })();
+    checksLoading.catch(()=>{ checksLoading = null; });
+  }
+  return checksLoading;
+}
+const IST = {timeZone:'Asia/Kolkata', day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'};
+function istTime(iso){ if (!iso) return '—'; const d = new Date(iso); return isNaN(d) ? String(iso) : d.toLocaleString('en-IN', IST) + ' IST'; }
+function ageText(hours){
+  if (hours == null || !isFinite(hours)) return '—';
+  if (hours < 1) return 'under an hour';
+  if (hours < 48) return Math.round(hours) + ' hour' + (Math.round(hours)===1?'':'s');
+  return Math.round(hours/24) + ' days';
+}
+function hoursBetween(a, b){ const x = new Date(a), y = new Date(b); return (isNaN(x)||isNaN(y)) ? null : (y - x) / 3600000; }
+function fmtN(v){ return (typeof v === 'number' && isFinite(v)) ? v.toLocaleString('en-IN', {maximumFractionDigits:3}) : '—'; }
+const DC_GROUPS = [
+  ['progress', 'Progress vs Target', 'Cumulative Progress sheet'],
+  ['shortfall', 'Reason for Shortfall', 'Shortfall Reasons sheet'],
+  ['recon', 'Shortfall sheet rows', 'how its rows match SAMARTH’s machine list'],
+  ['map', 'Machine map', 'today’s Daily Progress positions'],
+  ['infra', 'Infrastructure map', 'SrDEN Detailed sheet stations'],
+];
+function dcState(g){
+  if (!g) return '<div class="dc-state">Not in this refresh.</div>';
+  if (g.state === 'not_built') return `<div class="dc-state">Not checked on this refresh: ${esc(g.note || 'its data was not produced.')}</div>`;
+  if (g.state === 'error') return `<div class="dc-state err">This check could not be worked out on this refresh (${esc(g.note || 'error')}). The other checks are not affected.</div>`;
+  return '';
+}
+function dcTable(head, rows){
+  return `<div class="tblwrap"><table class="dc"><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function dcLines(list){ return `<ol class="dc-list">${list.map(x=>`<li>${esc(String(x).replace(/^(Progress|Shortfall) — /,''))}</li>`).join('')}</ol>`; }
+function dcGroupHtml(key, g){
+  const st = dcState(g);
+  if (st) return st;
+  let h = '';
+  if (key === 'progress'){
+    if ((g.sheetLines||[]).length) h += `<div class="dc-sec">Sheet total rows</div>` + dcLines(g.sheetLines);
+    if ((g.machines||[]).length) h += `<div class="dc-sec">Machine rows</div>` + dcTable(['Machine', 'Jurisdiction', 'What does not agree'],
+      g.machines.map(x=>[esc(x.machine), esc(x.jurisdiction||'—'), esc(x.text)]));
+  } else if (key === 'shortfall'){
+    if (g.period) h += `<div class="muted">${esc(g.period)}</div>`;
+    if ((g.machines||[]).length) h += `<div class="dc-sec">Reasons that don&rsquo;t add up to the machine&rsquo;s own total</div>` + dcTable(['Machine (name in sheet)', 'Divisions', 'Jurisdiction', 'Side', 'Reasons add up to', 'Sheet&rsquo;s total'],
+      g.machines.map(x=>[`${esc(x.machine)}${x.sheetName && x.sheetName !== x.machine ? `<div class="muted">${esc(x.sheetName)}</div>` : ''}`, esc((x.divisions||[]).join(', ')||'—'), esc(x.jurisdiction||'—'), esc(x.label) + `<div class="muted">${esc(x.column)}</div>`, fmtN(x.sum) + ' d', x.blank ? 'blank' : fmtN(x.total) + ' d']));
+    if ((g.sheetLines||[]).length) h += `<div class="dc-sec">Row by row (each division row of the sheet)</div>` + dcLines(g.sheetLines);
+    if ((g.noType||[]).length) h += `<div class="dc-sec">Rows without a machine type</div><div class="muted">May not be machines (for example a month-wise table read together with the machines):</div>` + dcLines(g.noType.map(x=> x.name + ((x.divisions||[]).length ? ' (' + x.divisions.join(', ') + ')' : '')));
+    if ((g.monthRows||[]).length) h += `<div class="dc-sec">Month names read as machine names</div>` + dcLines([g.monthRows.join(', ')]);
+    if (g.coverage) h += `<div class="dc-sec">Coverage</div>` + dcLines([g.coverage]);
+    if ((g.invalidDates||[]).length) h += `<div class="dc-sec">Dates that don&rsquo;t exist</div>` + dcLines(g.invalidDates.map(d=> `“${d}” in the sheet’s period line`));
+  } else if (key === 'recon'){
+    const extra = g.rows > g.machines ? ` (${g.rows - g.machines} extra division row${g.rows - g.machines === 1 ? '' : 's'} for machines that worked in more than one division)` : '';
+    h += dcTable(['', ''], [
+      ['Rows read', `${fmtN(g.rows)} &mdash; ${fmtN(g.machines)} machines${extra}`],
+      ['Matched to SAMARTH&rsquo;s machine list', fmtN(g.matched)],
+      ['In the sheet but not in SAMARTH&rsquo;s machine list (e.g. returned to parent railway)', (g.unmatched||[]).length ? esc(g.unmatched.join(', ')) : 'none'],
+      ['In jurisdiction messages', `${fmtN(g.inMessages)}${(g.byJur||[]).length ? ' &mdash; ' + g.byJur.map(x=>esc(x[0]) + ' ' + x[1]).join(', ') : ''}`],
+      ['Matched, but in no jurisdiction message', (g.notInMessages||[]).length ? g.notInMessages.map(x=> esc(x[0]) + ' (' + esc(x[1]) + ')').join(', ') : 'none'],
+    ]);
+    return h;
+  } else if (key === 'map'){
+    if ((g.unplaced||[]).length) h += `<div class="muted">Daily Progress as of ${esc(g.asOf||'—')}: these machines are in the sheet but could not be confidently placed, so the map leaves them off rather than guess.</div>` + dcTable(['Machine', 'Type', 'Division', 'Logged as stabled at', 'Why'],
+      g.unplaced.map(x=>[esc(x.machine), esc(x.type||'—'), esc(x.div||'—'), esc(x.stabledAt||'—'), esc(x.reasonText||x.reason||'—')]));
+  } else if (key === 'infra'){
+    if ((g.sheetIssues||[]).length) h += `<div class="dc-sec">Rows to correct in the sheet</div><div class="muted">These Station cells hold text instead of a station code, so they are left off the map and the counts until corrected.</div>` + dcTable(['Division', 'Sr.DEN', 'Section', 'Station cell contains'],
+      g.sheetIssues.map(x=>[esc(x.division||'—'), esc(x.srden||'—'), esc(x.section||'—'), '“' + esc(x.text) + '”']));
+    if ((g.unmapped||[]).length) h += `<div class="dc-sec">Not mapped yet</div><div class="muted">These stations have a TM siding or rest-house entry but no surveyed or approximate position on record yet (as of ${esc(g.asOf||'—')}).</div>` + dcTable(['Station', 'Division', 'Sr.DEN', 'Section', 'Entry'],
+      g.unmapped.map(x=>[esc(x.station), esc(x.division||'—'), esc(x.srden||'—'), esc(x.section||'—'), esc([x.hasSiding ? 'Siding: ' + (x.sidingStatus||'—') : '', x.hasRH ? 'Rest house: ' + (x.rhStatus||'—') : ''].filter(Boolean).join(' · ') || '—')]));
+  }
+  return h || '<div class="dc-ok">Nothing to correct.</div>';
+}
+function renderChecksBody(P){
+  const sc = P.sc;
+  document.getElementById('dcWhen').textContent = P.at ? 'As at the last refresh: ' + istTime(P.at) : '';
+  if (!sc) return '<div class="dc-state">No data checks yet: they appear after the next daily refresh.</div>';
+  const asOf = sc.asOf ? `<div class="muted" style="margin-bottom:8px;">Data as on ${esc(sc.asOf)}.</div>` : '';
+  if (sc.version !== 2){
+    // A refresh made before the pipeline worked out the full list: show what it has.
+    return asOf + `<div class="dc-state">The full list appears after the next daily refresh with the new pipeline files. Until then, the sheet checks from the last refresh:</div>` +
+      `<div class="dc-sec">Cumulative Progress sheet</div>` + ((sc.progress||[]).length ? dcLines(sc.progress) : '<div class="dc-ok">Nothing to correct.</div>') +
+      `<div class="dc-sec">Shortfall Reasons sheet</div>` + ((sc.shortfall||[]).length ? dcLines(sc.shortfall) : '<div class="dc-ok">Nothing to correct.</div>');
+  }
+  if (sc.buildError || !sc.groups) return asOf + `<div class="dc-state err">The data checks could not be worked out on this refresh (${esc(sc.buildError || 'no list')}). The dashboard is not affected; the list returns with the next successful refresh.</div>`;
+  const tiles = DC_GROUPS.map(([k, t, sub])=>{
+    const n = (sc.counts||{})[k], g = sc.groups[k];
+    const v = (g && g.state === 'ok' && n != null) ? `<div class="n">${n}</div>` : `<div class="na">${g && g.state === 'error' ? 'could not be checked' : 'not checked'}</div>`;
+    return `<a href="#dc-${k}"><div class="l">${esc(t)}</div>${v}<div class="l" style="font-weight:500">${esc(sub)}</div></a>`;
+  }).join('');
+  return asOf + `<div class="dc-sum">${tiles}</div>` + DC_GROUPS.map(([k, t, sub])=>
+    `<div class="card" id="dc-${k}" style="margin:14px 0 0; box-shadow:none;"><h2>${esc(t)} <span class="muted" style="font-weight:500">&mdash; ${esc(sub)}</span></h2>${dcGroupHtml(k, sc.groups[k])}</div>`).join('');
+}
+function renderSyncBody(P){
+  const sc = P.sc, src = sc && sc.sources;
+  document.getElementById('syWhen').textContent = '';
+  if (!P.at) return '<div class="dc-state">No refresh recorded yet.</div>';
+  const ageNow = hoursBetween(P.at, new Date().toISOString());
+  const late = ageNow != null && ageNow > 26;
+  let h = `<div class="banner${late ? ' late' : ''}"><b>Website last refreshed:</b> ${esc(istTime(P.at))} &mdash; ${esc(ageText(ageNow))} ago${late ? ' <span class="pill lt">older than a day</span>' : ''}</div>`;
+  if (!src) return h + '<div class="dc-state">Sheet update times appear after the next daily refresh with the new pipeline files.</div>';
+  const ref = src.builtAt || P.at;
+  const sv = src.survey;
+  const svText = !sv ? 'not recorded on this refresh'
+    : sv.source === 'today' ? `read on this refresh &mdash; ${fmtN(sv.rowCount)} survey points`
+    : sv.source === 'saved' ? `<span class="pill lt">saved copy</span> today&rsquo;s download did not complete, so the maps used the copy saved on ${esc(istTime(sv.savedAt))}${sv.rowCount ? ' (' + fmtN(sv.rowCount) + ' points)' : ''}`
+    : '<span class="pill lt">not built</span> the survey could not be read and no saved copy was available, so the maps were left out';
+  h += `<div class="muted" style="margin:-4px 0 10px;"><b>Track survey (RDPS) for the maps:</b> ${svText}</div>`;
+  const every = d=> d == null ? 'not set (never marked late)' : d === 1 ? 'every day' : d === 7 ? 'every week' : `every ${d} days`;
+  // Late = last push more than everyDays x 24 + 2 hours before the refresh
+  // (26 hours for a daily sheet: a trigger fires somewhere within its hour,
+  // so a sheet that synced as normal is never older than about 25 hours).
+  const state = t=> t.state || (t.read ? 'read' : 'not_used');
+  const rows = (src.tables||[]).map(t=>{
+    const s = state(t);
+    if (s === 'failed') return [esc(t.label), '—', '—', every(t.everyDays), `<span class="pill lt">could not be read</span><div class="muted">${esc(t.why === 'no rows' ? 'the table has no rows' : (t.why || 'error'))} on this refresh</div>`];
+    if (s === 'not_used') return [esc(t.label), '—', '—', every(t.everyDays), '<span class="pill nr">not read by the website</span>'];
+    if (s === 'not_read') return [esc(t.label), '—', '—', every(t.everyDays), '<span class="pill nr">not reached on this refresh</span>'];
+    const age = hoursBetween(t.updatedAt, ref);
+    const isLate = t.everyDays != null && age != null && age > t.everyDays * 24 + 2;
+    return [esc(t.label), esc(istTime(t.updatedAt)), esc(ageText(age)), every(t.everyDays), isLate ? '<span class="pill lt">late</span>' : '<span class="pill ok">ok</span>'];
+  });
+  const nLate = rows.filter(r=> r[4].includes('>late<')).length, nFail = rows.filter(r=> r[4].includes('could not be read')).length;
+  h += `<div class="muted" style="margin-bottom:6px;">${nLate ? `${nLate} sheet(s) late` : 'No sheet is late'}${nFail ? ` &bull; ${nFail} could not be read` : ''} &bull; as at the refresh on ${esc(istTime(ref))}</div>`;
+  return h + dcTable(['Sheet', 'Last reached the database', 'Before the refresh', 'Expected', 'Status'], rows);
+}
+async function renderChecksPanes(){
+  const dc = document.getElementById('dcBody'), sy = document.getElementById('syBody');
+  try{
+    const P = await loadChecksPart();
+    dc.innerHTML = renderChecksBody(P);
+    sy.innerHTML = renderSyncBody(P);
+  }catch(err){
+    const m = `<div class="dc-state err">Could not load: ${esc(err.message || String(err))}</div>`;
+    dc.innerHTML = m; sy.innerHTML = m;
+  }
 }
 
 function countAccess(uid){

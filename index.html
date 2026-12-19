@@ -2759,6 +2759,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 let DATA;
+// Data checks (19-Dec-2026): rows whose figures don't add up, review notes
+// beside the Sr.DEN drafts, the row count card, and the map / infrastructure
+// "not placed" lists are shown on the admin portal's Data checks page only,
+// worked out by the daily refresh (pipeline/data_checks.py). The checks
+// below are still worked out here; this switch only stops them being shown.
+const SHOW_DATA_CHECKS = false;
 // =====================================================================
 // tiny dependency-free SVG chart library (no external CDN needed)
 // now with per-element click callbacks for drill-down interactivity
@@ -3438,7 +3444,7 @@ function svgMonthCum(el, {keys, targets, actuals, unitSuffix, targetToDate, actu
     {sw: k.tmark, swStyle: 'height:2px;opacity:.6;', label: 'Target / Month added up from April (reference)'},
     {sw: '#fff', swStyle: `border:1.6px solid ${k.tmark};border-radius:50%;`, label: "Sheet's target to date"}
   ];
-  if (!sumCheck.agree) leg.push({sw: k.flag, label: "Sheet's cumulative column (differs; being verified)"});
+  if (!sumCheck.agree) leg.push({sw: k.flag, label: SHOW_DATA_CHECKS ? "Sheet's cumulative column (differs; being verified)" : "Sheet's cumulative column (differs from the month entries added up)"});
   if (blanks.length) leg.push({label: `No entry for ${blanks.join(', ')}: the line breaks there, nothing is counted as 0`});
   chLegend(el, leg);
 }
@@ -3651,11 +3657,13 @@ function typeMonthOpts(rows, unit){
 }
 function dqMachineByName(name){ return (DATA.progress.machines||[]).find(x=> x.machine === name) || null; }
 function dqRowFlag(r){
+  if (!SHOW_DATA_CHECKS) return '';
   const m = dqMachineByName(r.baseMachine || r.machine);
   const notes = dqMachineNotes(m);
   return notes.length ? notes.map(n=> n.text.replace(/<[^>]+>/g,'')).join(' ') : '';
 }
 function dqYoyMachineFlag(r){
+  if (!SHOW_DATA_CHECKS) return '';
   const m = dqMachineByName(r.baseMachine || r.machine);
   const notes = dqMachineNotes(m).filter(n=> n.kind === 'sum');
   return notes.length ? notes.map(n=> n.text.replace(/<[^>]+>/g,'')).join(' ') : '';
@@ -3663,6 +3671,7 @@ function dqYoyMachineFlag(r){
 // Type level: only the "month entries vs cumulative column" check matters
 // (type figures are sums of the sheet's Actual / month cells).
 function dqTypeFlag(type){
+  if (!SHOW_DATA_CHECKS) return '';
   const t = String(type||'');
   const isSec = / \(/.test(t);
   const base = t.split(' (')[0];
@@ -3718,6 +3727,7 @@ function srdenNotesList(prefix, key){
   return notes;
 }
 function srdenNotesHtml(prefix, key){
+  if (!SHOW_DATA_CHECKS) return '';
   const notes = srdenNotesList(prefix, key);
   if (!notes.length) return '';
   return `<div class="srn"><div class="t">Review notes for this draft &mdash; not part of the message</div><ul>${notes.map(n=>`<li>${n}</li>`).join('')}</ul></div>`;
@@ -4033,7 +4043,7 @@ function openMachineDetailDrawer(machineName, back){
   const targetTxt = m.secondary ? `${fmtNum(m.targetToDate)} ${esc(m.unit||'')} + ${fmtNum(m.secondary.targetToDate)} ${esc(m.secondary.unit)}` : (m.targetToDate!=null? fmtNum(m.targetToDate)+' '+esc(m.unit||'') : '—');
   const achievedTxt = m.secondary ? `${fmtNum(m.actualToDate)} ${esc(m.unit||'')} + ${fmtNum(m.secondary.actualToDate)} ${esc(m.secondary.unit)}` : (m.actualToDate!=null? fmtNum(m.actualToDate)+' '+esc(m.unit||'') : '—');
   const dq = dqMachineNotes(m);
-  const pctFlag = dq.some(n=>n.kind==='pct') ? ' &#9873;' : '';
+  const pctFlag = (SHOW_DATA_CHECKS && dq.some(n=>n.kind==='pct')) ? ' &#9873;' : '';
   const kpiHtml = statRow([
     {l:'Status', v:esc(m.status)}, {l:'Division', v:esc(m.workingAt||m.div)},
     {l:'Progress to date', v:fmtPct(m.pct||0)+pctFlag, cls:(m.targetToDate>0 ? (m.pct>=1?'good':'bad') : '')},
@@ -4123,8 +4133,8 @@ function openMachineDetailDrawer(machineName, back){
   excRows.forEach(e=> op.push(`Open exception: <b>${esc(e.CategoryLabel||e.Category||'')}</b>${e.DaysUnder!=null?`, ${e.DaysUnder} days`:''}${e.UnderSince?` (since ${esc(e.UnderSince)})`:''}${e.Remarks?` &mdash; ${esc(String(e.Remarks).slice(0,110))}${String(e.Remarks).length>110?'&hellip;':''}`:''}`));
   if (m.iohPohStart) op.push(`Under IOH/POH since ${esc(m.iohPohStart)}${m.iohPohLocation?' at '+esc(m.iohPohLocation):''}${m.iohPohDays!=null?` &mdash; ${m.iohPohDaysElapsed??'—'} of ${m.iohPohDays} days designated`:''}.`);
   else if (m.status && m.status!=='Active') op.push(`Status: <b>${esc(m.status)}</b>${m.statusNote?' &mdash; '+esc(m.statusNote):''}.`);
-  dq.forEach(n=> dv.push(n.text));
-  if (sfrawE && sfrawE.checkSheet) sfrawSideChecks(sfrawE).forEach(c=> dv.push(`Shortfall Reasons sheet: the ${c.label.toLowerCase()} reasons add up to ${Math.round(c.sum)} days but the row's ${c.col} ${c.blank ? 'is blank' : 'is ' + Math.round(c.total) + ' days'}. Figures shown as entered; being verified.`));
+  if (SHOW_DATA_CHECKS) dq.forEach(n=> dv.push(n.text));
+  if (SHOW_DATA_CHECKS && sfrawE && sfrawE.checkSheet) sfrawSideChecks(sfrawE).forEach(c=> dv.push(`Shortfall Reasons sheet: the ${c.label.toLowerCase()} reasons add up to ${Math.round(c.sum)} days but the row's ${c.col} ${c.blank ? 'is blank' : 'is ' + Math.round(c.total) + ' days'}. Figures shown as entered; being verified.`));
   const asOf = chPayloadDate();
   const doneKeys = FY_MONTH_KEYS.filter(k=> chMonthState(k, asOf)==='done');
   const fleetPresent = new Set(fyMonthsPresent());
@@ -4147,7 +4157,7 @@ function openMachineDetailDrawer(machineName, back){
     month:    {title:'Month-by-month progress', sum: `${m.targetMonth?('Target / Month '+fmtNum(m.targetMonth)+' '+esc(m.unit||'')):'no monthly target'}`, html: monthHtml},
     issues:   {title:'Issue history', sum: excRows.length ? `${excRows.length} open exception${excRows.length>1?'s':''}` : 'no open exception', html: issuesHtml},
     last15:   {title:'Last 15 days', sum: latest ? `latest entry ${esc(fmtIsoDateShort(latest.date))}` : '', html: last15Html},
-    shortfall:{title:'Reason for Shortfall — day breakdown', sum: sfrawE ? `% Utilisation ${sfPctE(sfrawE,'util')} &bull; ${Math.round(sfrawE.totalDownDays)} down days${sfrawE.checkSheet?' &bull; being verified':''}` : '', html: shortfallHtml},
+    shortfall:{title:'Reason for Shortfall — day breakdown', sum: sfrawE ? `% Utilisation ${sfPctE(sfrawE,'util')} &bull; ${Math.round(sfrawE.totalDownDays)} down days${(SHOW_DATA_CHECKS && sfrawE.checkSheet)?' &bull; being verified':''}` : '', html: shortfallHtml},
     ioh:      {title:'IOH/POH, deputation and schedule', sum: m.iohPohStart ? 'under IOH/POH' : (cyEvent ? `planned ${esc(cyEvent.type||'')} ${esc(cyEvent.month||'')}` : ''), html: iohHtml},
   };
   const ORDER = {
@@ -4939,7 +4949,7 @@ function renderSheetChecks(where){
   const host = document.getElementById('sheetChecks-'+where);
   if (!host) return;
   const sc = (typeof DATA!=='undefined' && DATA) ? DATA.sheetChecks : null;
-  if (!sc){ host.style.display = 'none'; host.innerHTML = ''; return; }
+  if (!sc || !SHOW_DATA_CHECKS){ host.style.display = 'none'; host.innerHTML = ''; return; }
   const list = sc[where] || [];
   const sheet = where==='progress' ? 'Cumulative Progress' : 'Shortfall Reasons';
   host.style.display = '';
@@ -6449,6 +6459,7 @@ function sfrawBuildData(){
 function sfrawPctCls(p){ return ''; }
 function sfrawPctColor(p){ return p==null ? 'var(--faint)' : 'var(--text)'; }
 function sfrawFlagHtml(e){
+  if (!SHOW_DATA_CHECKS) return '';
   if (e.noType) return '<span class="ch-flag" title="This row has no machine type in the sheet, so it may not be a machine (for example a month-wise table read together with the machines).">ROW TO CHECK</span>';
   if (e.checkSheet) return `<span class="ch-flag" title="${sfrawSideChecks(e).map(c=> `${c.label}: reasons ${Math.round(c.sum)} d vs ${c.col} ${c.blank ? 'blank' : Math.round(c.total) + ' d'}`).join('; ')} (being verified)">BEING VERIFIED</span>`;
   return '';
@@ -6470,7 +6481,8 @@ function sfrawEntityDetailHtml(e){
     return `<div class="sfx-sec">${title} &middot; ${Math.round(tot)} days as entered</div>` + (rowsHtml || '<div class="dcap">None recorded.</div>');
   };
   let note = '';
-  if (e.noType) note = `<div class="sfx-note">This row has no machine type in the Shortfall Reasons sheet, so it may not be a machine (for example a month-wise table read together with the machines).</div>`;
+  if (!SHOW_DATA_CHECKS) note = '';
+  else if (e.noType) note = `<div class="sfx-note">This row has no machine type in the Shortfall Reasons sheet, so it may not be a machine (for example a month-wise table read together with the machines).</div>`;
   else if (e.checkSheet) note = `<div class="sfx-note">Being verified: ${sfrawSideChecks(e).map(c=> `${c.label.toLowerCase()} reasons ${Math.round(c.sum)} days against ${c.col} ${c.blank ? '(blank)' : Math.round(c.total)}`).join('; ')}. The figures below are as entered.</div>`;
   return `<div class="sfx-kpis"><div><div class="l">% Availability</div><div class="v">${sfPctE(e,'avail')}</div></div><div><div class="l">% Utilisation</div><div class="v">${sfPctE(e,'util')}</div></div><div><div class="l">Down days</div><div class="v">${Math.round(e.totalDownDays)}</div><div class="s">${e.totBlank ? 'sum of reasons (sheet total blank)' : (e.checkSheet ? "sheet's Total Down Days" : '')}</div></div></div>` +
     note + bars(SFRAW_TMO_CATS, 'Machine-side') + bars(SFRAW_DIV_CATS, 'Division-side') +
@@ -6580,7 +6592,7 @@ function sfrawBuildSrdenMessageB(key){
 function sfrawRenderRecon(){
   const host = document.getElementById('sfRawRecon');
   if (!host) return;
-  if (!SFRAW || !SFRAW.recon){ host.style.display = 'none'; return; }
+  if (!SFRAW || !SFRAW.recon || !SHOW_DATA_CHECKS){ host.style.display = 'none'; return; }
   const R = SFRAW.recon;
   const jur = Object.entries(R.byJur).map(([k,n])=>`${esc(k)} ${n}`).join(', ');
   host.style.display = '';
@@ -6715,8 +6727,8 @@ function sfrawCoverHtml(){
     [part(cov.tamping, 'tamping', cov.tampTypes), part(cov.nonTamping, 'non-tamping', cov.nontTypes)].filter(Boolean).join('; ') +
     (!cov.nonTamping ? ` &bull; <b>Not covered:</b> non-tamping machines (none in the sheet)` : '') +
     (!cov.tamping ? ` &bull; <b>Not covered:</b> tamping machines (none in the sheet)` : '') +
-    (untyped.length ? ` &bull; ${untyped.length} rows without a machine type kept aside (marked ROW TO CHECK)` : '') +
-    (chk.length ? ` &bull; <span class="ch-flag" style="margin-left:0">BEING VERIFIED</span> ${chk.map(e=>esc(e.name)).join(', ')}: reasons don't add up to the row's totals` : '') + `</div>`;
+    (SHOW_DATA_CHECKS && untyped.length ? ` &bull; ${untyped.length} rows without a machine type kept aside (marked ROW TO CHECK)` : '') +
+    (SHOW_DATA_CHECKS && chk.length ? ` &bull; <span class="ch-flag" style="margin-left:0">BEING VERIFIED</span> ${chk.map(e=>esc(e.name)).join(', ')}: reasons don't add up to the row's totals` : '') + `</div>`;
 }
 function sfrawRenderTypeChart(){
   // Redesigned Dec-2026: "Absolute days" (default) -- each row's down days
@@ -6749,7 +6761,7 @@ function sfrawRenderTypeChart(){
   }
   if (!rows.length){ chart.innerHTML = '<div class="emptynote">No data</div>'; return; }
   const sumOf = (r, sd)=> catsOf(sd).reduce((s,c)=>s+(r[c[0]]||0),0);
-  const flagOf = r=> isMachine ? sfrawFlagHtml(r) : (r.noType ? '<span class="ch-flag">ROW TO CHECK</span>' : (r.checkCount ? `<span class="ch-flag" title="Includes ${esc((r.checkNames||[]).join(', '))}, whose reasons don't add up to the row's own totals.">BEING VERIFIED</span>` : ''));
+  const flagOf = r=> !SHOW_DATA_CHECKS ? '' : isMachine ? sfrawFlagHtml(r) : (r.noType ? '<span class="ch-flag">ROW TO CHECK</span>' : (r.checkCount ? `<span class="ch-flag" title="Includes ${esc((r.checkNames||[]).join(', '))}, whose reasons don't add up to the row's own totals.">BEING VERIFIED</span>` : ''));
 
   if (view==='reason'){
     const pool = (type ? rows : SFRAW.machineShortfall).filter(e=>!e.noType);
@@ -6757,7 +6769,7 @@ function sfrawRenderTypeChart(){
       const cats = catsOf(sd);
       const tot = {}; cats.forEach(c=> tot[c[0]] = pool.reduce((s,e)=>s+(e[c[0]]||0),0));
       const mx = Math.max(1, ...Object.values(tot));
-      const bad = pool.filter(e=> sd==='tmo' ? !e.tmoOk : !e.divOk);
+      const bad = SHOW_DATA_CHECKS ? pool.filter(e=> sd==='tmo' ? !e.tmoOk : !e.divOk) : [];
       const sheetTot = pool.reduce((s,e)=> s + (sd==='tmo' ? (e.hasSheetTmoTotal ? e.sheetTmoTotal : e.tmoSum) : e.divDownDays), 0);
       const sum = Object.values(tot).reduce((a,b)=>a+b,0);
       const warn = bad.length ? `<div class="sfb-warn">&#9679; includes ${bad.map(e=>esc(e.name)).join(', ')}, whose reasons add up to ${Math.round(bad.reduce((s,e)=>s+(sd==='tmo'?e.tmoSum:e.divSum),0))} days against the row's own total of ${Math.round(bad.reduce((s,e)=>s+(sd==='tmo'?e.sheetTmoTotal:e.divDownDays),0))} days (being verified). Sum of reasons: ${Math.round(sum)} days; sheet's totals: ${Math.round(sheetTot)} days.</div>` : '';
@@ -6780,7 +6792,7 @@ function sfrawRenderTypeChart(){
   chart.innerHTML = `<div class="sfb-row" style="cursor:default;border-bottom:1px solid var(--border);font-size:10.5px;color:var(--muted);padding:0 0 4px;"><div>${type?'Machine':'Machine type'}</div><div>Down days, one common day scale${sides.length>1?' (machine-side and division-side as separate bars)':''}</div><div style="text-align:right">${sides.map(sd=>sd==='tmo'?'M/c-side':'Div-side').join(' / ')} days</div></div>` +
     rows.map((r,i)=>{
       let bars = '';
-      const badSides = isMachine ? sfrawSideChecks(r) : [];
+      const badSides = (isMachine && SHOW_DATA_CHECKS) ? sfrawSideChecks(r) : [];
       bars = `<div class="sfb-bars">` + sides.map(sd=>{
         const bad = badSides.find(c=> c.side === sd);
         const lbl = sides.length>1 ? `<span class="sd">${sd==='tmo'?'M/c':'Div'}</span>` : '';
@@ -6788,7 +6800,7 @@ function sfrawRenderTypeChart(){
         const segs = catsOf(sd).map(c=>{ const v = r[c[0]]||0; return v>0 ? `<div class="seg" style="width:${(v/maxSide*100).toFixed(2)}%;background:${c[2]}" title="${esc(c[1])}: ${Math.round(v)} days"></div>` : ''; }).join('');
         return `<div>${lbl}${segs}</div>`;
       }).join('') + `</div>`;
-      if (!isMachine && r.checkCount){
+      if (SHOW_DATA_CHECKS && !isMachine && r.checkCount){
         const mach = SFRAW.machineShortfall.filter(e=> (e.type||'UNKNOWN') === r.type && e.checkSheet);
         sides.forEach(sd=>{
           const who = mach.filter(e=> sfrawSideChecks(e).some(c=> c.side === sd));
@@ -6800,7 +6812,7 @@ function sfrawRenderTypeChart(){
       const nums = sides.map(sd=> Math.round(sumOf(r, sd))).join(' / ');
       return `<div class="sfb-row" data-i="${i}"><div><div class="nm">${esc(nameOf(r))}${flagOf(r)}</div><div class="sb">${subOf(r)}</div></div><div>${bars}</div><div class="sfb-num"><b>${nums}</b><div class="sb">${r.totalDays ? r.totalDays.toLocaleString('en-IN')+' machine-days' : ''}</div></div></div>`;
     }).join('') +
-    `<div class="dcap" style="margin-top:8px;">Days as entered in the Shortfall Reasons sheet &bull; flags mark rows being verified; they are shown, never hidden or changed &bull; click a row for its detail</div>`;
+    `<div class="dcap" style="margin-top:8px;">Days as entered in the Shortfall Reasons sheet${SHOW_DATA_CHECKS ? ' &bull; flags mark rows being verified; they are shown, never hidden or changed' : ''} &bull; click a row for its detail</div>`;
   Array.from(chart.querySelectorAll('.sfb-row[data-i]')).forEach(el=> el.addEventListener('click', ()=> onClickRow(rows[+el.dataset.i])));
 }
 
@@ -7733,7 +7745,7 @@ function renderInfraSheetIssues(){
   const card = document.getElementById('infraSheetIssuesCard');
   if (!card) return;
   const issues = ((DATA.infraMap||{}).sheetIssues) || [];
-  if (!issues.length){ card.style.display = 'none'; return; }
+  if (!issues.length || !SHOW_DATA_CHECKS){ card.style.display = 'none'; return; }
   card.style.display = '';
   document.getElementById('infraSheetIssuesList').innerHTML = issues.map(x=>`
     <div class="nm-unplaced-row">
@@ -8605,7 +8617,7 @@ function renderInfraMapUnplaced(){
   const card = document.getElementById('infraMapUnplacedCard');
   if (!card) return;
   const unmapped = ((DATA.infraMap||{}).unmappedStations) || [];
-  if (!unmapped.length){ card.style.display = 'none'; return; }
+  if (!unmapped.length || !SHOW_DATA_CHECKS){ card.style.display = 'none'; return; }
   card.style.display = '';
   document.getElementById('infraMapUnplacedList').innerHTML = unmapped.map(r=>{
     const parts = [];
@@ -8661,7 +8673,7 @@ function renderInfraMap(){
   const im = DATA.infraMap;
   const capEl = document.getElementById('infraMapCap');
   if (capEl) capEl.innerHTML = `${im.mapStations.length} station(s) placed on the map`
-    + (im.unmappedStations.length? ` &bull; ${im.unmappedStations.length} station(s) not mapped yet (see below)`:'')
+    + (im.unmappedStations.length? ` &bull; ${im.unmappedStations.length} station(s) not mapped yet${SHOW_DATA_CHECKS ? ' (see below)' : ''}`:'')
     + ` &bull; ${im.depots.length} satellite depot proposal(s) &bull; as of ${esc(im.asOf||'—')}`;
 
   renderInfraMapChips();
@@ -11259,7 +11271,6 @@ const WIDGET_ELEMENT_IDS = {
   overview: {
     kpis: ['kpiRow'],
     map: ['nmDivChips'],
-    unplacedList: ['nmUnplacedCard'],
   },
   progress: {
     srdenAlert: ['srdenBanner-progress'],
@@ -11310,8 +11321,6 @@ const WIDGET_ELEMENT_IDS = {
     srdenAlert: ['srdenBanner-infra'],
     overviewKpis: ['infraKpiRow'],
     map: ['infraMap'],
-    unplacedList: ['infraMapUnplacedCard'],
-    sheetIssues: ['infraSheetIssuesCard'],
     srdenBreakdown: ['infraSrdenTable'],
     divisionGrid: ['infraDivGrid'],
     sidingTarget: ['infraSidingTargetChart'],
@@ -12439,7 +12448,7 @@ function openMachineDrawer(code, idx){
 }
 
 function renderUnplaced(){
-  if (!NMDATA.unmatched.length){ document.getElementById('nmUnplacedCard').style.display = 'none'; return; }
+  if (!NMDATA.unmatched.length || !SHOW_DATA_CHECKS){ document.getElementById('nmUnplacedCard').style.display = 'none'; return; }
   document.getElementById('nmUnplacedCard').style.display = '';
   const reasonTxt = {no_code:'no station code extracted from today’s remark', station_not_found:'code not found in the RDPS survey, a known depot, or a web-geocoded match'};
   document.getElementById('nmUnplacedList').innerHTML = NMDATA.unmatched.map(m=>{

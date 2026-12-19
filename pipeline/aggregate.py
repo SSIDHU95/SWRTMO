@@ -77,6 +77,7 @@ from collections import defaultdict, Counter
 
 import pipeline_helpers as ph
 import progress_metrics
+import data_checks
 import supabase_client
 from sources import (
     swr_machine_details, cumulative_progress, daily_positions, double_shift_roster,
@@ -352,13 +353,36 @@ def extract_overdue_months(remark):
 # over the network exactly once per run, not once per extract_* call.
 # =====================================================================
 _PAYLOAD_CACHE = {}
+# 19-Dec-2026: when each source table was last updated by its Apps Script
+# (from the fetches this run already makes -- no extra requests), for the
+# admin portal's Sheet sync page (data_checks.source_status).
+_SOURCE_TIMES = {}
+_SOURCE_FAILED = {}   # table -> why it could not be read on this run (shown as such, never as "fine")
+
+
+def _note_source_time(table, updated_at):
+    if updated_at:
+        _SOURCE_TIMES[table] = str(updated_at)
+        _SOURCE_FAILED.pop(table, None)
+    else:
+        _SOURCE_FAILED.setdefault(table, 'no rows')
+
+
+def _note_source_failed(table, err):
+    if table not in _SOURCE_TIMES:
+        _SOURCE_FAILED[table] = type(err).__name__
 
 
 def _cached_payload(module):
     name = module.TABLE
     if name not in _PAYLOAD_CACHE:
-        payload, updated_at = module.fetch_payload()
+        try:
+            payload, updated_at = module.fetch_payload()
+        except Exception as e:
+            _note_source_failed(name, e)
+            raise
         _PAYLOAD_CACHE[name] = payload
+        _note_source_time(name, updated_at)
         log(f"Fetched '{name}' (updated_at={updated_at})")
     return _PAYLOAD_CACHE[name]
 
@@ -367,6 +391,8 @@ def reset_payload_cache():
     """Tests / repeated runs in one process call this between runs so a
     stale payload from an earlier call never leaks into a later one."""
     _PAYLOAD_CACHE.clear()
+    _SOURCE_TIMES.clear()
+    _SOURCE_FAILED.clear()
 
 
 def extract_home_div(base=None):
@@ -420,7 +446,12 @@ def extract_daily_progress_srden(base=None):
 
 
 def extract_exceptions(base=None):
-    all_rows = exception_reports.fetch_all()
+    try:
+        all_rows = exception_reports.fetch_all()
+    except Exception as e:
+        _note_source_failed(exception_reports.TABLE, e)
+        raise
+    _note_source_time(exception_reports.TABLE, max((str(u) for _p, u in all_rows if u), default=None))
     return exception_reports.extract_exceptions(all_rows)
 
 
@@ -634,6 +665,38 @@ def _write_map_layers_cache(outdir):
     return path
 
 
+def _attach_data_checks(p, progress_lines, shortfall_lines):
+    """Data checks and sheet sync status (19-Dec-2026; admins only).
+    Everything the dashboard used to flag ("BEING VERIFIED" rows, review
+    notes beside the Sr.DEN drafts, the row count card, "Left off this
+    map", "Not mapped yet", ...) is worked out here instead and shown on
+    the admin portal's Data checks page only (data_checks.py). The
+    dashboard's rows and figures are unchanged. A failure is recorded as
+    such (never as an empty list) and never stops the refresh. Counts
+    only in the log, which is public."""
+    sc = p.setdefault('sheetChecks', {})
+    sc['version'] = 2
+    built_at = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
+    try:
+        # The checks read the payload exactly as the website receives it
+        # (the same JSON conversion as dashboard_payload.json), so they see
+        # the same numbers and blanks the dashboard did.
+        seen = json.loads(json.dumps({k: p.get(k) for k in ('progress', 'rawSources', 'networkMap', 'infraMap') if k in p},
+                                     default=str))
+        sc.update(data_checks.build(seen, progress_lines, shortfall_lines))
+        log("Data checks for the admin portal: " + ", ".join(
+            f"{k} {'not worked out' if v is None else v}" for k, v in sc['counts'].items()) + ".")
+    except Exception as e:
+        sc['buildError'] = f"{type(e).__name__}: {str(e)[:200]}"
+        log(f"WARN: data checks for the admin portal not worked out ({type(e).__name__}).")
+    try:
+        sc['sources'] = data_checks.source_status(dict(_SOURCE_TIMES), _SURVEY, built_at, dict(_SOURCE_FAILED))
+        log(f"Sheet sync status: {len(_SOURCE_TIMES)} table(s) with an update time.")
+    except Exception as e:
+        log(f"WARN: sheet sync status not recorded ({type(e).__name__}).")
+    return sc
+
+
 def _fetch_depots_payload():
     """Added 19-Dec-2026: the office's separate Depots sheet (exact depot
     coordinates and names -- see sources/depot_locations.py). Never stops
@@ -642,11 +705,14 @@ def _fetch_depots_payload():
     try:
         payload, updated_at = depot_locations.fetch_payload()
     except Exception as e:
+        _note_source_failed(depot_locations.TABLE, e)
         log(f"WARN: depot_locations fetch failed ({e}) - the map uses its built-in depot positions.")
         return None
     if payload is None:
+        _note_source_time(depot_locations.TABLE, None)
         log("WARN: depot_locations has no rows yet - the map uses its built-in depot positions.")
         return None
+    _note_source_time(depot_locations.TABLE, updated_at)
     got = depot_locations.extract_depots(payload)
     # Counts only: this log is public, so no names or coordinates in it.
     log(f"Fetched '{depot_locations.TABLE}' (updated_at={updated_at}): "
@@ -2152,6 +2218,8 @@ def run(outdir, as_of=None):
         _sf_checks = []
     p['sheetChecks'] = dict(asOf=as_of.strftime('%d-%b-%Y'), progress=_progress_sheet_checks, shortfall=_sf_checks)
     log(f"Sheet checks for admins: {len(_progress_sheet_checks)} progress, {len(_sf_checks)} shortfall.")
+
+    _attach_data_checks(p, _progress_sheet_checks, _sf_checks)
 
     out_path = os.path.join(outdir, 'dashboard_payload.json')
     with open(out_path, 'w') as f:
