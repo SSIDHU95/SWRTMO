@@ -4287,12 +4287,24 @@ const downloadsPromise = (typeof window!=='undefined' && window.claude && typeof
 
 async function saveBlob(filename, blob){
   const downloads = await downloadsPromise;
-  if (!downloads){ return {ok:false, reason:'unavailable'}; }
+  if (downloads){
+    try{
+      const r = await downloads.save({filename, data: blob});
+      return {ok:true, status:r.status};
+    } catch(e){
+      if (e && e.code === 'declined') return {ok:false, reason:'declined'};
+    }
+  }
+  // On the website itself (no preview download service): a normal browser download.
   try{
-    const r = await downloads.save({filename, data: blob});
-    return {ok:true, status:r.status};
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; a.rel = 'noopener'; a.style.display = 'none';
+    document.body.appendChild(a); a.click();
+    setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 4000);
+    return {ok:true, status:'browser'};
   } catch(e){
-    return {ok:false, reason:(e&&e.code)||'error'};
+    return {ok:false, reason:'error'};
   }
 }
 function flashNear(el, msg){
@@ -5023,11 +5035,12 @@ const EXC_KPI_TYPES = [
   {k:'failure', l:'Failure / Under Repair', c:'#7A5BA6', f:e=> e.Type==='failure'},
   {k:'iohpoh', l:'Under IOH/POH', c:'#3F5F8F', f:e=> e.Type==='iohpoh'},
   {k:'commissioning', l:'Under Commissioning', c:'#5F7F5A', f:e=> e.Type==='commissioning'},
-  {k:'block', l:'Block Not Availed', c:'#B5543C', f:e=> e.Type==='block' && !/line\s*clear/i.test(e.CategoryLabel||e.Category||'')},
+  {k:'block', l:'Block Not Availed', c:'#B5543C', f:e=> e.Type==='block' && !/line\s*clear|block\s*burst/i.test(e.CategoryLabel||e.Category||'')},
+  {k:'blockburst', l:'Block Burst', c:'#D97706', f:e=> /block\s*burst/i.test(e.CategoryLabel||e.Category||'')},
   {k:'lineclear', l:'Line Clear Not Permitted', c:'#8E5A73', f:e=> e.Type==='block' && /line\s*clear/i.test(e.CategoryLabel||e.Category||'')},
   {k:'maintenance', l:'Under Maintenance', c:'#3B8A84', f:e=> e.Type==='maintenance'},
   {k:'transit', l:'Under Movement / Transit', c:'#C9A227', f:e=> e.Type==='transit'},
-  {k:'other', l:'Other / Uncategorised', c:'#94A3B8', f:e=> !['failure','iohpoh','commissioning','block','maintenance','transit'].includes(e.Type)},
+  {k:'other', l:'Other / Uncategorised', c:'#94A3B8', f:e=> !['failure','iohpoh','commissioning','block','maintenance','transit'].includes(e.Type) && !/block\s*burst/i.test(e.CategoryLabel||e.Category||'')},
 ];
 function openExcTypeDrawer(t){
   const rows = DATA.exceptions.latest.filter(t.f);
@@ -6627,7 +6640,7 @@ const EXC_CAT_COLORS = {
   'Under IOH/POH':'#3F5F8F', 'Failure / Under Repair':'#7A5BA6', 'Under Maintenance':'#3B8A84',
   'Not Availing Block (>5 days)':'#B5543C', 'Not Availing Block (<5 days)':'#D99A85',
   'Line Clear Not Permitted':'#8E5A73', 'Under Movement / Transit':'#C9A227',
-  'GSU / Construction Block':'#7C8595', 'Under Commissioning':'#5F7F5A'
+  'GSU / Construction Block':'#7C8595', 'Under Commissioning':'#5F7F5A', 'Block Burst Details':'#D97706'
 };
 function excCatColor(cat){ return EXC_CAT_COLORS[cat] || '#A3ACB9'; }
 function drawExceptionsCharts(){
