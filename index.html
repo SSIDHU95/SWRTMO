@@ -1639,6 +1639,23 @@ svg.leaflet-image-layer.leaflet-interactive path {
 #samClose:active{transform:scale(.9);}
 #samMsgs{flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:9px; background:var(--bg);}
 .sam-msg{max-width:90%; font-size:12.5px; line-height:1.55; padding:8px 11px; border-radius:11px; white-space:pre-wrap; word-break:break-word;}
+.sam-wiz{background:var(--surface,#fff); border:1px solid var(--border,#DDE2E8); border-radius:10px; padding:10px 11px; font-size:12.5px; display:flex; flex-direction:column; gap:7px;}
+.sam-wiz.done{opacity:.72;}
+.sam-wiz-h{font-weight:700; color:var(--text,#1F2937);}
+.sam-wiz-list{display:flex; flex-direction:column; gap:4px;}
+.sam-wiz-list label{display:flex; gap:6px; align-items:flex-start; cursor:pointer; line-height:1.35;}
+.sam-wiz-list input{margin-top:2px;}
+.sam-wiz-field{display:flex; flex-direction:column; gap:3px; font-size:11.5px; color:var(--muted,#64748B);}
+.sam-wiz-field input{font:inherit; font-size:12.5px; color:var(--text,#1F2937); padding:6px 8px; border:1px solid var(--border,#DDE2E8); border-radius:6px;}
+.sam-wiz-choices{display:flex; flex-wrap:wrap; gap:6px;}
+.sam-wiz-choices button, .sam-wiz-btns button{font:inherit; font-size:12px; padding:6px 10px; border-radius:6px; border:1px solid var(--steel-2,#1E40AF); background:var(--surface,#fff); color:var(--steel-2,#1E40AF); cursor:pointer;}
+.sam-wiz-choices button.on, .sam-wiz-btns button.pri{background:var(--steel-2,#1E40AF); color:#fff;}
+.sam-wiz button:disabled{cursor:default; opacity:.6;}
+.sam-wiz-btns{display:flex; gap:6px; flex-wrap:wrap;}
+.sam-wiz-plan{display:flex; flex-direction:column; gap:3px; max-height:260px; overflow:auto;}
+.sam-wiz-row{display:flex; align-items:center; gap:4px; padding:3px 4px; border-bottom:1px solid var(--border,#EEF1F5);}
+.sam-wiz-row span{flex:1; min-width:0;}
+.sam-wiz-row button{font:inherit; font-size:11px; width:24px; height:22px; border:1px solid var(--border,#DDE2E8); border-radius:4px; background:var(--surface,#fff); cursor:pointer; padding:0;}
 .sam-msg.bot{background:var(--surface); border:1px solid var(--border); color:var(--text); align-self:flex-start; border-bottom-left-radius:3px;}
 .sam-msg.user{background:var(--steel-2); color:#fff; align-self:flex-end; border-bottom-right-radius:3px;}
 .sam-draftwrap{align-self:flex-start; max-width:94%; display:flex; flex-direction:column; gap:6px;}
@@ -2737,13 +2754,13 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <button id="samBtn" aria-label="Open SAMARTH Assistant" title="SAMARTH Assistant">&#128172;</button>
 <div id="samPanel">
   <div id="samHd">
-    <div><h4>SAMARTH Assistant</h4><div class="samSub">Status &bull; draft messages &bull; navigate &bull; daily summary</div></div>
+    <div><h4>SAMARTH Assistant</h4><div class="samSub">Ask anything &bull; draft messages &bull; presentations</div></div>
     <button id="samClose" aria-label="Close assistant">&times;</button>
   </div>
   <div id="samMsgs"></div>
   <div id="samChips"></div>
   <div id="samInputRow">
-    <input id="samInput" type="text" placeholder="Ask, draft a message, or say 'go to fleet health'..." autocomplete="off">
+    <input id="samInput" type="text" placeholder="Ask anything, draft a message, or make a presentation..." autocomplete="off">
     <button id="samSend" aria-label="Send">&#10148;</button>
   </div>
 </div>
@@ -12781,7 +12798,9 @@ window.NM = { closeDrawer, initMap, focusStation, setData: function(d){
 
   // Canonical Sr.DEN jurisdiction roster -- same source every other
   // jurisdiction-scoped feature on this dashboard already uses.
-  function jurisKeys(){ return Object.keys((DATA.shortfall||{}).srdenBundle||{}).sort(); }
+  // Fixed 20-Dec-2026: this used to read DATA.shortfall.srdenBundle, which is always
+  // empty, so every Sr.DEN message draft said "Nothing is currently available".
+  function jurisKeys(){ const X = (typeof PMX==='function') ? PMX() : null; return (X && (X.jurisdictionKeys||[]).length) ? X.jurisdictionKeys.slice() : ((typeof progressSrdenKeys==='function') ? progressSrdenKeys() : []); }
   function dsKeys(){ return Object.keys((((DATA.fleet||{}).doubleShift||{}).srdenMessages)||{}).sort(); }
   function indentGroups(){ return (typeof IP_AUTHORITY_GROUPS!=='undefined' && IP_AUTHORITY_GROUPS) ? IP_AUTHORITY_GROUPS : []; }
 
@@ -12803,15 +12822,20 @@ window.NM = { closeDrawer, initMap, focusStation, setData: function(d){
   ];
 
   const MSG_TYPES = [
-    {key:'progress', label:'Progress vs Target', kw:['progress'], space:'srden', build:k=>buildProgressSrdenMessage(k)},
-    {key:'shortfall', label:'Reason for Shortfall', kw:['shortfall','reason'], space:'srden', build:k=>buildShortfallSrdenMessage(k)},
-    {key:'iohpoh', label:'IOH/POH Release', kw:['ioh','poh','ioh/poh','ioh poh','release'], space:'srden', build:k=>buildFleetSrdenMessage(k)},
-    {key:'infra', label:'Sidings & Rest House', kw:['infra','siding','rest house','infrastructure'], space:'srden', build:k=>buildInfraSrdenMessage(k)},
-    {key:'doubleshift', label:'Double-Shift', kw:['double shift','double-shift','fatigue','roster'], space:'ds', build:k=>(((DATA.fleet||{}).doubleShift||{}).srdenMessages||{})[k]},
-    {key:'indent', label:'Indent Position', kw:['indent'], space:'indent', build:k=>buildIpAuthorityMessage(k)},
+    // 20-Dec-2026: each message uses the same jurisdiction list and the same draft as its tab's Sr.DEN card.
+    {key:'progress', tab:'progress', label:'Progress vs Target', kw:['progress'], space:'progress', build:k=>buildProgressSrdenMessage(k)},
+    {key:'shortfall', tab:'shortfall', label:'Reason for Shortfall', kw:['shortfall','reason'], space:'shortfall', build:k=>sfrawBuildSrdenMessage(k)},
+    {key:'iohpoh', tab:'fleet', label:'IOH/POH Release', kw:['ioh','poh','ioh/poh','ioh poh','release'], space:'fleet', build:k=>buildFleetSrdenMessage(k)},
+    {key:'infra', tab:'infra', label:'Sidings & Rest House', kw:['infra','siding','rest house','infrastructure'], space:'infra', build:k=>buildInfraSrdenMessage(k)},
+    {key:'doubleshift', tab:'doubleshift', label:'Double-Shift', kw:['double shift','double-shift','fatigue','roster'], space:'ds', build:k=>(((DATA.fleet||{}).doubleShift||{}).srdenMessages||{})[k]},
+    {key:'indent', tab:'indent', label:'Indent Position', kw:['indent'], space:'indent', build:k=>buildIpAuthorityMessage(k)},
   ];
 
   function keySpaceOptions(space){
+    if (space==='progress') return (typeof pmxProgressKeys==='function') ? pmxProgressKeys() : jurisKeys();
+    if (space==='shortfall'){ const S = qaSf(); if (!S) return []; const order = jurisKeys(); return S.srdenRollup.map(r=>r.srden).sort((a,b)=>{ const ia = order.indexOf(a), ib = order.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib) || a.localeCompare(b); }); }
+    if (space==='fleet') return (typeof progressSrdenKeys==='function') ? progressSrdenKeys() : jurisKeys();
+    if (space==='infra') return (typeof infraSrdenKeys==='function') ? infraSrdenKeys() : [];
     if (space==='srden') return jurisKeys();
     if (space==='ds') return dsKeys();
     if (space==='indent') return indentGroups().map(g=>g.key);
@@ -12937,8 +12961,8 @@ window.NM = { closeDrawer, initMap, focusStation, setData: function(d){
     elPanel.classList.add('open');
     if (!opened){
       opened = true;
-      botSay("Hi! I'm the SAMARTH Assistant. Ask me where a machine is, its progress, IOH/POH or exceptions — e.g. \"where is DUO 3324\", \"machines behind target\", \"not working more than 7 days\" — or tap below.");
-      showChips(['Morning brief','Behind target','Not working > 7 days','Overdue for release','Draft a message','Help'], label=>handle(label));
+      botSay("Hi! I'm the SAMARTH Assistant. Ask me about any tab in your own words — progress, shortfall, exceptions, IOH/POH, double shift, costs, sidings, contracts or indents — e.g. \"tamping progress by division\", \"where is DUO 3324\", \"contracts expiring soon\". I can also draft Sr.DEN messages and make a PowerPoint presentation.");
+      showChips(['Morning brief','Behind target','Not working > 7 days','Overdue for release','Draft a message','Make a presentation','What can I ask?'], label=>handle(label));
     }
   }
   elBtn.addEventListener('click', ()=>{
@@ -12963,6 +12987,7 @@ window.NM = { closeDrawer, initMap, focusStation, setData: function(d){
   function draftMessage(typeKey, key){
     const def = MSG_TYPES.find(t=>t.key===typeKey);
     if (!def){ botSay("Sorry, I couldn't build that message."); return; }
+    if (def.tab && !qaAllowed(def.tab)){ botSay(`That message is on the ${QA_TAB[def.tab]||def.tab} tab, which isn't switched on for your login.`); return; }
     let text = null;
     try{ text = def.build(key); }catch(e){ text = null; }
     if (!text){ botSay(`There's nothing currently flagged for ${keyLabel(def.space,key)} on that message, so there's no draft to show.`); return; }
@@ -12983,8 +13008,9 @@ window.NM = { closeDrawer, initMap, focusStation, setData: function(d){
   function askMsgType(){
     pending = {need:'msgtype'};
     botSay('Which kind of message would you like to draft?');
-    showChips(MSG_TYPES.map(t=>t.label), label=>{
-      const def = MSG_TYPES.find(t=>t.label===label);
+    const okTypes = MSG_TYPES.filter(t=> !t.tab || qaAllowed(t.tab));
+    showChips(okTypes.map(t=>t.label), label=>{
+      const def = okTypes.find(t=>t.label===label);
       if (def) askMsgKey(def);
     });
   }
@@ -13340,6 +13366,570 @@ window.NM = { closeDrawer, initMap, focusStation, setData: function(d){
   }
 
   // ----------------------------------------------------------------------
+  // Smart answers (v2, 20-Dec-2026). Works out the answer in the browser
+  // from the same data and the same helpers the tabs use (PMX(), SFRAW,
+  // EXC_KPI_TYPES ...), so an answer always matches what the tab shows.
+  // No AI and no outside service. Every answer names its tab and is given
+  // only if this login may see that tab. Plain machine look-ups ("where is
+  // DUO 3324") are left to the answer pack below (tryPack).
+  // ----------------------------------------------------------------------
+  const QA_TAB = {overview:'Overview', progress:'Progress vs Target', shortfall:'Reason for Shortfall', exceptions:'Exceptions & Downtime',
+    doubleshift:'Double-Shift Roster', fleet:'Fleet Health', actionplan53:'53-Point Action Plan', unitcost:'Unit Cost',
+    infra:'Infrastructure Planning', tenders:'Tenders & Contracts', indent:'Indent Position'};
+  const QA_DIVS = [['UBL', /\b(ubl|hubballi|hubli)\b/], ['SBC', /\b(sbc|bengaluru|bangalore)\b/], ['MYS', /\b(mys|mysuru|mysore)\b/]];
+  const QA_DIVNAME = {UBL:'Hubballi', SBC:'Bengaluru', MYS:'Mysuru'};
+  const QA_TYPE_ALIAS = {UNIMAT:'UNI', UNIMATE:'UNI', PCTM:'UNI', PCT:'UNI', SBCM:'SBCM', FRM:'SBCM', PBR:'BRM', PQRS:'SRGM',
+    DUOMATIC:'DUO', DUOMAT:'DUO', TAMPER:null};
+  function qaAllowed(tab){ return (typeof tabAllowed !== 'function') || tabAllowed(tab); }
+  function qaOpen(tab){ return {label:'Open ' + (QA_TAB[tab]||tab), fn:()=>{ elPanel.classList.remove('open'); goToModule(tab); }}; }
+  function qaN(v, d){ if (v==null || !isFinite(v)) return '—'; d = d==null ? (Math.abs(v)>=100 ? 0 : 1) : d; return Number(v).toLocaleString('en-IN', {maximumFractionDigits:d, minimumFractionDigits:0}); }
+  function qaPct(p){ return p==null ? '—' : (Math.round(p*1000)/10).toFixed(1) + '%'; }
+  function qaSigned(v){ return v==null ? '—' : ((v>=0?'+':'') + (Math.round(v*10)/10).toFixed(1) + '%'); }
+  function qaCr(v){ return v==null ? '—' : (v>=1e7 ? '₹' + qaN(v/1e7, 2) + ' Cr' : '₹' + qaN(v/1e5, 1) + ' L'); }
+  function qaTitle(s){ return String(s||'').toLowerCase().replace(/\b[a-z]/g, c=>c.toUpperCase()); }
+
+  function qaJurKeys(){
+    const X = (typeof PMX==='function') ? PMX() : null;
+    return (X && X.jurisdictionKeys) ? X.jurisdictionKeys.slice() : (typeof progressSrdenKeys==='function' ? progressSrdenKeys() : []);
+  }
+  function qaTypes(){ return Object.keys(((DATA.progress||{}).typeFullNames)||{}); }
+
+  // What the question names: division, Sr.DEN, machine type, how many, a number of days, a comparison.
+  function qaEntities(text){
+    const lower = ' ' + text.toLowerCase().replace(/\s+/g, ' ') + ' ';
+    const e = {text, lower};
+    for (const [d, re] of QA_DIVS) if (re.test(lower)){ e.div = d; break; }
+    const sd = lower.match(/sr\.?\s*den\s*[\/\-.]?\s*(hq|n|s|e|w|c)\b/) || lower.match(/\b(north|south|east|west|central|hq)\b\s*(?:sr\.?\s*den|jurisdiction)/);
+    if (sd){
+      const code = ({north:'N', south:'S', east:'E', west:'W', central:'C', hq:'HQ'})[sd[1]] || sd[1].toUpperCase();
+      const hits = qaJurKeys().filter(k=> k.endsWith('/' + code) && (!e.div || k.startsWith(e.div)));
+      if (hits.length === 1) e.srden = hits[0]; else if (hits.length > 1) e.srdenChoices = hits;
+    }
+    if (/\b(rvnl)\b/.test(lower) && qaJurKeys().includes('RVNL')) e.srden = 'RVNL';
+    const up = text.toUpperCase().replace(/[^A-Z0-9 ]/g, ' ');
+    for (const t of qaTypes().concat(Object.keys(QA_TYPE_ALIAS))){
+      if (new RegExp('\\b' + t + 'S?\\b').test(up) && !/^\s*[A-Z]{2,5}[\s-]*\d{2,6}\b/.test(up.replace(new RegExp('.*?\\b(?=' + t + ')'), ''))){
+        const tt = (t in QA_TYPE_ALIAS) ? QA_TYPE_ALIAS[t] : t;
+        if (tt){ e.type = tt; break; }
+      }
+    }
+    const n = lower.match(/\b(?:top|worst|best|bottom|lowest|highest|first|last)\s+(\d{1,2})\b/) || lower.match(/\b(\d{1,2})\s+(?:worst|best|lowest|highest|top)\b/);
+    e.topN = n ? Math.min(parseInt(n[1], 10), 25) : null;
+    const days = lower.match(/(?:more than|over|above|>\s*|at least|beyond)\s*(\d{1,4})\s*(?:days?|d\b)/);
+    e.days = days ? parseInt(days[1], 10) : null;
+    e.worst = /\b(worst|lowest|least|bottom|poorest|behind|below|lagging|weak|bad)\b/.test(lower);
+    e.best = /\b(best|highest|top|most|ahead|above|leading|good)\b/.test(lower);
+    e.yoy = /\b(last year|previous year|yoy|year on year|year-on-year|vs 20\d\d|compared to last)\b/.test(lower);
+    e.compare = /\b(each division|division.?wise|all divisions|by division|divisional|divisions)\b/.test(lower) ||
+      (!e.yoy && /\b(vs|versus|v\/s|compare|comparison|compared|between)\b/.test(lower) && QA_DIVS.filter(([,re])=>re.test(lower)).length !== 1);
+    e.count = /\b(how many|count|number of|total)\b/.test(lower);
+    return e;
+  }
+  function qaScopeLabel(e){ return e.srden || (e.div ? QA_DIVNAME[e.div] + ' division' : 'SWR'); }
+
+  // ---------------- Progress vs Target
+  function qaProgress(e){
+    const X = (typeof PMX==='function') ? PMX() : null;
+    if (!X) return null;
+    const acts = [qaOpen('progress')];
+    const per = X.periodLabel ? ` (${X.periodLabel})` : '';
+    const scopeKey = e.srden || (e.div ? 'W:' + e.div : 'fleet');
+    const sc = X.scopes[scopeKey];
+    // machine ranking
+    const rank = (e.worst || e.best || e.topN) && !e.compare;
+    if (rank){
+      const want = e.topN || 5;
+      const list = Object.values(X.machines).map(m=>{
+        const ms = (m.measures||[]).find(x=>x.main) || (m.measures||[])[0];
+        return ms && ms.p!=null && ms.t ? {name: m.yoy ? m.yoy.machine : ms.label, type: m.yoy ? m.yoy.type : '', p: ms.p, a: ms.a, t: ms.t, unit: ms.unit, place: m.placement} : null;
+      }).filter(Boolean)
+        .filter(r=> !e.type || r.type === e.type)
+        .filter(r=> !e.div || (r.place && r.place.div === e.div))
+        .filter(r=> !e.srden || (r.place && r.place.key === e.srden));
+      list.sort((a,b)=> e.best && !e.worst ? b.p - a.p : a.p - b.p);
+      const top = list.slice(0, want);
+      if (!top.length) return {text:`No machines with a target to date for ${qaScopeLabel(e)}${e.type?' ('+e.type+')':''}.`, actions:acts};
+      const head = `${e.best && !e.worst ? 'Highest' : 'Lowest'} achievement against target to date — ${qaScopeLabel(e)}${e.type?', '+e.type:''}${per}:`;
+      return {text: head + '\n' + top.map((r,i)=>`${i+1}. ${r.name} — ${qaPct(r.p)} (${qaN(r.a)} of ${qaN(r.t)} ${r.unit||''})`).join('\n'), actions:acts};
+    }
+    // division comparison
+    if (e.compare && !e.srden){
+      const named = QA_DIVS.filter(([,re])=>re.test(e.lower)).map(([d])=>d);
+      const rows = (named.length >= 2 ? named : ['UBL','SBC','MYS']).map(d=>({d, s: X.scopes['W:' + d]})).filter(r=>r.s && r.s.tamping && r.s.tamping.km);
+      if (rows.length){
+        rows.sort((a,b)=> (b.s.tamping.km.p||0) - (a.s.tamping.km.p||0));
+        const lines = rows.map(r=>`• ${QA_DIVNAME[r.d]} (${r.d}): tamping ${r.s.tamping.km.pText} — ${qaN(r.s.tamping.km.a)} of ${qaN(r.s.tamping.km.t)} Km; ${r.s.below.length} of ${r.s.machineCount} machines behind`);
+        return {text:`Tamping progress by working division${per}:\n` + lines.join('\n') + `\nFleet: ${X.scopes.fleet.tamping.km.pText}.`, actions:acts};
+      }
+    }
+    // machine type
+    if (e.type && sc){
+      const ty = (sc.tamping.types||[]).concat((sc.nonTamping||{}).types||[]).filter(t=>t.type===e.type);
+      if (ty.length){
+        const lines = ty.map(t=>`• ${t.type}${ty.length>1?' ('+t.unit+')':''}: ${t.pText} — ${qaN(t.a)} of ${qaN(t.t)} ${t.unit}${t.on?' (on target)':''}`);
+        let yo = '';
+        const y = (X.scopes.fleet.yoy||{});
+        if (e.yoy){ const tl = (((DATA.progress||{}).yoy||{}).byType||[]).find(r=>r.type===e.type); if (tl && tl.pctChange!=null) yo = `\nYear on year (${y.window||''}): ${qaSigned(tl.pctChange)}.`; }
+        const fullName = String(((DATA.progress||{}).typeFullNames||{})[e.type]||'').replace(/\s*\(.*$/, '');
+        return {text:`${e.type}${fullName ? ' ('+fullName+')' : ''} — ${qaScopeLabel(e)}${per}:\n` + lines.join('\n') + yo, actions:acts};
+      }
+    }
+    if (!sc){
+      if (e.srdenChoices) return {choices: e.srdenChoices};
+      return null;
+    }
+    // year on year
+    if (e.yoy && sc.yoy){
+      const lines = (sc.yoy.lines||[]).map(l=>`• ${l.label}: ${qaN(l.cur)} vs ${qaN(l.prior)} ${l.unit} last year (${qaSigned(l.pct)})` + (l.lfl ? `; same ${l.lfl.n} machines both years ${qaSigned(l.lfl.pct)}` : ''));
+      const up = (sc.yoy.ntUp||[]).length ? `\nNon-tamping types up: ${sc.yoy.ntUp.join(', ')}.` : '';
+      const dn = (sc.yoy.ntDown||[]).length ? `\nNon-tamping types down: ${sc.yoy.ntDown.map(([t,p])=>t+' '+qaSigned(p)).join(', ')}.` : '';
+      return {text:`Year on year, ${sc.yoy.window||''} — ${qaScopeLabel(e)}:\n` + lines.join('\n') + up + dn, actions:acts};
+    }
+    // headline for the scope
+    const km = sc.tamping && sc.tamping.km;
+    const tOn = (sc.tamping.types||[]).filter(t=>t.main);
+    const nt = ((sc.nonTamping||{}).types||[]).filter(t=>t.main);
+    const uni = (sc.tamping.types||[]).find(t=>t.unit==='T/O');
+    const lines = [];
+    if (km) lines.push(`Tamping: ${km.pText} — ${qaN(km.a)} of ${qaN(km.t)} Km to date`);
+    if (tOn.length) lines.push(`Tamping types on target: ${tOn.filter(t=>t.on).length} of ${tOn.length}` + (tOn.length ? ' (' + tOn.map(t=>t.type+' '+t.pText).join(', ') + ')' : ''));
+    if (uni) lines.push(`UNI: ${uni.pText} — ${qaN(uni.a)} of ${qaN(uni.t)} turnouts`);
+    if (nt.length) lines.push(`Non-tamping types on target: ${nt.filter(t=>t.on).length} of ${nt.length}`);
+    lines.push(`Machines behind target: ${sc.below.length} of ${sc.machineCount}`);
+    if (sc.below.length) lines.push('Furthest behind: ' + sc.below.slice().sort((a,b)=>a.p-b.p).slice(0,3).map(b=>`${b.machine} ${b.pText}`).join(', '));
+    return {text:`Progress vs Target — ${sc.label || qaScopeLabel(e)}${per}:\n• ` + lines.join('\n• '), actions:acts};
+  }
+
+  // ---------------- Reason for Shortfall (availability, utilisation, down days)
+  function qaSf(){ try{ if (typeof SFRAW !== 'undefined' && !SFRAW && typeof sfrawBuildData === 'function') SFRAW = sfrawBuildData(); }catch(err){} return (typeof SFRAW !== 'undefined') ? SFRAW : null; }
+  function qaTopReasons(list, n){
+    const tot = {};
+    list.forEach(m=> SFRAW_CATS_ALL.forEach(c=>{ tot[c[1]] = (tot[c[1]]||0) + (m[c[0]]||0); }));
+    return Object.entries(tot).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).slice(0, n||4);
+  }
+  function qaShortfall(e){
+    const S = qaSf();
+    if (!S) return null;
+    const acts = [qaOpen('shortfall')];
+    const asOf = S.asOf ? ` (${S.asOf})` : '';
+    const L = e.lower;
+    let list = S.machineShortfall.filter(m=>!m.noType);
+    if (e.type) list = list.filter(m=> String(m.type).toUpperCase() === e.type || (e.type==='UNI' && /UNI|PCT/.test(String(m.type).toUpperCase())));
+    if (e.srden) list = list.filter(m=> m.srden === e.srden);
+    else if (e.div) list = list.filter(m=> m.div === e.div);
+    if ((e.worst || e.best || e.topN) && !e.compare){
+      const metric = /avail/.test(L) ? 'pctMachineAvailability' : (/down/.test(L) ? 'totalDownDays' : 'pctUtilisation');
+      const label = metric==='totalDownDays' ? 'down days' : (metric==='pctMachineAvailability' ? 'availability' : 'utilisation');
+      const hiFirst = metric==='totalDownDays' ? !(e.best && !e.worst) : (e.best && !e.worst);
+      const rows = list.filter(m=>m[metric]!=null).sort((a,b)=> hiFirst ? b[metric]-a[metric] : a[metric]-b[metric]).slice(0, e.topN || 5);
+      if (!rows.length) return {text:'No machines match that in the Machine-wise Shortfall sheet.', actions:acts};
+      return {text:`Machines by ${label}${hiFirst && metric!=='totalDownDays' ? ' (highest first)' : ''} — ${qaScopeLabel(e)}${e.type?', '+e.type:''}${asOf}:\n` +
+        rows.map((m,i)=>`${i+1}. ${m.name} — availability ${qaN(m.pctMachineAvailability,1)}%, utilisation ${qaN(m.pctUtilisation,1)}%, ${qaN(m.totalDownDays,0)} down days`).join('\n'), actions:acts};
+    }
+    if (/reason|why|cause|because/.test(L) || e.srden || e.type){
+      const top = qaTopReasons(list, 5);
+      const r = e.srden && typeof sfrawFindSrden==='function' ? sfrawFindSrden(e.srden) : null;
+      const head = r ? `${e.srden}: ${r.machineCount} machines, availability ${qaN(r.pctMachineAvailability,1)}%, utilisation ${qaN(r.pctUtilisation,1)}%.\n` : '';
+      if (!top.length) return {text: head + 'No shortfall reasons recorded for that selection.', actions:acts};
+      return {text: head + `Main reasons for lost days — ${qaScopeLabel(e)}${e.type?', '+e.type:''}${asOf}:\n` + top.map(([k,v])=>`• ${k}: ${qaN(v,0)} days`).join('\n'), actions:acts};
+    }
+    const av = (S.availability||{}).rows||[];
+    if (av.length){
+      const rows = av.filter(r=> !e.div || String(r.division||'').toUpperCase().startsWith(e.div) || (QA_DIVNAME[e.div] && String(r.division||'').toLowerCase().includes(QA_DIVNAME[e.div].toLowerCase())));
+      const fmt = v=> v==null ? '—' : (v<=1.5 ? qaPct(v) : qaN(v,1)+'%');
+      const worked = r=> (r.pctWorked!=null && r.pctWorked>100) ? '' : `, worked ${fmt(r.pctWorked)}`;
+      return {text:`Machine availability by division${asOf}:\n` + (rows.length?rows:av).map(r=>`• ${r.division}: availability ${fmt(r.pctAvailability)}${worked(r)} (${qaN(r.totalWorkedDays,0)} of ${qaN(r.totalMachineDays,0)} machine-days worked)`).join('\n'), actions:acts};
+    }
+    return null;
+  }
+
+  // ---------------- Exceptions & Downtime
+  function qaExcTypeFor(L){
+    const pairs = [['failure',/fail|repair|breakdown|broke/],['iohpoh',/ioh|poh|overhaul/],['commissioning',/commission/],['blockburst',/block\s*burst|burst/],['lineclear',/line\s*clear/],
+      ['block',/block/],['maintenance',/maint/],['transit',/transit|movement|moving|shifting/],['other',/other|uncategor/]];
+    const hit = pairs.find(([,re])=>re.test(L));
+    return hit && typeof EXC_KPI_TYPES !== 'undefined' ? EXC_KPI_TYPES.find(t=>t.k===hit[0]) : null;
+  }
+  function qaExceptions(e){
+    const X = DATA.exceptions || {};
+    const all = X.latest || [];
+    const acts = [qaOpen('exceptions')];
+    const day = X.latestDayLabel || X.latestDay || '';
+    let rows = all.filter(r=> !e.div || r.Division === e.div);
+    const t = qaExcTypeFor(e.lower.replace(/exceptions?/g,''));
+    if (t) rows = rows.filter(t.f);
+    if (e.days != null) rows = rows.filter(r=> (r.DaysUnder||0) > e.days);
+    const where = (e.div ? ' in ' + QA_DIVNAME[e.div] : '') + (e.days!=null ? ` for more than ${e.days} days` : '');
+    if (t || e.days != null || /list|which|show|longest|oldest/.test(e.lower)){
+      rows = rows.slice().sort((a,b)=>(b.DaysUnder||0)-(a.DaysUnder||0));
+      const shown = rows.slice(0, e.topN || 12).map(r=>`• ${r.Machine} — ${r.CategoryLabel||r.Category}${r.DaysUnder!=null?', '+r.DaysUnder+' days':''}${r.Location?', '+r.Location:''}`);
+      return {text:`${rows.length} exception(s)${t?' — '+t.l:''}${where}, as on ${day}:` + (shown.length?'\n'+shown.join('\n'):'') + (rows.length>shown.length?`\n…and ${rows.length-shown.length} more.`:''), actions:acts};
+    }
+    if (typeof EXC_KPI_TYPES === 'undefined') return null;
+    const lines = EXC_KPI_TYPES.map(k=>[k.l, rows.filter(k.f).length]).filter(([,n])=>n>0).map(([l,n])=>`• ${l}: ${n}`);
+    return {text:`Open exceptions${where}, as on ${day}: ${rows.length}\n` + lines.join('\n'), actions:acts};
+  }
+
+  // ---------------- Double shift
+  function qaDouble(e){
+    const D = ((DATA.fleet||{}).doubleShift) || null;
+    if (!D) return null;
+    const acts = [qaOpen('doubleshift')];
+    let rows = (D.machineRollup||[]).filter(r=> !e.div || r.div === e.div).filter(r=> !e.srden || r.srdenKey === e.srden).filter(r=> !e.type || r.machineType === e.type);
+    if (/12|long|fatigue|over.?time|hours/.test(e.lower)){
+      const o = (D.over12hRecords||[]).filter(r=> !e.div || r.div === e.div);
+      const by = {}; o.forEach(r=>{ by[r.machine] = (by[r.machine]||0) + 1; });
+      const top = Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0, e.topN || 8);
+      return {text:`Shifts longer than 12 hours${e.div?' in '+QA_DIVNAME[e.div]:''}: ${o.length} (over ${D.daysCovered} days covered)` + (top.length ? '\nMost often:\n' + top.map(([m,n])=>`• ${m}: ${n}`).join('\n') : ''), actions:acts};
+    }
+    rows = rows.slice().sort((a,b)=>(b.shifts||0)-(a.shifts||0));
+    return {text:`${rows.length} machine(s) on double shift${e.div?' in '+QA_DIVNAME[e.div]:''} (${D.totalShifts} shifts over ${D.daysCovered} days; ${D.over12hCount} longer than 12 h).\nMost shifts:\n` +
+      rows.slice(0, e.topN || 8).map(r=>`• ${r.machine} (${r.div}) — ${r.shifts} shifts on ${r.days} days, longest ${qaN(r.maxDurationHours,1)} h`).join('\n'), actions:acts};
+  }
+
+  // ---------------- Fleet Health: IOH/POH, year on year, CPOH/RYP, fleet size and age
+  function qaFleet(e){
+    const F = DATA.fleet || {};
+    const acts = [qaOpen('fleet')];
+    const L = e.lower;
+    const cy = (F.iohPohSchedule||{}).currentYear;
+    if (/cpoh|ryp|2027|2028|2029|next year|future/.test(L) && F.cpohPlanning && !/year on year|yoy/.test(L)){
+      const C = F.cpohPlanning;
+      const grp = /2028|28-29/.test(L) ? ['tentative2829','Tentative FY 2028-29'] : (/2029|29-30/.test(L) ? ['tentative2930','Tentative FY 2029-30'] : (/tamping|unit/.test(L) ? ['tampingDemand','Tamping unit demand'] : ['proposed2728','Proposed for POH, FY 2027-28']));
+      const rows = (C[grp[0]]||[]).filter(r=> !e.div || r.division === e.div);
+      return {text:`${grp[1]} (CPOH/RYP letter${C.letterDate?' of '+C.letterDate:''}): ${rows.length}\n` + rows.slice(0, 15).map(r=>'• ' + (r.machine || r.type || r.fy || '') + (r.division?' ('+r.division+')':'')).join('\n'), actions:acts};
+    }
+    if (/year on year|yoy|last year|previous year|every year|each year|trend|increas|growth/.test(L) && F.iohPohYearly){
+      const ys = F.iohPohYearly.years||[];
+      const cur = ys.find(y=>y.current), prev = cur ? ys[ys.indexOf(cur)-1] : null;
+      const lines = ys.map(y=>`• ${y.fy}${y.current?' (to '+y.cutoff+')':''}: ${y.total} done — IOH in SWR ${y.done.iohSwr}, POH in SWR ${y.done.pohSwr}, POH at CPOH/RYP ${y.done.pohCpoh}`);
+      const cmp = (cur && prev) ? `\nSame part of the year: ${cur.total} now vs ${prev.samePeriodTotal} in ${prev.fy} (${prev.samePeriodTotal ? qaSigned(100*(cur.total-prev.samePeriodTotal)/prev.samePeriodTotal) : 'no earlier figure'}).` : '';
+      return {text:'IOH/POH completed, year by year:\n' + lines.join('\n') + cmp, actions:acts};
+    }
+    if (/age|old|commission(ed|ing) (year|date)|vintage/.test(L) && F.ageBuckets){
+      return {text:'Fleet age:\n' + Object.entries(F.ageBuckets).map(([k,v])=>`• ${k}: ${v}`).join('\n'), actions:acts};
+    }
+    if (/fleet size|how many machines|number of machines|total machines|machines (are )?there|fleet strength/.test(L) || (e.count && /machine/.test(L) && !/ioh|poh|exception|behind/.test(L))){
+      let ms = (DATA.progress||{}).machines || [];
+      if (e.div) ms = ms.filter(m=> m.div === e.div);
+      if (e.type) ms = ms.filter(m=> m.type === e.type);
+      const t = ms.filter(m=>m.tamping==='Tamping').length;
+      const st = {}; ms.forEach(m=>{ st[m.status||'—'] = (st[m.status||'—']||0)+1; });
+      return {text:`${ms.length} machine(s)${e.type?' of type '+e.type:''}${e.div?' working in '+QA_DIVNAME[e.div]:' in SWR'}: ${t} tamping, ${ms.length-t} non-tamping.\nStatus: ` + Object.entries(st).map(([k,v])=>`${k} ${v}`).join(', ') + '.', actions:acts};
+    }
+    if (!cy) return null;
+    let ev = (cy.events||[]).filter(x=> !e.div || x.division === e.div).filter(x=> !e.type || String(x.machine||'').toUpperCase().startsWith(e.type));
+    const pick = /overdue|pending|not (yet )?released|waiting/.test(L) ? 'Overdue for Release' : (/complet|done|finished/.test(L) ? 'Completed' : (/ongoing|under (ioh|poh)|currently|in progress|now/.test(L) ? 'Ongoing / Under Attention' : (/upcoming|due|next/.test(L) ? 'Upcoming' : null)));
+    if (pick){
+      const rows = ev.filter(x=>x.status===pick);
+      return {text:`${pick} — IOH/POH FY ${cy.fy}${e.div?', '+QA_DIVNAME[e.div]:''}: ${rows.length}\n` + rows.slice(0, 15).map(x=>`• ${x.machine} (${x.type}${x.division?', '+x.division:''})${x.month?' — planned '+x.month:''}${x.completionDate?' — done '+x.completionDate:''}${x.overdueMonths?' — '+x.overdueMonths+' month(s) overdue':''}`).join('\n') + (rows.length>15?`\n…and ${rows.length-15} more.`:''), actions:acts};
+    }
+    const sc = {}; ev.forEach(x=>{ sc[x.status||'Scheduled'] = (sc[x.status||'Scheduled']||0)+1; });
+    return {text:`IOH/POH plan FY ${cy.fy}${e.div?', '+QA_DIVNAME[e.div]:''}: ${ev.length} machines\n` + Object.entries(sc).map(([k,v])=>`• ${k}: ${v}`).join('\n') +
+      (e.div ? '' : `\nCompleted: IOH ${cy.completedIOHCount}, POH ${cy.completedPOHCount}.`), actions:acts};
+  }
+
+  // ---------------- 53-point action plan
+  function qaAction(e){
+    const A = DATA.actionPlan53;
+    if (!A) return null;
+    const acts = [qaOpen('actionplan53')];
+    const L = e.lower;
+    const I = A.insights || {};
+    if (/stall|not updated|no update|pending|lagging/.test(L)){
+      const s = I.stalledPoints||[];
+      return {text:`Points with no recent update: ${s.length}\n` + s.map(p=>`• ${p.sno}. ${p.actionPoint} (${qaTitle(p.category)}, last ${p.latestDate})`).join('\n'), actions:acts};
+    }
+    const cat = (A.categories||[]).find(c=> L.includes(String(c.name).toLowerCase().slice(0,6)));
+    if (cat){
+      const pts = (A.points||[]).filter(p=>p.category===cat.name);
+      return {text:`${qaTitle(cat.name)}: ${pts.length} point(s)\n` + pts.slice(0, 15).map(p=>`• ${p.sno}. ${p.actionPoint}${p.latestDate?' (updated '+p.latestDate+')':''}`).join('\n'), actions:acts};
+    }
+    return {text:`53-point action plan: ${A.totalPoints} points, last review ${A.latestReviewDate}.\n` + (A.categories||[]).map(c=>`• ${qaTitle(c.name)}: ${c.count}`).join('\n'), actions:acts};
+  }
+
+  // ---------------- Unit cost
+  function qaCost(e){
+    const U = DATA.unitCost;
+    if (!U || !U.years || !U.years[U.latestFy]) return null;
+    const Y = U.years[U.latestFy];
+    const acts = [qaOpen('unitcost')];
+    if (e.type){
+      const r = (Y.byType||[]).find(t=>t.type===e.type);
+      if (r) return {text:`${e.type}, FY ${U.latestFy}: ${r.count} machines, average unit cost ${qaCr(r.avgUnitCost)}, average daily cost ${qaCr(r.avgDailyCost)}.`, actions:acts};
+    }
+    const rows = (Y.byType||[]).slice().sort((a,b)=> (e.worst && !e.best) || /cheap|lowest|least/.test(e.lower) ? a.avgUnitCost-b.avgUnitCost : b.avgUnitCost-a.avgUnitCost).slice(0, e.topN || 6);
+    return {text:`Unit cost, FY ${U.latestFy} (${Y.kpi.machineCount} machines). Costliest machine: ${Y.kpi.costliestMachine} (${qaCr(Y.kpi.costliestUnitCost)} per unit).\nBy machine type (average unit cost):\n` +
+      rows.map(r=>`• ${r.type}: ${qaCr(r.avgUnitCost)} (${r.count} machine${r.count===1?'':'s'})`).join('\n'), actions:acts};
+  }
+
+  // ---------------- Infrastructure (sidings, rest houses, depots)
+  function qaInfra(e){
+    const M = DATA.infraMap;
+    if (!M || !M.kpi) return null;
+    const acts = [qaOpen('infra')];
+    const L = e.lower;
+    const plus = v=> typeof v==='string' && /\+/.test(v) ? v.split('+').reduce((s,x)=>s+(parseFloat(x)||0),0) : v;
+    const kind = /rest\s*house|\brh\b/.test(L) ? 'restHouse' : (/depot/.test(L) ? 'depot' : 'siding');
+    if (kind==='depot'){
+      const d = M.kpi.satDepotRB||{};
+      return {text:`Satellite depots: ${d.available} available of ${d.required} required (Railway Board target ${d.target}).` + ((M.depots||[]).length ? '\nSanctioned: ' + M.depots.map(x=>x.name||x.code||x.station).join(', ') : ''), actions:acts};
+    }
+    const word = kind==='restHouse' ? 'Rest houses' : 'TM sidings';
+    if (e.div){
+      const r = ((M.summaryByDivision||{})[kind]||[]).find(x=>x.division===e.div);
+      if (r) return {text:`${word} — ${QA_DIVNAME[e.div]}: available ${plus(r.available)}, sanctioned ${plus(r.sanctioned)}, proposed ${plus(r.proposed)}, required ${plus(r.required)} (${r.stations} stations).`, actions:acts};
+    }
+    const k = M.kpi[kind]||{};
+    const rows = ((M.summaryByDivision||{})[kind]||[]).map(r=>`• ${r.label||r.division}: available ${plus(r.available)}, sanctioned ${plus(r.sanctioned)}, proposed ${plus(r.proposed)}`);
+    return {text:`${word} — SWR: available ${plus(k.available)}, sanctioned ${plus(k.sanctioned)}, proposed ${plus(k.proposed)}, required ${plus(k.required)}.\n` + rows.join('\n'), actions:acts};
+  }
+
+  // ---------------- Tenders & contracts
+  function qaTenders(e){
+    const T = DATA.tendersContracts;
+    if (!T || !T.kpi) return null;
+    const acts = [qaOpen('tenders')];
+    const L = e.lower, K = T.kpi;
+    const ag = T.agreements || [];
+    if (/expir|renew|lapse|due/.test(L)){
+      const exp = ag.filter(a=> /expired/i.test(a.expiryStatus||'')).sort((a,b)=>(a.daysToExpiry||0)-(b.daysToExpiry||0));
+      const soon = ag.filter(a=> !/expired/i.test(a.expiryStatus||'') && a.daysToExpiry!=null && a.daysToExpiry<=90).sort((a,b)=>a.daysToExpiry-b.daysToExpiry);
+      const f = a=>`• ${a.firmName} (${a.contractType||'—'}) — ${a.daysToExpiry<0 ? 'expired '+(-a.daysToExpiry)+' days ago' : 'expires in '+a.daysToExpiry+' days'} (${a.effectiveCurrencyDate||'—'})`;
+      return {text:`Agreements expired: ${exp.length}; expiring within 90 days: ${soon.length}.` + (soon.length?'\nExpiring soon:\n'+soon.map(f).join('\n'):'') + (exp.length?'\nExpired:\n'+exp.map(f).join('\n'):''), actions:acts};
+    }
+    if (/\bloas?\b/.test(L)) return {text:`LOAs issued in ${K.currentFyLabel}: ${K.loaIssuedCurrentFy}, value ${qaCr(K.loaIssuedCurrentFyValue)}.`, actions:acts};
+    if (/proposal/.test(L)){
+      const p = T.proposals||[];
+      const by = {}; p.forEach(x=>{ by[x.stageLabel||'—'] = (by[x.stageLabel||'—']||0)+1; });
+      return {text:`New AMC & works proposals in the pipeline: ${p.length}\n` + Object.entries(by).map(([k,v])=>`• ${k}: ${v}`).join('\n'), actions:acts};
+    }
+    return {text:`Tenders & contracts (as on ${T.asOf}): ${K.totalAgreements} agreements (${K.activeAgreements} active), committed value ${qaCr(K.totalCommittedValue)}; ${K.expiringSoonCount} expiring soon, ${K.expiredCount} expired; ${K.proposalsInPipeline} proposals in the pipeline; ${K.loaIssuedCurrentFy} LOAs this FY.`, actions:acts};
+  }
+
+  // ---------------- Indent position
+  function qaIndent(e){
+    const P = DATA.indentPosition;
+    if (!P || !P.summary) return null;
+    const acts = [qaOpen('indent')];
+    if (/safety/.test(e.lower)) return {text:`Safety items being procured: ${(P.safetyItems||[]).length}.`, actions:acts};
+    const S = P.summary, labels = S.stageLabels || {};
+    const tot = (S.byIndent||[]).find(r=>r.store==='Total') || (S.byIndent||[])[0];
+    if (!tot) return null;
+    const rows = (S.stageKeys||Object.keys(tot.stages||{})).map(k=>`• ${labels[k]||k}: ${tot.stages[k]||0}`);
+    return {text:`Indent position (as on ${S.sheetAsOn||P.asOf}): ${tot.total} indents\n` + rows.join('\n'), actions:acts};
+  }
+
+  // ---------------- Freshness
+  function qaFresh(){
+    const m = DATA.meta || {}, X = (typeof PMX==='function') ? PMX() : null, ex = DATA.exceptions || {};
+    const lines = [`Website refreshed: ${m.asOf||'—'}`];
+    if (X && X.periodLabel) lines.push(`Progress vs Target: ${X.periodLabel}`);
+    if (ex.latestDayLabel) lines.push(`Exceptions: ${ex.latestDayLabel}`);
+    const S = qaSf(); if (S && S.asOf) lines.push(`Reason for Shortfall: ${S.asOf}`);
+    if ((DATA.indentPosition||{}).summary) lines.push(`Indent position: ${DATA.indentPosition.summary.sheetAsOn||'—'}`);
+    return {text:'Data dates:\n• ' + lines.join('\n• '), actions:[]};
+  }
+
+  const QA_TOPICS = [
+    {tab:null, re:/\b(data as on|data as of|as on date|last refresh|refreshed|data date|how old|latest data|data updated|when was (the )?(data|website|site) (updated|refreshed))\b|^(data )?as (on|of)\??$/, run:qaFresh},
+    {tab:'doubleshift', re:/double.?shift|night shift|roster|fatigue|over 12|more than 12 h|12 hours|long shift/, run:qaDouble},
+    {tab:'tenders', re:/tender|contract|\bamcs?\b|agreement|\bloas?\b|proposal/, run:qaTenders},
+    {tab:'indent', re:/indent|procure|stores?\b|safety item|purchase/, run:qaIndent},
+    {tab:'actionplan53', re:/action plan|53.?point|\b53\b|action point/, run:qaAction},
+    {tab:'unitcost', re:/unit cost|daily cost|\bcost|costliest|expensive|cheapest/, run:qaCost},
+    {tab:'infra', re:/siding|rest\s*house|satellite depot|\bdepots?\b|infrastructure|\binfra\b/, run:qaInfra},
+    {tab:'shortfall', re:/shortfall|availability|available days|utili[sz]ation|down ?days|lost days|reason/, run:qaShortfall},
+    {tab:'exceptions', re:/exception|downtime|not working|idle|failure|under repair|breakdown|block not|block burst|line clear|commissioning|transit|movement|under maintenance/, run:qaExceptions},
+    {tab:'fleet', re:/\bioh\b|\bpoh\b|overhaul|release|cpoh|\bryp\b|fleet size|fleet age|machine age|how old are|how many (\w+ )?machines|number of (\w+ )?machines|total machines|fleet strength/, run:qaFleet},
+    {tab:'progress', re:/progress|target|achiev|behind|ahead|\bkm\b|kilomet|turnout|tamping|perform|on track|lagging|output/, run:qaProgress},
+  ];
+
+  function tryQA(text){
+    const e = qaEntities(text);
+    // a single machine named ("progress of DUO 3324") is the answer pack's job
+    if (pack() && packFindMachines(text).length && !e.compare && !e.topN) return false;
+    let topic = QA_TOPICS.find(t=> t.re.test(e.lower));
+    if (!topic && ((e.topN || e.best || e.worst) && /machine|type/.test(e.lower) || (e.type && /\b(doing|perform|performance|status|how is|how are)\b/.test(e.lower))))
+      topic = QA_TOPICS.find(t=>t.tab==='progress');
+    if (!topic) return false;
+    if (topic.tab && !qaAllowed(topic.tab)){ botSay(`That information is on the ${QA_TAB[topic.tab]} tab, which isn't switched on for your login.`); return true; }
+    let res = null;
+    try{ res = topic.run(e); }catch(err){ res = null; if (window.console) console.warn('assistant', err); }
+    if (!res) return false;
+    if (res.choices){ botSay('Which jurisdiction?'); showChips(res.choices, k=>{ clearChips(); handle(text.replace(/sr\.?\s*den\s*[\/\-.]?\s*(hq|n|s|e|w|c)\b/i, k)); }); return true; }
+    botAnswer(res.text, res.actions);
+    return true;
+  }
+
+  // What can I ask? -- example questions per tab this login can see
+  const QA_EXAMPLES = [
+    ['progress', ['Tamping progress by division', 'Worst 5 machines against target', 'DUO progress vs last year', 'Progress of UBL Sr.DEN/W']],
+    ['shortfall', ['Availability by division', 'Main reasons for lost days in SBC', 'Lowest 5 utilisation machines']],
+    ['exceptions', ['Exceptions in UBL', 'Machines under transit', 'Exceptions more than 10 days']],
+    ['fleet', ['IOH/POH overdue for release in MYS', 'IOH/POH year on year', 'CPOH plan 2027-28', 'Fleet age']],
+    ['doubleshift', ['Double shift machines in SBC', 'Shifts longer than 12 hours']],
+    ['actionplan53', ['Safety action points', 'Action points not updated']],
+    ['unitcost', ['Costliest machine types', 'Unit cost of BCM']],
+    ['infra', ['Rest houses in Mysuru', 'TM sidings status', 'Satellite depots']],
+    ['tenders', ['Contracts expiring soon', 'LOAs this year']],
+    ['indent', ['Indent position', 'Safety items being procured']],
+  ];
+  function showAskList(){
+    const ex = QA_EXAMPLES.filter(([t])=>qaAllowed(t));
+    botSay('You can ask in your own words about any tab you can see. Some examples:\n' + ex.map(([t,qs])=>`• ${QA_TAB[t]}: "${qs.join('", "')}"`).join('\n') +
+      '\nAlso: "where is DUO 3324", "morning brief", "draft a message", "data as on", or "make a presentation".');
+    const chips = []; ex.forEach(([,qs])=>{ if (chips.length < 6) chips.push(qs[0]); });
+    showChips(chips.concat(['Make a presentation']), label=>handle(label));
+  }
+
+  // ----------------------------------------------------------------------
+  // Presentation builder, step by step (20-Dec-2026). Asks one thing at a
+  // time in the chat, shows the slide list for re-ordering, then builds the
+  // PowerPoint with window.SAMDECK and saves it on the user's computer.
+  // ----------------------------------------------------------------------
+  let deckState = null;
+  function wizCard(titleText){
+    const card = document.createElement('div');
+    card.className = 'sam-wiz';
+    if (titleText){ const h = document.createElement('div'); h.className = 'sam-wiz-h'; h.textContent = titleText; card.appendChild(h); }
+    elMsgs.appendChild(card);
+    return card;
+  }
+  function wizLock(card){ card.classList.add('done'); card.querySelectorAll('input,button,select').forEach(x=> x.disabled = true); }
+  function wizButtons(card, buttons){
+    const bar = document.createElement('div'); bar.className = 'sam-wiz-btns';
+    buttons.forEach(([label, fn, primary])=>{ const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (primary) b.className = 'pri'; b.addEventListener('click', fn); bar.appendChild(b); });
+    card.appendChild(bar); scrollMsgs();
+  }
+  function wizChecks(card, items){   // items [[id,label,checked]] -> () => [ids]
+    const box = document.createElement('div'); box.className = 'sam-wiz-list';
+    items.forEach(([id, label, on])=>{
+      const l = document.createElement('label'); const c = document.createElement('input'); c.type = 'checkbox'; c.value = id; c.checked = !!on;
+      l.appendChild(c); l.appendChild(document.createTextNode(' ' + label)); box.appendChild(l);
+    });
+    card.appendChild(box);
+    return ()=> Array.from(box.querySelectorAll('input:checked')).map(c=>c.value);
+  }
+  function wizInput(card, label, value, ph){
+    const l = document.createElement('label'); l.className = 'sam-wiz-field'; l.textContent = label;
+    const i = document.createElement('input'); i.type = 'text'; i.value = value || ''; i.placeholder = ph || ''; i.maxLength = 120;
+    l.appendChild(i); card.appendChild(l); return i;
+  }
+  function wizChoice(card, options, onPick){  // single choice as buttons
+    const bar = document.createElement('div'); bar.className = 'sam-wiz-choices';
+    options.forEach(([id, label])=>{ const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.addEventListener('click', ()=>{ b.classList.add('on'); wizLock(card); onPick(id, label); }); bar.appendChild(b); });
+    card.appendChild(bar); scrollMsgs();
+  }
+
+  function startDeck(){
+    if (!window.SAMDECK){ botSay('The presentation builder is not available on this page.'); return; }
+    const secs = window.SAMDECK.sections().filter(x=>x.id!=='discussion');
+    if (!secs.length){ botSay('None of the tabs that a presentation can be made from are switched on for your login.'); return; }
+    clearChips(); pending = null;
+    deckState = {ctx:{sections:[], options:{}, extras:{}}};
+    botSay("Let's build a presentation. I'll ask a few questions, one at a time; every figure comes from today's SAMARTH data.");
+    const card = wizCard('1. What kind of presentation?');
+    wizChoice(card, Object.entries(window.SAMDECK.PURPOSES).map(([k,v])=>[k, v.label]), (id)=>{ deckState.purpose = id; askScope(); });
+  }
+  const AREA_LABEL = {SWR:'All of SWR', DIV:'One division', SRDEN:'One Sr.DEN', TYPE:'One machine type', BYDIV:'Each division, one after another', BYSRDEN:'Each Sr.DEN, one after another', BYTYPE:'Each machine type, one after another'};
+  const DIV_CHOICES = [['UBL','Hubballi'],['SBC','Bengaluru'],['MYS','Mysuru']];
+  function askScope(){
+    const P = window.SAMDECK.PURPOSES[deckState.purpose], c = deckState.ctx;
+    const next = ()=> P.single ? askOneTab() : askSections();
+    const card = wizCard('2. Which area should it cover?');
+    wizChoice(card, P.areas.map(a=>[a, AREA_LABEL[a]]), (id)=>{
+      if (id === 'SWR') return next();
+      if (id === 'DIV'){ const c2 = wizCard('Which division?'); return wizChoice(c2, DIV_CHOICES, d=>{ c.div = d; next(); }); }
+      if (id === 'SRDEN'){ const c2 = wizCard('Which Sr.DEN?'); return wizChoice(c2, window.SAMDECK.jurKeys().map(k=>[k,k]), k=>{ c.srden = k; c.div = k.slice(0,3); next(); }); }
+      if (id === 'TYPE'){ const c2 = wizCard('Which machine type?'); return wizChoice(c2, window.SAMDECK.typeKeys().map(t=>[t, t + (window.SAMDECK.typeName(t) ? ' — ' + window.SAMDECK.typeName(t) : '')]), t=>{ c.type = t; next(); }); }
+      if (id === 'BYDIV'){ c.group = 'div'; return next(); }
+      if (id === 'BYTYPE'){ c.group = 'type'; return next(); }
+      if (id === 'BYSRDEN'){ c.group = 'srden'; const c2 = wizCard('Which Sr.DENs?'); return wizChoice(c2, [['ALL','All Sr.DENs of SWR']].concat(DIV_CHOICES.map(([d,l])=>[d, 'All Sr.DENs of ' + l])), d=>{ if (d !== 'ALL') c.div = d; next(); }); }
+    });
+  }
+  function askOneTab(){
+    const secs = window.SAMDECK.sections().filter(x=>x.id!=='discussion');
+    const card = wizCard('3. Which tab?');
+    wizChoice(card, secs.map(x=>[x.id, x.label]), (id)=>{ deckState.ctx.sections = [id]; deckState.queue = [id]; deckState.allOn = true; askNextDetail(); });
+  }
+  function askSections(){
+    const P = window.SAMDECK.PURPOSES[deckState.purpose] || {sections:[]};
+    const secs = window.SAMDECK.sections();
+    const card = wizCard('3. Which topics should it include? (one or more)');
+    const get = wizChecks(card, secs.map(s=>[s.id, s.label, P.sections.includes(s.id) || secs.length === 1]));
+    wizButtons(card, [['Next', ()=>{
+      const ids = get();
+      if (!ids.length){ botSay('Please tick at least one topic.'); return; }
+      wizLock(card); deckState.ctx.sections = ids; deckState.queue = ids.slice(); askNextDetail();
+    }, true]]);
+  }
+  function askNextDetail(){
+    const id = deckState.queue.shift();
+    if (!id){ askExtras(); return; }
+    const s = window.SAMDECK.sections().find(x=>x.id===id);
+    if (!s || !s.options || s.options.length < 2){ deckState.ctx.options[id] = Object.fromEntries((s && s.options || []).map(o=>[o[0], true])); askNextDetail(); return; }
+    const card = wizCard(`4. ${s.label}: what should it show?`);
+    const get = wizChecks(card, s.options.map(o=>[o[0], o[1], deckState.allOn ? true : o[2]]));
+    wizButtons(card, [['Next', ()=>{ const on = get(); wizLock(card); deckState.ctx.options[id] = Object.fromEntries(s.options.map(o=>[o[0], on.includes(o[0])])); askNextDetail(); }, true]]);
+  }
+  function askExtras(){
+    const card = wizCard('5. Presentation style');
+    const get = wizChecks(card, [['agenda','Agenda slide',true],['dividers','Section divider slides',true],['takeaways','Key takeaways slide',true],['closing','Thank-you slide',true],
+      ['morph','Morph transitions between slides',true],['builds','Items appear one by one (animations)',true],['notes','Speaker notes with the figures',true]]);
+    wizButtons(card, [['Next', ()=>{ const on = get(); wizLock(card); const c = deckState.ctx;
+      ['agenda','dividers','takeaways','closing','morph','builds'].forEach(k=> c.extras[k] = on.includes(k)); c.notes = on.includes('notes'); askDetails(); }, true]]);
+  }
+  function askDetails(){
+    const P = window.SAMDECK.PURPOSES[deckState.purpose] || {};
+    const c = deckState.ctx;
+    const area = c.group === 'div' ? 'Division by division' : c.group === 'srden' ? ('Sr.DEN by Sr.DEN' + (c.div ? ', ' + window.SAMDECK.DIVNAME[c.div] + ' Division' : '')) : c.group === 'type' ? 'Machine type by type'
+      : [c.srden || (c.div ? window.SAMDECK.DIVNAME[c.div] + ' Division' : 'South Western Railway'), c.type ? c.type + (window.SAMDECK.typeName(c.type) ? ' — ' + window.SAMDECK.typeName(c.type) : '') : ''].filter(Boolean).join(', ');
+    const card = wizCard('6. Title and presenter');
+    const one = P.single && c.sections.length === 1 ? (window.SAMDECK.sections().find(x=>x.id===c.sections[0])||{}).label : null;
+    const t = wizInput(card, 'Title', one ? 'Track Machines — ' + one : (P.title || 'Track Machines'));
+    const st = wizInput(card, 'Subtitle', area);
+    const pr = wizInput(card, 'Presenter name (optional)', '', 'e.g. your name');
+    const dg = wizInput(card, 'Designation (optional)', '', 'e.g. Dy.CE/TM');
+    const dt = wizInput(card, 'Date shown', new Date().toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'}));
+    wizButtons(card, [['Next', ()=>{ wizLock(card); Object.assign(c, {deckTitle:t.value.trim() || 'Track Machines', subtitle:st.value.trim(), presenter:pr.value.trim(), designation:dg.value.trim(), date:dt.value.trim()}); showPlan(); }, true]]);
+  }
+  function showPlan(){
+    const c = deckState.ctx;
+    deckState.plan = window.SAMDECK.makePlan(c);
+    const card = wizCard(`7. Your slides (${deckState.plan.length}). Move or remove any, then build.`);
+    const list = document.createElement('div'); list.className = 'sam-wiz-plan'; card.appendChild(list);
+    function draw(){
+      list.innerHTML = '';
+      deckState.plan.forEach((it, i)=>{
+        const row = document.createElement('div'); row.className = 'sam-wiz-row';
+        const tx = document.createElement('span'); tx.textContent = (i+1) + '. ' + it.title; row.appendChild(tx);
+        const mk = (sym, tip, fn, dis)=>{ const b = document.createElement('button'); b.type = 'button'; b.textContent = sym; b.title = tip; b.setAttribute('aria-label', tip + ': ' + it.title); b.disabled = !!dis; b.addEventListener('click', fn); row.appendChild(b); };
+        mk('↑', 'Move up', ()=>{ const p = deckState.plan; [p[i-1], p[i]] = [p[i], p[i-1]]; draw(); }, i===0 || it.fixed || deckState.plan[i-1].fixed);
+        mk('↓', 'Move down', ()=>{ const p = deckState.plan; [p[i+1], p[i]] = [p[i], p[i+1]]; draw(); }, i===deckState.plan.length-1 || it.fixed);
+        mk('✕', 'Remove', ()=>{ deckState.plan.splice(i, 1); draw(); }, it.fixed);
+        list.appendChild(row);
+      });
+      scrollMsgs();
+    }
+    draw();
+    wizButtons(card, [['Build the presentation', async (ev)=>{
+      const btn = ev.currentTarget; btn.disabled = true; btn.textContent = 'Building…';
+      try{
+        const out = await window.SAMDECK.build(c, deckState.plan);
+        const r = (typeof saveBlob === 'function') ? await saveBlob(out.fname, out.blob) : {ok:false};
+        wizLock(card);
+        if (r.ok) botSay(`Done: ${out.slides} slides saved as ${out.fname} (check your Downloads). Morph needs PowerPoint 2019 or Microsoft 365; older versions show a fade instead.`);
+        else botSay(r.reason === 'declined' ? 'The download was cancelled.' : 'The presentation was built but could not be saved on this device.');
+        showChips(['Make another presentation','What can I ask?'], label=>handle(label));
+      }catch(err){
+        btn.disabled = false; btn.textContent = 'Build the presentation';
+        botSay('Sorry, the presentation could not be built (' + (err && err.message || 'error') + '). Please try again.');
+      }
+    }, true], ['Start again', ()=>{ wizLock(card); startDeck(); }]]);
+  }
+
+  // ----------------------------------------------------------------------
   // Dispatch
   // ----------------------------------------------------------------------
   function handle(text){
@@ -13360,9 +13950,11 @@ window.NM = { closeDrawer, initMap, focusStation, setData: function(d){
       pending = null;
     }
 
-    if (/^(hi|hello|hey|help|what can you do|commands?)\b/.test(lower)){ showHelp(); return; }
+    if (/^(hi|hello|hey|help|what can you do|commands?)\b|what can (i|you) ask|what can you answer|example questions/.test(lower)){ showAskList(); return; }
+    if (/presentation|power ?point|\bppt\b|\bpptx\b|slide ?deck|\bslides\b|\bdeck\b/.test(lower)){ startDeck(); return; }
     if (!pack() && /daily summary|today.?s summary|digest|snapshot|summary of today/.test(lower)){ dailySummary(); return; }
     if (/draft|compose|write.*message|release update/.test(lower)){ startDraftFlow(text); return; }
+    if (tryQA(text)) return;
     if (tryPack(text)) return;
     if (tryJurisdictionStatus(text)) return;
     if (tryMachineLookup(text)) return;
@@ -13381,10 +13973,951 @@ window.NM = { closeDrawer, initMap, focusStation, setData: function(d){
     // ("fleet health", "indent position").
     if (tryNavigate(text, true)) return;
 
-    botSay("I didn't quite catch that. Try asking about status (e.g. \"fleet size\"), say \"draft a message\", \"go to fleet health\", or \"today's summary\" — or type \"help\".");
-    showChips(['Help'], label=>handle(label));
+    botSay("I didn't quite catch that. Try naming the topic and the area, e.g. \"tamping progress in UBL\", \"exceptions more than 10 days\", \"IOH/POH overdue for release\", \"contracts expiring soon\" — or see what I can answer.");
+    showChips(['What can I ask?','Make a presentation','Draft a message'], label=>handle(label));
   }
 })();
+</script>
+<script>
+// =========================================================================
+// SAMARTH presentation builder (20-Dec-2026). Builds a PowerPoint (.pptx)
+// in the browser from the same data the tabs show, using the PptxGenJS
+// library (MIT licence, kept in this repository as vendor/pptxgen.bundle.js
+// and loaded only when a presentation is built). Morph transitions and
+// fade-in builds are added to the slide XML after PptxGenJS writes it.
+// No AI and no outside service; the file is saved on the user's computer.
+// Each topic is offered only if the login may see its tab.
+//
+// Scope: all of SWR, one division, one Sr.DEN or one machine type, or
+// grouped (division by division, Sr.DEN by Sr.DEN, type by type). Topics
+// whose data exist only division-wide or SWR-wide say so on the slide.
+// "Suggestions" slides are worded from the figures by fixed rules (the
+// shortfall reasons reuse the phrases of the tab's Sr.DEN messages).
+// =========================================================================
+window.SAMDECK = (function(){
+  'use strict';
+  const C = {navy:'17365D', ink:'111827', text:'1F2937', muted:'64748B', faint:'94A3B8', line:'DDE2E8',
+    actual:'2455A4', prior:'A9B8CC', good:'1E7B4F', bad:'B23A3A', amber:'C9A227', white:'FFFFFF', zebra:'F4F6F9', card:'FAFBFC'};
+  // Formal style (20-Dec-2026): every heading band is navy; a topic's colour appears only as a thin
+  // accent line and in its charts. Muted tones; red/green only for behind/on target.
+  const SEC_COL = {overview:'2455A4', progress:'2455A4', shortfall:'8C5A3C', exceptions:'5B5F97', fleet:'2F6F6A', doubleshift:'9A6B2F',
+    machines:'3B6E8F', discussion:'2455A4', actionplan53:'3F6B4E', unitcost:'5B5F97', infra:'2F5D8A', tenders:'8C6D2F', indent:'4B5A8C', livesources:'556070'};
+  const PAL = ['2455A4','7F96B8','3B6E8F','A9B8CC','2F6F6A','8C5A3C'];
+  const FONT = 'Calibri';
+  const W = 13.333, H = 7.5;
+  const DIVNAME = {UBL:'Hubballi', SBC:'Bengaluru', MYS:'Mysuru'};
+  const MONTHS = ['apr','may','jun','jul','aug','sep','oct','nov','dec','jan','feb','mar'];
+
+  function allowed(tab){ return (typeof tabAllowed !== 'function') || tabAllowed(tab); }
+  function n(v, d){ if (v==null || !isFinite(v)) return '—'; d = d==null ? (Math.abs(v)>=100 ? 0 : 1) : d; return Number(v).toLocaleString('en-IN', {maximumFractionDigits:d}); }
+  function pc(p){ return p==null ? '—' : (Math.round(p*1000)/10).toFixed(1) + '%'; }
+  function sg(v){ return v==null ? '—' : ((v>=0?'+':'') + (Math.round(v*10)/10).toFixed(1) + '%'); }
+  function cr(v){ return v==null ? '—' : (v>=1e7 ? '₹' + n(v/1e7, 2) + ' Cr' : '₹' + n(v/1e5, 1) + ' L'); }
+  function title(s){ return String(s||'').toLowerCase().replace(/\b[a-z]/g, c=>c.toUpperCase()); }
+  function tint(hex, f){ const c = parseInt(hex, 16); const r = c>>16, g = (c>>8)&255, b = c&255; const m = x=> Math.round(x + (255-x)*f).toString(16).padStart(2,'0'); return (m(r)+m(g)+m(b)).toUpperCase(); }
+  function X(){ return (typeof PMX==='function') ? PMX() : null; }
+  function SF(){ try{ if (typeof SFRAW !== 'undefined' && !SFRAW && typeof sfrawBuildData==='function') SFRAW = sfrawBuildData(); }catch(e){} return (typeof SFRAW !== 'undefined') ? SFRAW : null; }
+  function asOf(){ return ((typeof DATA!=='undefined' && DATA.meta)||{}).asOf || ''; }
+  function typeName(t){ return String((((DATA.progress||{}).typeFullNames)||{})[t]||'').replace(/\s*\(.*$/, ''); }
+
+  // ------------------------------------------------------------ machines and scope
+  function mkey(name){
+    const al = ((DATA.assistant||{}).aliases)||{};
+    const s = String(name||'').toUpperCase().replace(/\(.*?\)/g,'').replace(/[^A-Z0-9]/g,'');
+    const m = s.match(/^([A-Z]+)(\d+)/); if (!m) return s;
+    return (al[m[1]] || m[1]) + String(parseInt(m[2], 10));
+  }
+  let IDX = null;
+  function idx(){
+    if (IDX) return IDX;
+    IDX = {};
+    const x = X();
+    ((DATA.progress||{}).machines||[]).forEach(r=>{
+      const pl = x && x.machines && x.machines[r.machine] ? x.machines[r.machine].placement : null;
+      IDX[mkey(r.machine)] = {rec:r, div:(pl && pl.div) || r.div || null, srden:(pl && pl.key) || r.srden || null, type:r.type};
+    });
+    return IDX;
+  }
+  function machinesInScope(ctx){
+    return Object.values(idx()).filter(m=> (!ctx.type || m.type===ctx.type) && (!ctx.srden || m.srden===ctx.srden) && (!ctx.div || m.div===ctx.div));
+  }
+  // a row from any sheet that names a machine (with the row's own division / Sr.DEN as fall-back)
+  function rowIn(ctx, name, div, srden, type){
+    const m = idx()[mkey(name)];
+    if (m) return (!ctx.type || m.type===ctx.type) && (!ctx.srden || m.srden===ctx.srden || srden===ctx.srden) && (!ctx.div || m.div===ctx.div || div===ctx.div);
+    const t = type || String(name||'').toUpperCase().replace(/[^A-Z]/g,'');
+    return (!ctx.type || String(t).startsWith(ctx.type)) && (!ctx.srden || srden===ctx.srden) && (!ctx.div || div===ctx.div);
+  }
+  function scopeName(ctx){
+    const parts = [];
+    if (ctx.srden) parts.push(ctx.srden); else if (ctx.div) parts.push(DIVNAME[ctx.div] + ' Division'); else parts.push('SWR');
+    if (ctx.type) parts.push(ctx.type);
+    return parts.join(' • ');
+  }
+  // what a slide's figures cover when the topic's data are coarser than the chosen scope
+  function coverage(ctx, kind){
+    if (kind === 'swr' && (ctx.div || ctx.srden || ctx.type)) return 'SWR-wide figures';
+    if (kind === 'div' && (ctx.srden || ctx.type)) return ctx.div ? (DIVNAME[ctx.div] + ' division figures') : 'SWR-wide figures';
+    return scopeName(ctx);
+  }
+
+  // ------------------------------------------------------------ slide kit
+  function col(ctx){ return ctx._col || C.navy; }
+  function base(pptx, ctx, heading, opts){
+    opts = opts || {};
+    const k = col(ctx);
+    const s = pptx.addSlide();
+    s.background = {color: C.white};
+    s.addShape(pptx.ShapeType.rect, {x:0, y:0, w:W, h:0.95, fill:{color:C.navy}, line:{color:C.navy}, objectName:'!!band'});
+    s.addShape(pptx.ShapeType.rect, {x:0, y:0.95, w:W, h:0.05, fill:{color:k}, line:{color:k}, objectName:'!!accent'});
+    s.addText(heading, {x:0.5, y:0.12, w:W-3.6, h:0.72, fontFace:FONT, fontSize:26, bold:true, color:C.white, valign:'middle', objectName:'!!title', fit:'shrink'});
+    s.addText(opts.tag || coverage(ctx, ctx._kind), {x:W-3.4, y:0.12, w:2.9, h:0.72, fontFace:FONT, fontSize:11, color:'CBD5E1', align:'right', valign:'middle', objectName:'!!tag'});
+    s.addText(`SAMARTH  •  ${ctx.deckScope}  •  data as on ${asOf()}`, {x:0.5, y:H-0.42, w:W-2, h:0.3, fontFace:FONT, fontSize:9, color:C.faint, objectName:'!!foot'});
+    s.addText(String(ctx.page = (ctx.page||0) + 1), {x:W-1.0, y:H-0.42, w:0.5, h:0.3, fontFace:FONT, fontSize:9, color:C.faint, align:'right', objectName:'!!page'});
+    if (opts.note) s.addText(opts.note, {x:0.5, y:H-0.85, w:W-1, h:0.4, fontFace:FONT, fontSize:11, italic:true, color:C.muted, objectName:'anim_note'});
+    return s;
+  }
+  function notes(s, ctx, text){ if (ctx.notes && text) s.addNotes(text); }
+  function slideTitle(pptx, ctx){
+    const s = pptx.addSlide();
+    s.background = {color: C.navy};
+    s.addShape(pptx.ShapeType.rect, {x:0, y:0, w:W, h:H, fill:{color:C.navy}, line:{color:C.navy}, objectName:'!!band'});
+    s.addShape(pptx.ShapeType.rect, {x:0.8, y:4.05, w:1.8, h:0.04, fill:{color:C.amber}, line:{color:C.amber}, objectName:'!!accent'});
+    s.addText('SAMARTH  •  SOUTH WESTERN RAILWAY  •  TRACK MACHINES', {x:0.8, y:1.2, w:W-1.6, h:0.4, fontFace:FONT, fontSize:12, color:'CBD5E1', bold:true, charSpacing:2});
+    s.addText(ctx.deckTitle, {x:0.8, y:1.8, w:W-1.6, h:1.6, fontFace:FONT, fontSize:42, bold:true, color:C.white, objectName:'!!title', fit:'shrink', valign:'bottom'});
+    s.addText(ctx.subtitle || '', {x:0.8, y:3.45, w:W-1.6, h:0.5, fontFace:FONT, fontSize:20, color:'E2E8F0'});
+    const who = [ctx.presenter, ctx.designation].filter(Boolean).join(', ');
+    s.addText([who, ctx.date].filter(Boolean).join('\n'), {x:0.8, y:4.4, w:W-1.6, h:0.9, fontFace:FONT, fontSize:16, color:C.white, objectName:'anim_who'});
+    s.addText(`Data as on ${asOf()}  •  prepared with SAMARTH`, {x:0.8, y:H-0.75, w:W-1.6, h:0.3, fontFace:FONT, fontSize:10, color:'94A3B8', objectName:'!!foot'});
+    ctx.page = 1;
+    notes(s, ctx, `${ctx.deckTitle}. ${ctx.subtitle ? ctx.subtitle + '.' : ''} Figures are taken from SAMARTH, data as on ${asOf()}.`);
+  }
+  function slideSection(pptx, ctx, heading, sub, number, colour){
+    const k = colour || C.navy;
+    const s = pptx.addSlide();
+    s.background = {color: C.navy};
+    s.addShape(pptx.ShapeType.rect, {x:0, y:0, w:W, h:H, fill:{color:C.navy}, line:{color:C.navy}, objectName:'!!band'});
+    s.addShape(pptx.ShapeType.rect, {x:0.8, y:2.45, w:0.07, h:2.5, fill:{color:tint(k, 0.35)}, line:{color:tint(k, 0.35)}, objectName:'!!accent'});
+    if (number) s.addText('SECTION ' + number, {x:1.1, y:2.0, w:4, h:0.4, fontFace:FONT, fontSize:12, bold:true, color:'94A3B8', charSpacing:2, objectName:'anim_num'});
+    s.addText(heading, {x:1.1, y:2.4, w:W-2.2, h:1.4, fontFace:FONT, fontSize:38, bold:true, color:C.white, objectName:'!!title', valign:'bottom', fit:'shrink'});
+    if (sub) s.addText(sub, {x:1.1, y:3.9, w:W-2.2, h:0.9, fontFace:FONT, fontSize:17, color:'CBD5E1', objectName:'anim_sub'});
+    ctx.page = (ctx.page||0) + 1;
+  }
+  function kpiCards(s, pptx, ctx, kpis, y, h, x0, wTot){
+    x0 = x0 == null ? 0.5 : x0; wTot = wTot || (W - 1);
+    const gap = 0.25, cols = Math.min(kpis.length, wTot < 8 ? 2 : 4), rows = Math.ceil(kpis.length / cols);
+    const cw = (wTot - gap*(cols-1)) / cols, ch = h || (rows > 1 ? 2.1 : 3.0);
+    if (rows === 1 && !h) y += 0.5;
+    const k0 = col(ctx);
+    kpis.forEach((k, i)=>{
+      const cx = x0 + (i % cols) * (cw + gap), cy = y + Math.floor(i / cols) * (ch + gap);
+      const kc = k.cls==='good' ? C.good : (k.cls==='bad' ? C.bad : k0);
+      s.addShape(pptx.ShapeType.rect, {x:cx, y:cy, w:cw, h:ch, fill:{color:C.card}, line:{color:C.line, width:0.75}, objectName:'anim_card'+i});
+      s.addShape(pptx.ShapeType.rect, {x:cx, y:cy, w:cw, h:0.06, fill:{color:kc}, line:{color:kc}, objectName:'anim_cardbar'+i});
+      s.addText([
+        {text:k.label + '\n', options:{fontSize:13, color:C.muted, bold:true}},
+        {text:String(k.value) + '\n', options:{fontSize: String(k.value).length > 9 ? 24 : (ch < 1.6 ? 26 : 34), bold:true, color: (k.cls==='good' || k.cls==='bad') ? kc : C.navy}},
+        {text:k.sub || '', options:{fontSize:11, color:C.muted}},
+      ], {x:cx+0.25, y:cy+0.08, w:cw-0.4, h:ch-0.16, fontFace:FONT, valign:'middle', objectName:'anim_cardtxt'+i, fit:'shrink'});
+    });
+  }
+  function slideKpis(pptx, ctx, heading, kpis, note, sayNotes){
+    const s = base(pptx, ctx, heading, {note});
+    kpiCards(s, pptx, ctx, kpis, 1.45);
+    notes(s, ctx, sayNotes || kpis.map(k=>`${k.label}: ${k.value}${k.sub?' ('+k.sub+')':''}.`).join(' '));
+    return s;
+  }
+  function addChart(s, pptx, ctx, labels, series, o, box){
+    s.addChart(pptx.ChartType.bar, series.map(x=>({name:x.name, labels, values:x.values})), Object.assign({
+      barDir: o.horizontal ? 'bar' : 'col', barGrouping: o.stacked ? 'stacked' : 'clustered',
+      chartColors: series.map(x=>x.color), showValue: o.showValue !== false, dataLabelFontSize:10, dataLabelColor: o.stacked ? C.white : C.text,
+      dataLabelFormatCode: o.fmt || '#,##0.0', dataLabelPosition: o.stacked ? 'ctr' : 'outEnd',
+      catAxisLabelPos: o.labelLow ? 'low' : undefined, catAxisLabelFontSize: labels.length > 14 ? 9 : 11, catAxisLabelColor:C.text, catAxisLabelFontFace:FONT, catAxisOrientation: o.horizontal ? 'maxMin' : 'minMax',
+      valAxisHidden:true, valGridLine:{style:'none'}, valAxisMinVal: series.some(x=>x.values.some(v=>v<0)) ? undefined : 0, valAxisMaxVal:o.max,
+      showLegend: series.length > 1 && o.legend !== false, legendPos:'t', legendFontSize:11, legendFontFace:FONT,
+      barGapWidthPct: 45, objectName:'anim_chart',
+    }, box));
+  }
+  function slideChart(pptx, ctx, heading, labels, series, o){
+    o = o || {};
+    const s = base(pptx, ctx, heading, {note:o.note});
+    if (!labels.length){ s.addText('No data for this selection.', {x:0.5, y:3, w:W-1, h:0.6, fontFace:FONT, fontSize:18, color:C.muted, align:'center'}); return s; }
+    const side = o.side ? 3.6 : 0;
+    addChart(s, pptx, ctx, labels, series, o, {x:0.4, y:1.3, w:W-0.8-side, h:H-2.35 - (o.note?0.3:0)});
+    if (o.side){
+      s.addShape(pptx.ShapeType.rect, {x:W-0.4-side+0.15, y:1.4, w:side-0.15, h:H-2.7, fill:{color:C.card}, line:{color:C.line}, objectName:'anim_sidebox'});
+      s.addText(o.side, {x:W-0.4-side+0.3, y:1.5, w:side-0.45, h:H-2.9, fontFace:FONT, fontSize:13, color:C.text, valign:'top', paraSpaceAfter:8, objectName:'anim_side', fit:'shrink'});
+    }
+    notes(s, ctx, o.notes);
+    return s;
+  }
+  function slideTable(pptx, ctx, heading, head, rows, o){
+    o = o || {};
+    const s = base(pptx, ctx, heading, {note:o.note});
+    if (!rows.length){ s.addText(o.empty || 'Nothing to list for this selection.', {x:0.5, y:3, w:W-1, h:0.6, fontFace:FONT, fontSize:18, color:C.muted, align:'center'}); return s; }
+    const k = col(ctx);
+    const hdr = head.map(t=>({text:t, options:{bold:true, color:C.white, fill:{color:C.navy}, fontSize:12}}));
+    const body = rows.slice(0, o.max || 12).map((r, i)=> r.map((c, j)=>{
+      const v = (c && typeof c === 'object') ? c : {text:c};
+      return {text:String(v.text==null?'—':v.text), options:{fontSize:11, bold:!!v.bold, color: v.color || C.text, fill:{color: i%2 ? C.zebra : C.white}}};
+    }));
+    s.addTable([hdr].concat(body), {x:0.5, y:1.35, w:W-1, colW:o.colW, fontFace:FONT, border:{type:'solid', pt:0.5, color:C.line}, rowH:0.36, valign:'middle', objectName:'anim_table'});
+    if (rows.length > (o.max||12)) s.addText(`…and ${rows.length - (o.max||12)} more (full list on the ${o.tab||'website'} tab).`, {x:0.5, y:H-1.2, w:W-1, h:0.3, fontFace:FONT, fontSize:11, color:C.muted});
+    notes(s, ctx, o.notes);
+    return s;
+  }
+  function slideBullets(pptx, ctx, heading, bullets, o){
+    o = o || {};
+    const s = base(pptx, ctx, heading, {note:o.note});
+    if (!bullets.length){ s.addText(o.empty || 'Nothing to report for this selection.', {x:0.5, y:3, w:W-1, h:0.6, fontFace:FONT, fontSize:18, color:C.muted, align:'center'}); return s; }
+    const two = bullets.length > 7, per = two ? Math.ceil(bullets.length / 2) : bullets.length, colW = two ? (W-1.6)/2 : W-1.6;
+    const pal = [C.navy];
+    const rowH = Math.min(0.72, (H - 2.3) / per);
+    bullets.slice(0, 14).forEach((b, i)=>{
+      const cI = two ? Math.floor(i / per) : 0, row = two ? i % per : i, x0 = 0.6 + cI * (colW + 0.4);
+      const dc = pal[0];
+      s.addShape(pptx.ShapeType.rect, {x:x0+0.04, y:1.6 + row*rowH, w:0.12, h:0.12, fill:{color:dc}, line:{color:dc}, objectName:'anim_dot'+i});
+      s.addText(Array.isArray(b) ? b[0] : b, {x:x0+0.4, y:1.38 + row*rowH, w:colW-0.5, h:rowH-0.06, fontFace:FONT, fontSize: o.small ? 14 : 16, color:C.text, valign:'middle', objectName:'anim_b'+i, fit:'shrink'});
+    });
+    notes(s, ctx, o.notes || bullets.map(b=> Array.isArray(b) ? b[0] : b).join(' '));
+    return s;
+  }
+  function slideIdeas(pptx, ctx, heading, ideas){
+    // "how it can be improved": each idea in its own coloured box
+    const s = base(pptx, ctx, heading, {note:'Suggestions worked out from the figures in SAMARTH, for discussion.'});
+    if (!ideas.length){ s.addText('No specific action stands out from the figures for this selection.', {x:0.5, y:3, w:W-1, h:0.6, fontFace:FONT, fontSize:18, color:C.muted, align:'center'}); return s; }
+    const list = ideas.slice(0, 6), cols = list.length > 3 ? 2 : 1, rows = Math.ceil(list.length / cols);
+    const bw = (W - 1 - 0.3*(cols-1)) / cols, bh = Math.min(1.5, (H - 2.5 - 0.2*(rows-1)) / rows);
+    const k = col(ctx);
+    list.forEach((t, i)=>{
+      const cx = 0.5 + (i % cols) * (bw + 0.3), cy = 1.35 + Math.floor(i / cols) * (bh + 0.2);
+      s.addShape(pptx.ShapeType.rect, {x:cx, y:cy, w:bw, h:bh, fill:{color:C.card}, line:{color:C.line, width:0.75}, objectName:'anim_idea'+i});
+      s.addShape(pptx.ShapeType.rect, {x:cx, y:cy, w:0.06, h:bh, fill:{color:k}, line:{color:k}, objectName:'anim_ideanum'+i});
+      s.addText(String(i+1).padStart(2,'0'), {x:cx+0.2, y:cy+bh/2-0.28, w:0.6, h:0.56, fontFace:FONT, fontSize:20, bold:true, color:C.navy, align:'center', valign:'middle', objectName:'anim_ideano'+i});
+      s.addText(t, {x:cx+0.95, y:cy+0.08, w:bw-1.1, h:bh-0.16, fontFace:FONT, fontSize:14, color:C.text, valign:'middle', objectName:'anim_ideatxt'+i, fit:'shrink'});
+    });
+    notes(s, ctx, 'Suggestions: ' + list.join(' '));
+    return s;
+  }
+  function slideClosing(pptx, ctx){
+    const s = pptx.addSlide();
+    s.background = {color: C.navy};
+    s.addShape(pptx.ShapeType.rect, {x:0, y:0, w:W, h:H, fill:{color:C.navy}, line:{color:C.navy}, objectName:'!!band'});
+    s.addShape(pptx.ShapeType.rect, {x:(W-1.8)/2, y:4.1, w:1.8, h:0.04, fill:{color:C.amber}, line:{color:C.amber}, objectName:'!!accent'});
+    s.addText('Thank you', {x:0.8, y:2.4, w:W-1.6, h:1.5, fontFace:FONT, fontSize:48, bold:true, color:C.white, align:'center', objectName:'!!title', valign:'bottom'});
+    s.addText([ctx.presenter, ctx.designation].filter(Boolean).join(', ') || 'SAMARTH — South Western Railway', {x:0.8, y:4.35, w:W-1.6, h:0.6, fontFace:FONT, fontSize:18, color:'CBD5E1', align:'center', objectName:'anim_who'});
+  }
+
+  // ------------------------------------------------------------ suggestions (fixed rules)
+  // Reason-for-shortfall categories -> what to do, in the wording the tab's Sr.DEN messages already use.
+  function reasonPhrase(key){
+    const P = (typeof BROAD_PHRASES !== 'undefined') ? BROAD_PHRASES : {};
+    const map = {blockNotGiven:'Block Not Sanctioned', blockNotPlanned:'Block/Machine Not Utilised (All Reasons)', badWeather:'Site/Weather Condition Unsuitable',
+      mcShifting:'Machine in Transit/Relocation', iohPoh:'Under IOH', underRepair:'Breakdown / Under Repair', schMaint:'Scheduled Maintenance (periodic hrs service)',
+      staffAccount:'Staff Leave/Holiday (festival, CL/NH)', others:'Other/Uncategorized'};
+    const own = {depotWork:'depot work is taking working days — schedule depot attention in lean periods or bunch it with planned maintenance',
+      txrExam:'TXR examination is holding machines — fix TXR slots in advance with the C&W staff',
+      shiftChange:'shift changes are costing working time — align crew change timings with block timings',
+      badWeather:'bad weather has cost working days — keep weather-sensitive works for the dry months and keep a standby section ready'};
+    if (own[key]) return own[key];
+    const p = P[map[key]];
+    return p || null;
+  }
+  function cap(s){ s = String(s||''); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function sfList(ctx){
+    const S = SF(); if (!S) return [];
+    return S.machineShortfall.filter(m=>!m.noType).filter(m=>{
+      if (m.matchedMachine) return rowIn(ctx, m.matchedMachine, m.div, m.srden);
+      return (!ctx.srden || m.srden===ctx.srden) && (!ctx.div || m.div===ctx.div) && (!ctx.type || String(m.type).toUpperCase()===ctx.type);
+    });
+  }
+  function topReasons(list, k){
+    const tot = {}; list.forEach(m=> (SFRAW_TMO_CATS.concat(SFRAW_DIV_CATS)).forEach(c=>{ tot[c[0]] = (tot[c[0]]||0) + (m[c[0]]||0); }));
+    const label = {}; SFRAW_TMO_CATS.concat(SFRAW_DIV_CATS).forEach(c=> label[c[0]] = c[1]);
+    return Object.entries(tot).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).slice(0, k||3).map(([key, v])=>({key, label:label[key], days:v}));
+  }
+  const IMPROVE = {
+    progress(ctx){
+      const x = X(); if (!x) return [];
+      const out = [];
+      const ms = machinesInScope(ctx).map(m=>{ const mm = x.machines[m.rec.machine]; const ms0 = mm && ((mm.measures||[]).find(z=>z.main) || (mm.measures||[])[0]); return ms0 && ms0.p!=null && ms0.t ? {name:m.rec.machine, p:ms0.p, status:m.rec.status} : null; }).filter(Boolean);
+      const low = ms.filter(m=>m.p < 0.75 && /active/i.test(m.status||'')).sort((a,b)=>a.p-b.p);
+      if (low.length) out.push(`${low.length} working machine(s) below 75% of target to date (${low.slice(0,4).map(m=>m.name+' '+pc(m.p)).join(', ')}${low.length>4?' …':''}) — review block allotment and the reasons for lost days for each with the sections.`);
+      const tr = topReasons(sfList(ctx), 2);
+      tr.forEach(r=>{ const ph = reasonPhrase(r.key); if (ph) out.push(`${r.label} (${n(r.days,0)} machine-days lost): ${ph}.`); });
+      return out;
+    },
+    shortfall(ctx){
+      return topReasons(sfList(ctx), 4).map(r=>{ const ph = reasonPhrase(r.key); return ph ? `${r.label} — ${n(r.days,0)} machine-days: ${cap(ph)}.` : null; }).filter(Boolean);
+    },
+    exceptions(ctx){
+      const rows = excRows(ctx), out = [];
+      const long = rows.filter(e=>e.DaysUnder!=null && e.DaysUnder>30 && e.Type!=='iohpoh').sort((a,b)=>b.DaysUnder-a.DaysUnder);
+      if (long.length) out.push(`Close the long-pending cases: ${long.slice(0,4).map(e=>`${e.Machine} (${e.CategoryLabel||e.Category}, ${e.DaysUnder} days)`).join(', ')} — fix a target date and the officer responsible for each.`);
+      const comm = rows.filter(e=>e.Type==='commissioning');
+      if (comm.length) out.push(`${comm.length} machine(s) under commissioning (${comm.map(e=>e.Machine).join(', ')}) — pursue completion with the supplier's service engineer.`);
+      const blk = rows.filter(e=>e.Type==='block');
+      if (blk.length >= 3) out.push(`${blk.length} machines did not get or avail a block on the latest day — plan blocks with Traffic a week ahead and confirm them the day before.`);
+      const tr = rows.filter(e=>e.Type==='transit');
+      if (tr.length >= 3) out.push(`${tr.length} machines are in movement / transit — group the next works section-wise to cut shifting between sites.`);
+      const bb = rows.filter(e=>/block\s*burst/i.test(e.CategoryLabel||e.Category||''));
+      if (bb.length) out.push(`Block burst on ${bb.map(e=>e.Machine).join(', ')} — check how the work was planned against the block time and clear the block in time.`);
+      return out;
+    },
+    fleet(ctx){
+      const ev = fleetEvents(ctx), out = [];
+      const od = ev.filter(x=>x.status==='Overdue for Release').sort((a,b)=>(b.overdueMonths||0)-(a.overdueMonths||0));
+      if (od.length) out.push(`Release ${od.length} machine(s) overdue for IOH/POH (${od.slice(0,5).map(x=>`${x.machine} ${x.overdueMonths||0} m`).join(', ')}${od.length>5?' …':''}) — agree release dates with the divisions.`);
+      const slow = ev.filter(x=>x.status==='Ongoing / Under Attention');
+      if (slow.length) out.push(`${slow.length} machine(s) now under IOH/POH (${slow.map(x=>x.machine).join(', ')}) — keep spares ready to finish within the RDSO days.`);
+      const done = ev.filter(x=>x.status==='Completed' && x.totalDays!=null && x.stipulatedDays!=null && x.totalDays > x.stipulatedDays);
+      if (done.length) out.push(`${done.length} IOH/POH this year took longer than the RDSO days (${done.slice(0,4).map(x=>`${x.machine} ${x.totalDays}/${x.stipulatedDays}`).join(', ')}) — review the causes for the next schedule.`);
+      return out;
+    },
+    doubleshift(ctx){
+      const D = (DATA.fleet||{}).doubleShift; if (!D) return [];
+      const o = (D.over12hRecords||[]).filter(r=>rowIn(ctx, r.machine, r.div, r.srdenKey, r.machineType));
+      if (!o.length) return [];
+      const by = {}; o.forEach(r=>{ by[r.machine] = (by[r.machine]||0)+1; });
+      const top = Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0, 4).map(([m,k])=>`${m} (${k})`).join(', ');
+      return [`${o.length} shift(s) ran longer than 12 hours (${top}) — ensure crew rest and a relief crew before the next block.`];
+    },
+    machines(){ return []; },
+    actionplan53(){ const A = DATA.actionPlan53; if (!A) return []; const st = (A.insights||{}).stalledPoints||[]; return st.length ? [`Update the action point(s) with no recent progress: ${st.map(p=>p.sno+'. '+p.actionPoint).join('; ')}.`] : []; },
+    unitcost(ctx){ const U = DATA.unitCost; if (!U || !U.years || !U.years[U.latestFy]) return []; const Y = U.years[U.latestFy]; const r = (Y.byType||[]).filter(t=>!ctx.type || t.type===ctx.type).sort((a,b)=>b.avgUnitCost-a.avgUnitCost).slice(0,2); return r.length ? [`Highest unit cost: ${r.map(t=>`${t.type} ${cr(t.avgUnitCost)}`).join(', ')} — more output per day (fewer lost days) brings the unit cost down.`] : []; },
+    infra(ctx){
+      const out = [], I = DATA.infra || {}, M = DATA.infraMap || {};
+      const sn = ((I.sanctionedSidingStatus||{}).stations || []).filter(z=> (!ctx.srden || z.srdenKey===ctx.srden) && (!ctx.div || z.division===ctx.div));
+      const snt = sn.filter(z=>z.stage==='S&T Work Pending');
+      if (snt.length) out.push(`Complete the S&T works at ${snt.length} sanctioned siding(s) where track work is done (${snt.slice(0,8).map(z=>z.station).join(', ')}${snt.length>8?' …':''}) — fix a target date with the S&T branch for each.`);
+      const est = sn.filter(z=>z.stage==='Estimate / Tender Stage' || z.stage==='Technical Clearance In Progress');
+      if (est.length) out.push(`${est.length} sanctioned siding(s) still at estimate / tender or clearance stage (${est.map(z=>z.station).join(', ')}) — expedite estimates and tenders.`);
+      const noAg = sn.filter(z=>z.stage!=='Completed' && !z.agencyAvailable && !z.trackWorksCompleted);
+      if (noAg.length) out.push(`No agency yet for ${noAg.length} siding(s) — finalise the executing agency.`);
+      const tg = ((I.summary||{}).sidings||{}).target||{};
+      if (!ctx.srden && tg.total && tg.completedCount != null && tg.completedCount < tg.total){
+        const now = new Date(), end = new Date(now.getMonth() >= 3 ? now.getFullYear()+1 : now.getFullYear(), 2, 31);
+        const months = Math.max(1, Math.round((end - now) / (30.4*864e5)));
+        out.push(`Siding target ${tg.fy}: ${tg.completedCount} of ${tg.total} completed (list as on ${tg.completedAsOf}) — about ${Math.ceil((tg.total - tg.completedCount)/months)} a month needed to finish by 31 March.`);
+      }
+      if (!ctx.srden){
+        const R = M.divisionRollup || {}, ds = ctx.div ? [ctx.div] : Object.keys(R);
+        const wip = ds.reduce((s,d)=>s+((((R[d]||{}).rhExecution||{}).byStage||{})['Work In Progress']||0),0), est2 = ds.reduce((s,d)=>s+((((R[d]||{}).rhExecution||{}).byStage||{})['Estimate / Tender Stage']||0),0);
+        if (wip || est2) out.push(`Rest houses: ${wip} under construction and ${est2} at estimate / tender stage — review progress monthly with the executing units.`);
+        const dep = (M.depots||[]).filter(z=> (!ctx.div || z.division===ctx.div) && /revis|under approval|shift/i.test(z.status||''));
+        if (dep.length) out.push(`Satellite depots at ${dep.map(z=>z.station).join(', ')}: drawings under revision / approval — finalise the conceptual drawings so detailed estimates can follow.`);
+        const resp = ((I.responsibility||{}).overall)||{};
+        if (!ctx.div && (resp['CN (Construction Org)'] || resp['Division (IRPSM)'])) out.push(`Proposals awaiting action: ${resp['CN (Construction Org)']||0} with the Construction Organisation and ${resp['Division (IRPSM)']||0} with divisions in IRPSM — follow up for sanction.`);
+      } else if (typeof infraAlertStatsForSrden==='function'){
+        const st = infraAlertStatsForSrden(ctx.srden);
+        if (st.proposedCount) out.push(`${st.proposedCount} siding / rest-house proposal(s) in ${ctx.srden} awaiting sanction — follow up with the division.`);
+      }
+      return out;
+    },
+    tenders(){ const T = DATA.tendersContracts; if (!T) return []; return (T.attention||[]).slice(0, 4).map(a=> a.text.replace(/\s*\u2014\s*/, ' — ') + (/expired|no renewal/i.test(a.text) ? ' Start the renewal now.' : '')); },
+    indent(){ const P = DATA.indentPosition; if (!P || !P.summary) return []; const S = P.summary, tot = (S.byIndent||[]).find(r=>r.store==='Total'); if (!tot) return []; const lab = S.stageLabels||{};
+      const big = Object.entries(tot.stages||{}).filter(([k])=>!/materialReceived|balanceIndents/.test(k)).sort((a,b)=>b[1]-a[1]).slice(0,2).filter(([,v])=>v>0);
+      return big.map(([k,v])=>`${v} indents at "${lab[k]||k}" — expedite this stage with the authority concerned.`).concat((P.safetyItems||[]).length ? [`${P.safetyItems.length} safety items in the pipeline — track them first.`] : []); },
+    livesources(ctx){ const f = failures(ctx); if (!f.length) return []; const by = {}; f.forEach(r=>{ by[r.Machine] = (by[r.Machine]||0) + 1; }); const rep = Object.entries(by).filter(([,k])=>k>1).sort((a,b)=>b[1]-a[1]).slice(0,4);
+      return rep.length ? [`Repeat failures this year: ${rep.map(([m,k])=>`${m} (${k})`).join(', ')} — put these on a focused preventive-maintenance list.`] : []; },
+  };
+
+  // ------------------------------------------------------------ data helpers per topic
+  function excRows(ctx){ return ((DATA.exceptions||{}).latest||[]).filter(e=> rowIn(ctx, e.Machine, e.Division, e.SrDEN)); }
+  function fleetEvents(ctx){ const cy = ((DATA.fleet||{}).iohPohSchedule||{}).currentYear; return cy ? (cy.events||[]).filter(x=> rowIn(ctx, x.machine, x.division, x.srden)) : []; }
+  function failures(ctx){
+    const cf = ((DATA.rawSources||{}).cumulativeFailure)||{};
+    const yrs = Object.keys(cf).sort(); const y = yrs[yrs.length-1]; if (!y) return [];
+    return (cf[y]||[]).filter(r=> r && r.Machine && rowIn(ctx, r.Machine, null, null));
+  }
+
+  // ------------------------------------------------------------ topics
+  // kind: 'machine' = can be cut by division, Sr.DEN and machine type; 'div' = division only; 'swr' = SWR only
+  const SECTIONS = [];
+
+  SECTIONS.push({id:'overview', tab:'overview', kind:'machine', label:'Fleet at a glance', options:[['kpis','Fleet figures (cards)',true],['where','Where the machines are (table)',true]],
+    plan(ctx, o){ const out = [];
+      if (o.kpis) out.push({title:'Fleet at a glance', make:(p,c)=>{
+        const ms = machinesInScope(c), x = X(), exc = excRows(c);
+        const working = ms.filter(m=>/active/i.test(m.rec.status||'')).length;
+        const k = [{label:'Machines', value:n(ms.length,0), sub:`${ms.filter(m=>m.rec.tamping==='Tamping').length} tamping, ${ms.filter(m=>m.rec.tamping!=='Tamping').length} non-tamping`, color:'2455A4'},
+          {label:'Working', value:n(working,0), sub:`${ms.length-working} not working (IOH/POH, commissioning, deputed)`, color:'1E7B4F'},
+          {label:'Open exceptions', value:n(exc.length,0), sub:'Exception Sheet, latest day', color:'7F96B8'}];
+        const sc = x && x.scopes[c.srden || (c.div ? 'W:'+c.div : 'fleet')];
+        if (!c.type && sc && sc.tamping && sc.tamping.km) k.push({label:'Tamping vs target', value:sc.tamping.km.pText, sub:`${n(sc.tamping.km.a)} of ${n(sc.tamping.km.t)} Km`, cls: sc.tamping.km.p>=1 ? 'good' : 'bad'});
+        slideKpis(p, c, 'Fleet at a glance', k, null);
+      }});
+      if (o.where) out.push({title:'Where the machines are', make:(p,c)=>{
+        const P = ((DATA.assistant||{}).machines)||{};
+        const rows = machinesInScope(c).map(m=>{ const a = P[mkey(m.rec.machine)]; const loc = a && a.parts && a.parts.loc ? a.parts.loc.text.replace(/,? as on .*$/, '') : (m.rec.workingAt||'—'); return [m.rec.machine, m.type, m.srden||m.div||'', loc, m.rec.status||'']; })
+          .sort((a,b)=> String(a[2]).localeCompare(String(b[2])) || String(a[0]).localeCompare(String(b[0])));
+        for (let i = 0; i < Math.max(rows.length, 1); i += 12)
+          slideTable(p, c, 'Where the machines are' + (rows.length > 12 ? ` (${i/12+1}/${Math.ceil(rows.length/12)})` : ''), ['Machine','Type','Sr.DEN','Location (latest Daily Progress)','Status'], rows.slice(i, i+12), {colW:[2.2,1.1,2.1,5.3,1.63], max:12, note:'From the Daily Progress sheet.'});
+      }});
+      return out; },
+  });
+
+  SECTIONS.push({id:'progress', tab:'progress', kind:'machine', label:'Progress vs Target', sub:()=>{ const x = X(); return 'Cumulative progress against pro-rata target' + (x && x.periodLabel ? ', ' + x.periodLabel : ''); },
+    options:[['head','Headline figures',true],['types','Achievement by machine type (chart)',true],['divs','Tamping by division (chart)',true],['behind','Machines behind target (table)',true],['yoy','Year on year (chart)',true],['improve','How it can be improved',true]],
+    plan(ctx, o){
+      const x = X(); if (!x) return [];
+      const key = ctx.srden || (ctx.div ? 'W:'+ctx.div : 'fleet'), sc = x.scopes[key]; if (!sc) return [];
+      const per = x.periodLabel || '';
+      const tOK = t=> !ctx.type || t.type === ctx.type;
+      const inT = b=> !ctx.type || (idx()[mkey(b.machine)]||{}).type === ctx.type;
+      const below = sc.below.filter(inT);
+      const out = [];
+      if (o.head) out.push({title:'Progress vs Target — headline', make:(p,c)=>{
+        const k = [];
+        if (c.type){
+          (sc.tamping.types||[]).concat((sc.nonTamping||{}).types||[]).filter(tOK).forEach(t=> k.push({label:`${t.type} (${t.unit})`, value:t.pText, sub:`${n(t.a)} of ${n(t.t)} ${t.unit} to date`, cls: t.p>=1?'good':'bad'}));
+          k.push({label:`${c.type} machines behind target`, value:`${below.length} of ${machinesInScope(c).length}`, cls: below.length ? 'bad' : 'good'});
+        } else {
+          const km = sc.tamping.km, tt = (sc.tamping.types||[]).filter(t=>t.main), uni = (sc.tamping.types||[]).find(t=>t.unit==='T/O'), nt = ((sc.nonTamping||{}).types||[]).filter(t=>t.main);
+          if (km) k.push({label:'Tamping (Km)', value:km.pText, sub:`${n(km.a)} of ${n(km.t)} Km to date`, cls: km.p>=1?'good':'bad'});
+          if (tt.length) k.push({label:'Tamping types on target', value:`${tt.filter(t=>t.on).length} of ${tt.length}`, sub: tt.map(t=>t.type+' '+t.pText).join(', '), color:'2455A4'});
+          if (uni) k.push({label:'UNI (turnouts)', value:uni.pText, sub:`${n(uni.a)} of ${n(uni.t)} T/O`, cls: uni.p>=1?'good':'bad'});
+          if (nt.length) k.push({label:'Non-tamping types on target', value:`${nt.filter(t=>t.on).length} of ${nt.length}`, sub:'each type in its own unit', color:'2F6F6A'});
+          k.push({label:'Machines behind target', value:`${sc.below.length} of ${sc.machineCount}`, sub: sc.statusText || '', cls: sc.below.length ? 'bad' : 'good'});
+        }
+        slideKpis(p, c, 'Progress vs Target', k, `Period: ${per}. Achievement = actual ÷ pro-rata target to date.`);
+      }});
+      if (o.types && !ctx.type) out.push({title:'Achievement by machine type', make:(p,c)=>{
+        const ty = (sc.tamping.types||[]).concat((sc.nonTamping||{}).types||[]).filter(t=>t.p!=null && t.t);
+        ty.sort((a,b)=>a.p-b.p);
+        const lab = ty.map(t=> t.type + (ty.filter(u=>u.type===t.type).length>1 ? ` (${t.unit})` : ''));
+        slideChart(p, c, 'Achievement by machine type', lab, [
+          {name:'Behind target', values: ty.map(t=> t.p<1 ? Math.round(t.p*1000)/10 : 0), color:C.bad},
+          {name:'On target', values: ty.map(t=> t.p>=1 ? Math.round(t.p*1000)/10 : 0), color:C.good}],
+          {horizontal:true, stacked:true, fmt:'0.0"%";;;', note:`% of pro-rata target to date, ${per}. 100% = on target.`, notes: ty.map(t=>`${t.type} ${t.pText}`).join(', ') + '.'});
+      }});
+      if (o.divs && !ctx.srden && !ctx.div && !ctx.type) out.push({title:'Tamping progress by division', make:(p,c)=>{
+        const rows = ['UBL','SBC','MYS'].map(d=>({d, s:x.scopes['W:'+d]})).filter(r=>r.s && r.s.tamping && r.s.tamping.km);
+        slideChart(p, c, 'Tamping progress by division', rows.map(r=>DIVNAME[r.d]), [
+          {name:'Target to date (Km)', values: rows.map(r=>Math.round(r.s.tamping.km.t)), color:'A9B8CC'},
+          {name:'Actual (Km)', values: rows.map(r=>Math.round(r.s.tamping.km.a)), color:'2455A4'}],
+          {fmt:'#,##0', side: rows.map(r=>`${DIVNAME[r.d]}: ${r.s.tamping.km.pText}\n${r.s.below.length} of ${r.s.machineCount} machines behind`).join('\n\n'),
+           note:`Working division (where the machine works), ${per}.`, notes: rows.map(r=>`${DIVNAME[r.d]} ${r.s.tamping.km.pText}`).join(', ') + '.'});
+      }});
+      if (o.behind) out.push({title:'Machines behind target', make:(p,c)=>{
+        const rows = below.slice().sort((a,b)=>a.p-b.p).map(b=>[b.machine, b.unit, n(b.a), n(b.t), {text:b.pText, color:C.bad, bold:true}, n((b.a||0)-(b.t||0))]);
+        for (let i = 0; i < Math.max(rows.length, 1); i += 11)
+          slideTable(p, c, 'Machines behind target' + (rows.length > 11 ? ` (${i/11+1}/${Math.ceil(rows.length/11)})` : ''), ['Machine','Unit','Actual','Target to date','Achievement','Short by'], rows.slice(i, i+11), {colW:[3.2,1.2,1.9,2.2,1.9,1.93], max:11,
+            note:`${below.length} machines behind, ${per}.`, empty:'No machine is behind target.', notes:`${below.length} machines are behind target.`});
+      }});
+      if (o.yoy && !ctx.type && sc.yoy && (sc.yoy.lines||[]).length) out.push({title:'Year on year', make:(p,c)=>{
+        const L = sc.yoy.lines;
+        const byType = [], skipped = [];
+        (((DATA.progress||{}).yoy||{}).byType||[]).forEach(r=>{
+          if (r.isSecondaryMetric) return;
+          const st = (typeof yoyRowState==='function') ? yoyRowState(r, false) : {state: r.priorYear ? 'ok' : 'noprior'};
+          if (st.state !== 'ok'){ if (r.priorYear || r.currentYear) skipped.push(r.type); return; }
+          const info = (typeof yoyTypeInfo==='function') ? yoyTypeInfo(r.type) : null;
+          if (info && info.comp === 0){ skipped.push(r.type); return; }
+          if (info && info.comp < info.n && info.lfl && info.lfl.pct != null) byType.push({type: r.type + '*', pct: info.lfl.pct});
+          else if (r.pctChange != null && isFinite(r.pctChange)) byType.push({type: r.type, pct: r.pctChange});
+        });
+        const side = L.map(l=>`${l.label}: ${n(l.cur)} vs ${n(l.prior)} ${l.unit} (${sg(l.pct)})` + (l.lfl ? `\nSame ${l.lfl.n} machines: ${sg(l.lfl.pct)}` : '')).join('\n\n');
+        if (!c.div && !c.srden && byType.length){
+          byType.sort((a,b)=>a.pct-b.pct);
+          slideChart(p, c, `Year on year — ${sc.yoy.window||''}`, byType.map(r=>r.type), [
+            {name:'Lower than last year', values: byType.map(r=> r.pct<0 ? Math.round(r.pct*10)/10 : 0), color:C.bad},
+            {name:'Higher than last year', values: byType.map(r=> r.pct>=0 ? Math.round(r.pct*10)/10 : 0), color:C.good}],
+            {horizontal:true, stacked:true, fmt:'+0.0"%";-0.0"%";;', labelLow:true, side,
+             note:'% change against the same months of last year. * same machines in both years.' + (skipped.length ? ' Not compared: ' + skipped.join(', ') + '.' : ''),
+             notes: L.map(l=>`${l.label} ${sg(l.pct)} on last year`).join('. ') + '.'});
+        } else {
+          slideChart(p, c, `Year on year — ${sc.yoy.window||''}`, L.map(l=>l.label + ' (' + l.unit + ')'), [
+            {name:'Last year', values: L.map(l=>Math.round(l.prior)), color:'94A3B8'}, {name:'This year', values: L.map(l=>Math.round(l.cur)), color:'2455A4'}],
+            {fmt:'#,##0', side, notes: L.map(l=>`${l.label} ${sg(l.pct)}`).join('. ') + '.'});
+        }
+      }});
+      if (o.improve) out.push({title:'Progress — how it can be improved', make:(p,c)=> slideIdeas(p, c, 'Progress — how it can be improved', IMPROVE.progress(c))});
+      return out;
+    },
+    takeaway(ctx){ const x = X(); const sc = x && x.scopes[ctx.srden || (ctx.div ? 'W:'+ctx.div : 'fleet')]; if (!sc) return null; if (ctx.type){ const t = (sc.tamping.types||[]).concat((sc.nonTamping||{}).types||[]).find(z=>z.type===ctx.type); return t ? `${ctx.type} at ${t.pText} of target to date.` : null; } return sc.tamping.km ? `Tamping at ${sc.tamping.km.pText} of target to date; ${sc.below.length} of ${sc.machineCount} machines behind.` : null; },
+  });
+
+  SECTIONS.push({id:'shortfall', tab:'shortfall', kind:'machine', label:'Reason for Shortfall', sub:()=>'Machine availability, block utilisation and lost days',
+    options:[['avail','Availability by division',true],['reasons','Main reasons for lost days (chart)',true],['types','Utilisation by machine type (chart)',true],['worst','Lowest utilisation machines (table)',true],['improve','How it can be improved',true]],
+    plan(ctx, o){
+      const S = SF(); if (!S) return [];
+      const list = sfList(ctx), out = [], per = S.asOf || '';
+      if (o.avail && !ctx.srden && !ctx.type){ const av = ((S.availability||{}).rows||[]).filter(r=> !ctx.div || String(r.division||'').toUpperCase().startsWith(ctx.div) || /total/i.test(r.division||'')); if (av.length) out.push({title:'Machine availability by division', make:(p,c)=>{
+        const f = v=> v==null ? '—' : (v<=1.5 ? pc(v) : n(v,1)+'%'), fw = v=> (v!=null && v>100) ? '—' : f(v);
+        slideTable(p, c, 'Machine availability by division', ['Division','Machine-days','Worked days','% worked','% availability'], av.map(r=>[r.division, n(r.totalMachineDays,0), n(r.totalWorkedDays,0), fw(r.pctWorked), {text:f(r.pctAvailability), bold:true}]), {colW:[3.3,2.4,2.4,2.1,2.13], note:`Reason for Shortfall sheet, ${per}. A "% worked" above 100 in the sheet (a sum of percentages) is shown as —.`, notes: av.map(r=>`${r.division} availability ${f(r.pctAvailability)}`).join(', ') + '.'});
+      }}); }
+      if (o.reasons) out.push({title:'Main reasons for lost days', make:(p,c)=>{
+        const tot = {}; list.forEach(m=> SFRAW_CATS_ALL.forEach(cc=>{ tot[cc[1]] = (tot[cc[1]]||0) + (m[cc[0]]||0); }));
+        const rows = Object.entries(tot).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).slice(0, 10);
+        const side = new Set(SFRAW_TMO_CATS.map(cc=>cc[1]));
+        slideChart(p, c, 'Main reasons for lost days', rows.map(r=>r[0]), [
+          {name:'Machine side', values: rows.map(r=> side.has(r[0]) ? Math.round(r[1]) : 0), color:'3F5F8F'},
+          {name:'Division side', values: rows.map(r=> side.has(r[0]) ? 0 : Math.round(r[1])), color:'A07A4A'}],
+          {horizontal:true, stacked:true, fmt:'#,##0;;;', note:`Machine-days lost, FY to date (${per}), ${list.length} machines.`, notes: rows.length ? 'Largest causes: ' + rows.slice(0,3).map(r=>`${r[0]} ${n(r[1],0)} days`).join(', ') + '.' : ''});
+      }});
+      if (o.types && !ctx.type) out.push({title:'Utilisation by machine type', make:(p,c)=>{
+        const tr = {}; list.forEach(m=>{ const t = String(m.type||'—').toUpperCase(); const r = tr[t] = tr[t] || {a:0, g:0}; r.a += m.mcAvailableDays||0; r.g += m.blockGranted||0; });
+        const rows = Object.entries(tr).filter(([,r])=>r.a>0).map(([t,r])=>[t, Math.round(1000*r.g/r.a)/10]).sort((a,b)=>a[1]-b[1]);
+        slideChart(p, c, 'Block utilisation by machine type', rows.map(r=>r[0]), [
+          {name:'Below 60%', values: rows.map(r=> r[1] < 60 ? r[1] : 0), color:C.bad}, {name:'60–80%', values: rows.map(r=> r[1] >= 60 && r[1] < 80 ? r[1] : 0), color:C.amber}, {name:'80% and above', values: rows.map(r=> r[1] >= 80 ? r[1] : 0), color:C.good}],
+          {horizontal:true, stacked:true, fmt:'0.0"%";;;', note:'Block granted ÷ machine made available (the sheet\u2019s formula). Colour bands are for reading only, not targets.', notes: rows.length ? 'Lowest: ' + rows.slice(0,3).map(r=>`${r[0]} ${r[1]}%`).join(', ') + '.' : ''});
+      }});
+      if (o.worst) out.push({title:'Lowest utilisation machines', make:(p,c)=>{
+        const rows = list.filter(m=>m.pctUtilisation!=null).sort((a,b)=>a.pctUtilisation-b.pctUtilisation).map(m=>{ const tr = topReasons([m], 2).map(r=>r.label).join(', '); return [m.name, m.type, n(m.pctMachineAvailability,1)+'%', {text:n(m.pctUtilisation,1)+'%', bold:true, color: m.pctUtilisation < 60 ? C.bad : C.text}, n(m.totalDownDays,0), tr]; });
+        slideTable(p, c, 'Lowest utilisation machines', ['Machine','Type','Availability','Utilisation','Down days','Main reasons'], rows, {colW:[2.3,1.1,1.6,1.6,1.5,4.23], max:11, tab:'Reason for Shortfall'});
+      }});
+      if (o.improve) out.push({title:'Shortfall — how it can be improved', make:(p,c)=> slideIdeas(p, c, 'Lost days — how they can be cut', IMPROVE.shortfall(c))});
+      return out;
+    },
+    takeaway(ctx){ const tr = topReasons(sfList(ctx), 2); return tr.length ? `Main reasons for lost days: ${tr.map(r=>`${r.label} (${n(r.days,0)} days)`).join(', ')}.` : null; },
+  });
+
+  SECTIONS.push({id:'exceptions', tab:'exceptions', kind:'machine', label:'Exceptions & Downtime', sub:()=>'Machines not working, from the Exception Sheet of ' + ((DATA.exceptions||{}).latestDayLabel||'the latest day'),
+    options:[['kpis','Exceptions by type (cards)',true],['longest','Machines and days (table)',true],['improve','How it can be improved',true]],
+    plan(ctx, o){
+      const E = DATA.exceptions||{}, rows = excRows(ctx), day = E.latestDayLabel || E.latestDay || '';
+      const out = [];
+      if (o.kpis && typeof EXC_KPI_TYPES !== 'undefined') out.push({title:'Exceptions by type', make:(p,c)=>{
+        const ks = [{label:'Open exceptions', value:n(rows.length,0), sub:'as on ' + day, color:'7F96B8'}].concat(EXC_KPI_TYPES.map(t=>({label:t.l, value:n(rows.filter(t.f).length,0), color:String(t.c).replace('#','')})).filter(k=>k.value!=='0'));
+        slideKpis(p, c, 'Exceptions — ' + day, ks.slice(0, 8), 'From the Exception Sheet.');
+      }});
+      if (o.longest) out.push({title:'Exceptions: machines and days', make:(p,c)=>{
+        const r = rows.slice().sort((a,b)=>(b.DaysUnder||0)-(a.DaysUnder||0)).map(e=>[e.Machine, e.CategoryLabel||e.Category, e.Division||'', e.Location||'', e.UnderSince||'', e.DaysUnder!=null ? n(e.DaysUnder,0) : '—']);
+        slideTable(p, c, 'Exceptions: machines and days', ['Machine','Category','Div.','Location','Since','Days'], r, {colW:[2.4,3.2,0.9,2.4,1.7,1.73], max:11, tab:'Exceptions', empty:'No open exception.'});
+      }});
+      if (o.improve) out.push({title:'Exceptions — how it can be improved', make:(p,c)=> slideIdeas(p, c, 'Exceptions — what can be done', IMPROVE.exceptions(c))});
+      return out;
+    },
+    takeaway(ctx){ return `${excRows(ctx).length} open exceptions on ${(DATA.exceptions||{}).latestDayLabel||'the latest day'}.`; },
+  });
+
+  SECTIONS.push({id:'fleet', tab:'fleet', kind:'machine', label:'Fleet Health — IOH/POH', sub:()=>'Overhaul plan, releases and year-on-year progress',
+    options:[['status','IOH/POH plan this year (cards)',true],['divs','Plan by division (chart)',true],['overdue','Overdue for release (table)',true],['yoy','IOH/POH done, year on year (chart)',true],['cpoh','CPOH/RYP plan 2027-28 (table)',true],['age','Fleet age (chart)',false],['improve','How it can be improved',true]],
+    plan(ctx, o){
+      const F = DATA.fleet||{}, cy = (F.iohPohSchedule||{}).currentYear; const out = [];
+      const ev = fleetEvents(ctx), cnt = st=> ev.filter(x=>x.status===st).length;
+      if (o.status && cy) out.push({title:'IOH/POH plan this year', make:(p,c)=> slideKpis(p, c, `IOH/POH plan — FY ${cy.fy}`, [
+          {label:'Planned this year', value:n(ev.length,0), sub:'machines in the Progress tab', color:'2F6F6A'},
+          {label:'Completed', value:n(cnt('Completed'),0), sub:`IOH ${ev.filter(x=>x.status==='Completed' && x.type==='IOH').length}, POH ${ev.filter(x=>x.status==='Completed' && x.type==='POH').length}`, cls:'good'},
+          {label:'Ongoing / under attention', value:n(cnt('Ongoing / Under Attention'),0), color:'A07A4A'},
+          {label:'Overdue for release', value:n(cnt('Overdue for Release'),0), sub:'planned month passed, not yet released', cls:'bad'},
+          {label:'Upcoming', value:n(cnt('Upcoming'),0), color:'2455A4'}], 'From the IOH/POH Planning sheet.')});
+      if (o.divs && cy && !ctx.div && !ctx.srden && !ctx.type) out.push({title:'IOH/POH plan by division', make:(p,c)=>{
+        const ds = (cy.byDivision||[]).slice().sort((a,b)=>a.division.localeCompare(b.division));
+        const st = [['Completed',C.good],['Ongoing / Under Attention',C.amber],['Overdue for Release',C.bad],['Upcoming','A9B8CC']];
+        slideChart(p, c, 'IOH/POH plan by division', ds.map(d=>DIVNAME[d.division]||d.division), st.map(([k,cl])=>({name:k, values: ds.map(d=>(d.statusCounts||{})[k]||0), color:cl})), {stacked:true, fmt:'0;;;', notes: ds.map(d=>`${DIVNAME[d.division]||d.division}: ${d.total} planned`).join(', ') + '.'});
+      }});
+      if (o.overdue && cy) out.push({title:'Overdue for release', make:(p,c)=>{
+        const r = ev.filter(x=>x.status==='Overdue for Release').sort((a,b)=>(b.overdueMonths||0)-(a.overdueMonths||0)).map(x=>[x.machine, x.type, x.division||'', x.srden||'', x.month||'', {text: x.overdueMonths!=null ? String(x.overdueMonths) : '—', color:C.bad, bold:true}]);
+        slideTable(p, c, 'Overdue for release', ['Machine','IOH/POH','Div.','Sr.DEN','Planned month','Months overdue'], r, {colW:[2.6,1.5,1.1,2.8,2.2,2.13], max:11, tab:'Fleet Health', empty:'No machine is overdue for release.'});
+      }});
+      if (o.yoy && F.iohPohYearly && !ctx.div && !ctx.srden && !ctx.type) out.push({title:'IOH/POH done, year on year', make:(p,c)=>{
+        const ys = F.iohPohYearly.years||[]; const cur = ys.find(y=>y.current), prev = cur ? ys[ys.indexOf(cur)-1] : null;
+        slideChart(p, c, 'IOH/POH done, year on year', ys.map(y=>y.fy + (y.current ? ' (to date)' : '')), [
+          {name:'IOH in SWR', values: ys.map(y=>y.done.iohSwr), color:'2F6F6A'}, {name:'POH in SWR', values: ys.map(y=>y.done.pohSwr), color:'8FB8B2'}, {name:'POH at CPOH/RYP', values: ys.map(y=>y.done.pohCpoh), color:'17365D'}],
+          {stacked:true, fmt:'0;;;', side: ys.map(y=>`${y.fy}: ${y.total}`).join('\n') + (cur && prev ? `\n\n${cur.fy} to ${cur.cutoff}: ${cur.total}\nSame part of ${prev.fy}: ${prev.samePeriodTotal}` + (prev.samePeriodTotal ? ` (${sg(100*(cur.total-prev.samePeriodTotal)/prev.samePeriodTotal)})` : '') : ''),
+           notes: `IOH and POH completed each year: ` + ys.map(y=>`${y.fy} ${y.total}`).join(', ') + '.'});
+      }});
+      if (o.cpoh && F.cpohPlanning) out.push({title:'CPOH/RYP plan 2027-28', make:(p,c)=>{
+        const r = (F.cpohPlanning.proposed2728||[]).filter(x=> rowIn(c, x.machine, x.division, x.srden)).map(x=>[x.machine, x.division||'', x.lastPohDate||'', x.ehSinceLastPoh!=null ? n(x.ehSinceLastPoh,0) : '', x.probableSparingMonth||'', x.governingReason||'']);
+        slideTable(p, c, 'Proposed for POH at CPOH/RYP — FY 2027-28', ['Machine','Div.','Last POH','Engine hrs since','Likely sparing','Reason'], r, {colW:[2.0,0.9,1.6,1.9,1.7,4.23], max:11, tab:'Fleet Health', note:'From the CPOH/RYP planning letter.', empty:'None in this selection.'});
+      }});
+      if (o.age && F.ageBuckets && !ctx.div && !ctx.srden && !ctx.type) out.push({title:'Fleet age', make:(p,c)=>{
+        const ks = ['0-10 yrs','11-20 yrs','21-30 yrs','30+ yrs'].filter(k=>k in F.ageBuckets);
+        slideChart(p, c, 'Fleet age', ks, [{name:'Machines', values: ks.map(k=>F.ageBuckets[k]), color:'2F6F6A'}], {fmt:'0', note:'From the Machine Details sheet (commissioning date).'});
+      }});
+      if (o.improve) out.push({title:'IOH/POH — how it can be improved', make:(p,c)=> slideIdeas(p, c, 'IOH/POH — what can be done', IMPROVE.fleet(c))});
+      return out;
+    },
+    takeaway(ctx){ const ev = fleetEvents(ctx); return ev.length ? `IOH/POH: ${ev.filter(x=>x.status==='Completed').length} completed, ${ev.filter(x=>x.status==='Overdue for Release').length} overdue for release.` : null; },
+  });
+
+  SECTIONS.push({id:'doubleshift', tab:'doubleshift', kind:'machine', label:'Double-Shift Roster', options:[['top','Machines with most double shifts (chart)',true],['improve','How it can be improved',true]],
+    plan(ctx, o){ const D = (DATA.fleet||{}).doubleShift; if (!D) return []; const out = [];
+      if (o.top) out.push({title:'Double-shift working', make:(p,c)=>{
+        const r = (D.machineRollup||[]).filter(x=> rowIn(c, x.machine, x.div, x.srdenKey, x.machineType)).sort((a,b)=>b.shifts-a.shifts).slice(0, 12);
+        const o12 = (D.over12hRecords||[]).filter(x=> rowIn(c, x.machine, x.div, x.srdenKey, x.machineType)).length;
+        slideChart(p, c, 'Double-shift working', r.map(x=>x.machine), [{name:'Shifts', values: r.map(x=>x.shifts), color:'A07A4A'}], {horizontal:true, fmt:'0',
+          side:`${n(r.reduce((s,x)=>s+(x.shifts||0),0),0)} shifts by ${r.length} machine(s)\n(${D.daysCovered} days covered)\n\n${n(o12,0)} shifts longer than 12 hours`, notes:`${o12} double shifts were longer than 12 hours.`});
+      }});
+      if (o.improve) out.push({title:'Double shift — how it can be improved', make:(p,c)=> slideIdeas(p, c, 'Double shift — what can be done', IMPROVE.doubleshift(c))});
+      return out; },
+    takeaway(ctx){ const D = (DATA.fleet||{}).doubleShift; if (!D) return null; const o = (D.over12hRecords||[]).filter(x=> rowIn(ctx, x.machine, x.div, x.srdenKey, x.machineType)).length; return o ? `${n(o,0)} double shifts ran longer than 12 hours.` : null; },
+  });
+
+  // ---- machine by machine
+  function machineSlide(pptx, ctx, m){
+    const r = m.rec, x = X(), mm = x && x.machines ? x.machines[r.machine] : null;
+    const ms = mm && ((mm.measures||[]).find(z=>z.main) || (mm.measures||[])[0]);
+    const S = SF(), e = S ? S.machineShortfall.find(z=>z.matchedMachine===r.machine) : null;
+    const pack = (((DATA.assistant||{}).machines)||{})[mkey(r.machine)];
+    const s = base(pptx, ctx, `${r.machine} — ${typeName(m.type) || m.type}`, {tag:`${m.srden || m.div || ''} • ${r.status||''}`});
+    const k = [];
+    if (ms && ms.t) k.push({label:'Achievement to date', value: ms.pText || pc(ms.p), sub:`${n(ms.a)} of ${n(ms.t)} ${ms.unit||r.unit||''}`, cls: ms.p>=1 ? 'good' : 'bad'});
+    else k.push({label:'Achievement to date', value:'—', sub: ms && ms.state ? ms.state : 'no target in the sheet'});
+    k.push({label:'Annual target', value:n(r.annualTarget), sub:r.unit||'', color:'2455A4'});
+    if (e){ k.push({label:'Availability', value:n(e.pctMachineAvailability,1)+'%', sub:`utilisation ${n(e.pctUtilisation,1)}%`, color:'8C5A3C'}); k.push({label:'Down days (FY)', value:n(e.totalDownDays,0), sub: topReasons([e], 2).map(t=>`${t.label} ${n(t.days,0)}`).join(', '), color:'A07A4A'}); }
+    kpiCards(s, pptx, ctx, k, 1.3, 1.25, 0.5, 5.6);
+    const vals = MONTHS.map(mo=> typeof r[mo]==='number' ? Math.round(r[mo]*10)/10 : 0);
+    const last = MONTHS.reduce((a, mo, i)=> (r[mo]!=null ? i : a), 0);
+    const labels = MONTHS.slice(0, last+1).map(mo=>title(mo));
+    const series = [{name:'Actual ('+(r.unit||'')+')', values: vals.slice(0, last+1), color:'3B6E8F'}];
+    if (r.targetMonth) series.unshift({name:'Monthly target', values: labels.map(()=> Math.round(r.targetMonth*10)/10), color:'CBD5E1'});
+    addChart(s, pptx, ctx, labels, series, {fmt:'#,##0.0', legend:true}, {x:6.4, y:1.25, w:W-6.8, h:3.1});
+    const lines = [];
+    if (pack && pack.parts){
+      if (pack.parts.loc) lines.push(['Where: ' + pack.parts.loc.text, '7F96B8']);
+      if (pack.parts.exc) lines.push(['Exception: ' + pack.parts.exc.text, '7F96B8']);
+      if (pack.parts.fleet) lines.push(['IOH/POH: ' + String(pack.parts.fleet.text).split('\n')[0], '2F6F6A']);
+    }
+    const D = (DATA.fleet||{}).doubleShift, ds = D ? (D.machineRollup||[]).filter(z=>mkey(z.machine)===mkey(r.machine)) : [];
+    if (ds.length) lines.push([`Double shift: ${ds.reduce((a,z)=>a+z.shifts,0)} shifts, longest ${n(Math.max.apply(null, ds.map(z=>z.maxDurationHours||0)),1)} h`, 'A07A4A']);
+    const idea = (ms && ms.p!=null && ms.p < 0.9 && e) ? topReasons([e], 1).map(t=> reasonPhrase(t.key)).filter(Boolean)[0] : null;
+    if (idea) lines.push(['Suggestion: ' + cap(idea) + '.', '7F96B8']);
+    lines.slice(0, 5).forEach((l, i)=>{
+      s.addShape(pptx.ShapeType.rect, {x:0.5, y:4.6 + i*0.46, w:0.1, h:0.36, fill:{color:l[1]}, line:{color:l[1]}, objectName:'anim_lbar'+i});
+      s.addText(l[0], {x:0.72, y:4.58 + i*0.46, w:W-1.3, h:0.4, fontFace:FONT, fontSize:12, color:C.text, valign:'middle', objectName:'anim_line'+i, fit:'shrink'});
+    });
+    notes(s, ctx, `${r.machine}: ` + k.map(z=>`${z.label} ${z.value}`).join(', ') + '. ' + lines.map(l=>l[0]).join(' '));
+  }
+  SECTIONS.push({id:'machines', tab:'progress', kind:'machine', label:'Machine by machine', sub:()=>'Each machine: progress, availability, location, exceptions and IOH/POH',
+    options:[['table','All machines at a glance (table)',true],['behind','A page for each machine behind target',true],['all','A page for every machine in the selection',false]],
+    plan(ctx, o){ const x = X(); const ms = machinesInScope(ctx).sort((a,b)=> String(a.type).localeCompare(String(b.type)) || String(a.rec.machine).localeCompare(String(b.rec.machine))); if (!ms.length) return []; const out = [];
+      const meas = m=>{ const mm = x && x.machines ? x.machines[m.rec.machine] : null; return mm && ((mm.measures||[]).find(z=>z.main) || (mm.measures||[])[0]); };
+      if (o.table) out.push({title:`All machines at a glance (${ms.length})`, make:(p,c)=>{
+        const S = SF(), exc = excRows(c);
+        const rows = ms.map(m=>{ const z = meas(m), e = S ? S.machineShortfall.find(q=>q.matchedMachine===m.rec.machine) : null, ex = exc.find(q=>mkey(q.Machine)===mkey(m.rec.machine));
+          return [m.rec.machine, m.type, m.srden||m.div||'', z && z.t ? {text:z.pText||pc(z.p), bold:true, color: z.p>=1 ? C.good : C.bad} : '—', e ? n(e.pctMachineAvailability,1)+'%' : '—', e ? n(e.totalDownDays,0) : '—', ex ? (ex.CategoryLabel||ex.Category) : (m.rec.status||'')]; });
+        for (let i = 0; i < rows.length; i += 12)
+          slideTable(p, c, 'All machines at a glance' + (rows.length > 12 ? ` (${i/12+1}/${Math.ceil(rows.length/12)})` : ''), ['Machine','Type','Sr.DEN','Achievement','Availability','Down days','Status / exception today'], rows.slice(i, i+12), {colW:[2.1,1.0,2.0,1.6,1.5,1.3,2.83], max:12});
+      }});
+      const pick = o.all ? ms : (o.behind ? ms.filter(m=>{ const z = meas(m); return z && z.p!=null && z.t && z.p < 1; }) : []);
+      pick.forEach(m=> out.push({title:`${m.rec.machine} (${m.type})`, make:(p,c)=> machineSlide(p, c, m)}));
+      return out; },
+  });
+
+  SECTIONS.push({id:'actionplan53', tab:'actionplan53', kind:'swr', label:'53-Point Action Plan', sub:()=>'Review of ' + ((DATA.actionPlan53||{}).latestReviewDate||''), options:[['cats','Points by category (chart)',true],['stalled','Points without recent update (table)',true],['improve','How it can be improved',true]],
+    plan(ctx, o){ const A = DATA.actionPlan53; if (!A) return []; const out = [];
+      if (o.cats) out.push({title:'53-point action plan', make:(p,c)=> slideChart(p, c, '53-point action plan by category', (A.categories||[]).map(z=>title(z.name)), [{name:'Points', values:(A.categories||[]).map(z=>z.count), color:'1E7B4F'}], {fmt:'0', note:`${A.totalPoints} points; last review ${A.latestReviewDate}.`})});
+      if (o.stalled) out.push({title:'Action points without recent update', make:(p,c)=> slideTable(p, c, 'Action points without recent update', ['No.','Action point','Category','Last update'], ((A.insights||{}).stalledPoints||[]).map(z=>[z.sno, z.actionPoint, title(z.category), z.latestDate]), {colW:[0.8,7.3,2.4,1.83], empty:'Every point has a recent update.'})});
+      if (o.improve) out.push({title:'Action plan — what can be done', make:(p,c)=> slideIdeas(p, c, 'Action plan — what can be done', IMPROVE.actionplan53(c))});
+      return out; },
+  });
+
+  SECTIONS.push({id:'unitcost', tab:'unitcost', kind:'machine', label:'Unit Cost', options:[['types','Unit cost by machine type (chart)',true],['machines','Unit cost by machine (table)',false],['improve','How it can be improved',false]],
+    plan(ctx, o){ const U = DATA.unitCost; if (!U || !U.years || !U.years[U.latestFy]) return []; const Y = U.years[U.latestFy]; const out = [];
+      if (o.types && !ctx.type) out.push({title:'Unit cost by machine type', make:(p,c)=>{
+        const r = (Y.byType||[]).slice().sort((a,b)=>b.avgUnitCost-a.avgUnitCost);
+        slideChart(p, c, `Unit cost by machine type — FY ${U.latestFy}`, r.map(z=>z.type), [{name:'Average unit cost (₹ thousand)', values: r.map(z=>Math.round(z.avgUnitCost/1000)), color:'5B5F97'}], {horizontal:true, fmt:'#,##0',
+          side:`Costliest machine: ${Y.kpi.costliestMachine}\n${cr(Y.kpi.costliestUnitCost)} per unit\n\n${Y.kpi.machineCount} machines costed`, note:'Average cost per unit of output, ₹ thousand. SWR-wide.'});
+      }});
+      if (o.machines || ctx.type) out.push({title:'Unit cost by machine', make:(p,c)=>{
+        const r = (Y.machines||[]).filter(z=> rowIn(c, z.machine, z.div, null, z.type)).sort((a,b)=>(b.unitCost||0)-(a.unitCost||0)).map(z=>[z.machine, z.type, z.div||'', cr(z.unitCost), cr(z.dailyCost), z.unitCostChangePct!=null ? sg(z.unitCostChangePct) : '—']);
+        slideTable(p, c, `Unit cost by machine — FY ${U.latestFy}`, ['Machine','Type','Div.','Unit cost','Daily cost','Change on last year'], r, {colW:[2.5,1.3,1.1,2.4,2.4,2.63], max:12, tab:'Unit Cost'});
+      }});
+      if (o.improve) out.push({title:'Unit cost — what can be done', make:(p,c)=> slideIdeas(p, c, 'Unit cost — what can be done', IMPROVE.unitcost(c))});
+      return out; },
+  });
+
+  // ---- Infrastructure: sidings, rest houses, satellite depots (Infrastructure Planning tab data)
+  function plusN(v){ return typeof v==='string' && /\+/.test(v) ? v.split('+').reduce((s,z)=>s+(parseFloat(z)||0),0) : (typeof v==='number' ? v : (parseFloat(v)||0)); }
+  function infraSanct(ctx){ const S = ((DATA.infra||{}).sanctionedSidingStatus||{}).stations || []; return S.filter(z=> (!ctx.srden || z.srdenKey===ctx.srden) && (!ctx.div || z.division===ctx.div)); }
+  function infraDivs(ctx){ return ctx.div ? [ctx.div] : ['UBL','SBC','MYS']; }
+  const STAGE_ORDER = ['Completed','Work In Progress','S&T Work Pending','Technical Clearance In Progress','Estimate / Tender Stage','Not Started / Unknown'];
+  const STAGE_COL = {'Completed':'1E7B4F','Work In Progress':'2455A4','S&T Work Pending':'7F96B8','Technical Clearance In Progress':'A9B8CC','Estimate / Tender Stage':'C9A227','Not Started / Unknown':'B23A3A'};
+  SECTIONS.push({id:'infra', tab:'infra', kind:'div', label:'Infrastructure — Sidings, Rest Houses & Depots', sub:()=>'Available, sanctioned, work in progress and proposed; satellite depots; this year\u2019s siding target',
+    options:[['kpis','Overview (cards)',true],['status','Status by division / Sr.DEN (table)',true],['sidingExec','Sanctioned TM sidings: execution stage (chart)',true],['sidingList','Sanctioned TM sidings: station-wise status (table)',true],
+      ['rhExec','Sanctioned rest houses: execution stage (chart)',true],['target','This year\u2019s siding target',true],['depots','Satellite depots: status',true],['pending','Proposals awaiting sanction',true],['remarks','Division remarks',false],['improve','How it can be improved',true]],
+    plan(ctx, o){
+      const M = DATA.infraMap, I = DATA.infra || {}; if (!M || !M.kpi) return [];
+      const out = [], asOn = I.asOf || M.asOf || '';
+      const sbd = k=> ((M.summaryByDivision||{})[k]||[]).filter(z=> infraDivs(ctx).includes(z.division));
+      if (o.kpis) out.push({title:'Infrastructure — overview', make:(p,c)=>{
+        if (c.srden){
+          const row = (I.srdenTable||[]).find(z=>z.key===c.srden) || {}, ss = row.sidingStatus||{}, rs = row.rhStatus||{}, sn = infraSanct(c);
+          c._kind = 'machine';
+          slideKpis(p, c, 'Infrastructure — overview', [
+            {label:'Stations covered', value:n(row.stations||0,0)},
+            {label:'TM sidings', value:`${ss.Available||0} available`, sub:`${ss.Sanctioned||0} sanctioned, ${ss.Proposed||0} proposed`},
+            {label:'Rest houses', value:`${rs.Available||0} available`, sub:`${rs.Sanctioned||0} sanctioned, ${rs.Proposed||0} proposed`},
+            {label:'Sanctioned sidings completed', value:`${sn.filter(z=>z.stage==='Completed').length} of ${sn.length}`, sub:'from the sanctioned sidings status'}], `Sidings & Rest House sheet, as on ${asOn}.`);
+          return;
+        }
+        const pick = k=> c.div ? (sbd(k)[0] || {}) : M.kpi[k];
+        const sd = pick('siding')||{}, rh = pick('restHouse')||{}, dp = M.kpi.satDepotRB||{}, tg = ((I.summary||{}).sidings||{}).target||{};
+        const k = [
+          {label:'TM sidings available', value:n(plusN(sd.available),0), sub:`of ${n(plusN(sd.required),0)} required`},
+          {label:'TM sidings sanctioned', value:n(plusN(sd.sanctioned),0), sub:`${n(plusN(sd.proposed),0)} more proposed`},
+          {label:'Rest houses available', value:n(plusN(rh.available),0), sub:`of ${n(plusN(rh.required),0)} required`},
+          {label:'Rest houses sanctioned', value:n(plusN(rh.sanctioned),0), sub:`${n(plusN(rh.proposed),0)} more proposed`}];
+        if (!c.div) k.push({label:'Satellite depots', value:`${dp.available} of ${dp.required}`, sub:`Railway Board target ${dp.target}; ${(M.depots||[]).length} sanctioned`});
+        if (tg.total) k.push({label:`Siding target ${tg.fy||''}`, value:`${c.div ? '' : (tg.completedCount||0) + ' of '}${c.div ? (tg.byDivision||{})[c.div] || '—' : tg.total}`, sub: c.div ? 'division share of the SWR target' : `completed as on ${tg.completedAsOf||'—'}`, cls: (!c.div && tg.completedCount < tg.total) ? 'bad' : ''});
+        slideKpis(p, c, 'Infrastructure — overview', k, `Sidings & Rest House sheet, as on ${asOn}. "+n" in the sheet (e.g. 98+4) is added up.`);
+      }});
+      if (o.status) out.push({title:'Infrastructure — status table', make:(p,c)=>{
+        if (c.srden || c.div){
+          const rows = (I.srdenTable||[]).filter(z=> c.srden ? z.key===c.srden : z.division===c.div).map(z=>{ const ss = z.sidingStatus||{}, rs = z.rhStatus||{}; return [z.key, n(z.stations||0,0), ss.Available||0, ss.Sanctioned||0, ss.Proposed||0, rs.Available||0, rs.Sanctioned||0, rs.Proposed||0]; });
+          c._kind = 'machine';
+          slideTable(p, c, 'Sidings and rest houses by Sr.DEN', ['Sr.DEN','Stations','Sidings available','Sidings sanctioned','Sidings proposed','RH available','RH sanctioned','RH proposed'], rows, {colW:[2.4,1.2,1.4,1.4,1.4,1.4,1.4,1.73], note:`As on ${asOn}.`});
+          return;
+        }
+        const sd = sbd('siding'), rh = sbd('restHouse');
+        const rows = sd.map(z=>{ const r = rh.find(q=>q.division===z.division) || {}; return [z.label || DIVNAME[z.division], n(z.stations,0), n(plusN(z.available),0), n(plusN(z.sanctioned),0), n(plusN(z.proposed),0), n(plusN(z.required),0), n(plusN(r.available),0), n(plusN(r.sanctioned),0), n(plusN(r.proposed),0), n(plusN(r.required),0)]; });
+        const k = M.kpi; rows.push([{text:'SWR', bold:true}, n(k.stationsCovered,0), {text:n(plusN(k.siding.available),0), bold:true}, {text:n(plusN(k.siding.sanctioned),0), bold:true}, n(plusN(k.siding.proposed),0), n(plusN(k.siding.required),0), {text:n(plusN(k.restHouse.available),0), bold:true}, {text:n(plusN(k.restHouse.sanctioned),0), bold:true}, n(plusN(k.restHouse.proposed),0), n(plusN(k.restHouse.required),0)]);
+        slideTable(p, c, 'Sidings and rest houses by division', ['Division','Stations','Sidings avail.','Sidings sanct.','Sidings prop.','Sidings req.','RH avail.','RH sanct.','RH prop.','RH req.'], rows, {colW:[1.7,1.1,1.2,1.2,1.2,1.2,1.15,1.15,1.15,1.28], note:`As on ${asOn}.`});
+      }});
+      if (o.sidingExec) out.push({title:'Sanctioned TM sidings — execution stage', make:(p,c)=>{
+        const sn = infraSanct(c), groups = c.srden ? [c.srden] : infraDivs(c);
+        const by = g=> { const st = {}; sn.filter(z=> c.srden ? true : z.division===g).forEach(z=>{ st[z.stage||'Not Started / Unknown'] = (st[z.stage||'Not Started / Unknown']||0)+1; }); return st; };
+        const stages = STAGE_ORDER.filter(st=> sn.some(z=>(z.stage||'Not Started / Unknown')===st));
+        const done = sn.filter(z=>z.stage==='Completed').length;
+        if (c.srden) c._kind = 'machine';
+        slideChart(p, c, 'Sanctioned TM sidings — execution stage', groups.map(g=> c.srden ? g : DIVNAME[g]), stages.map(st=>({name:st, values: groups.map(g=> by(g)[st]||0), color:STAGE_COL[st]})),
+          {stacked:true, horizontal:true, fmt:'0;;;', side:`${sn.length} sanctioned sidings\n${done} completed\n${sn.filter(z=>z.stage==='S&T Work Pending').length} waiting for S&T works\n${sn.filter(z=>z.stage==='Estimate / Tender Stage').length} at estimate / tender stage\n\nTrack works done: ${sn.filter(z=>z.trackWorksCompleted).length}\nS&T works done: ${sn.filter(z=>z.sntWorksCompleted).length}\nSIP done: ${sn.filter(z=>z.sip).length}\nCRS done: ${sn.filter(z=>z.crs).length}`,
+           note:`Sanctioned sidings status, ${((I.sanctionedSidingStatus||{}).asOf)||asOn}.`, notes:`${sn.length} sanctioned sidings: ${done} completed.`});
+      }});
+      if (o.sidingList) out.push({title:'Sanctioned TM sidings — station-wise status', make:(p,c)=>{
+        const tick = v=> v ? {text:'Yes', color:C.good, bold:true} : {text:'No', color:C.muted};
+        const sn = infraSanct(c).slice().sort((a,b)=> STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage) || String(a.division).localeCompare(String(b.division)));
+        const rows = sn.map(z=>[z.station, z.division, (z.srdenKey||'').replace(/^[A-Z]{3}\s/, ''), {text:z.stage||'—', bold:true, color: z.stage==='Completed' ? C.good : C.text}, tick(z.trackWorksCompleted), tick(z.sntWorksCompleted), tick(z.agencyAvailable), tick(z.sip), tick(z.crs)]);
+        if (c.srden) c._kind = 'machine';
+        for (let i = 0; i < Math.max(rows.length, 1); i += 12)
+          slideTable(p, c, 'Sanctioned TM sidings — station-wise' + (rows.length > 12 ? ` (${i/12+1}/${Math.ceil(rows.length/12)})` : ''), ['Station','Div.','Sr.DEN','Stage','Track works','S&T works','Agency','SIP','CRS'], rows.slice(i, i+12), {colW:[1.3,0.9,1.6,3.2,1.1,1.1,1.0,0.9,1.23], max:12, empty:'No sanctioned siding in this selection.'});
+      }});
+      if (o.rhExec && !ctx.srden) out.push({title:'Sanctioned rest houses — execution stage', make:(p,c)=>{
+        const R = M.divisionRollup||{}, groups = infraDivs(c).filter(d=>R[d]);
+        const stages = STAGE_ORDER.filter(st=> groups.some(d=>((R[d].rhExecution||{}).byStage||{})[st]));
+        const tot = groups.reduce((s,d)=>s+((R[d].rhExecution||{}).total||0),0), done = groups.reduce((s,d)=>s+(((R[d].rhExecution||{}).byStage||{}).Completed||0),0), wip = groups.reduce((s,d)=>s+(((R[d].rhExecution||{}).byStage||{})['Work In Progress']||0),0);
+        slideChart(p, c, 'Sanctioned rest houses — execution stage', groups.map(d=>DIVNAME[d]), stages.map(st=>({name:st, values: groups.map(d=>((R[d].rhExecution||{}).byStage||{})[st]||0), color:STAGE_COL[st]})),
+          {stacked:true, horizontal:true, fmt:'0;;;', side:`${tot} sanctioned rest houses\n${done} completed\n${wip} work in progress\n${tot-done-wip} at estimate / tender or not started`, note:'From the TM sanctioned rest house status (division totals; station-wise detail is not synced yet).', notes:`${tot} sanctioned rest houses: ${done} completed, ${wip} in progress.`});
+      }});
+      if (o.target && !ctx.srden){ const tg = ((I.summary||{}).sidings||{}).target||{}; if (tg.total) out.push({title:`Siding target ${tg.fy||''}`, make:(p,c)=>{
+        c._kind = 'swr';
+        const s = base(p, c, `TM siding target ${tg.fy||''}`, {note:`Railway Board target; completed list as on ${tg.completedAsOf||'—'}.`});
+        const rem = tg.total - (tg.completedCount||0);
+        kpiCards(s, p, c, [{label:'Target (SWR)', value:n(tg.total,0), sub: Object.entries(tg.byDivision||{}).map(([d,v])=>`${d} ${v}`).join(', ')}, {label:'Completed', value:n(tg.completedCount||0,0), sub:(tg.completedList||[]).join(', '), cls:'good'}, {label:'Still to complete', value:n(rem,0), sub:'by 31 March', cls: rem ? 'bad' : 'good'}], 1.45, 2.4);
+        notes(s, c, `Siding target ${tg.total}; completed ${tg.completedCount}; ${rem} still to complete.`);
+      }}); }
+      if (o.depots && !ctx.srden && (M.depots||[]).some(z=> !ctx.div || z.division===ctx.div)) out.push({title:'Satellite depots — status', make:(p,c)=>{
+        const rows = (M.depots||[]).filter(z=> !c.div || z.division===c.div).map(z=>[z.description || z.station, z.division, String(z.status||'').replace(/\s+/g,' ').trim()]);
+        slideTable(p, c, 'Satellite track machine depots — status', ['Depot','Div.','Status'], rows, {colW:[3.4,0.9,8.03], note:`Railway Board target ${((M.kpi||{}).satDepotRB||{}).target||'—'}; available ${((M.kpi||{}).satDepotRB||{}).available||'—'}.`});
+      }});
+      if (o.pending) out.push({title:'Proposals awaiting sanction', make:(p,c)=>{
+        if (c.srden){
+          c._kind = 'machine';
+          const rows = (I.stationRows||[]).filter(z=>z.srdenKey===c.srden && (z.sidingStatus==='Proposed' || z.rhStatus==='Proposed')).map(z=>[z.station, z.section||'', z.sidingStatus==='Proposed' ? 'TM siding' + (z.sidingType && z.sidingType!=='TM' ? ' ('+z.sidingType+')' : '') : '', z.rhStatus==='Proposed' ? 'Rest house' : '', z.responsibility||'', z.remark||'']);
+          slideTable(p, c, 'Proposals awaiting sanction', ['Station','Section','Siding','Rest house','With','Remark'], rows, {colW:[1.2,2.8,1.6,1.4,2.0,3.33], empty:'No pending proposal in this jurisdiction.'});
+          return;
+        }
+        const sd = sbd('siding'), rh = sbd('restHouse');
+        const resp = ((I.responsibility||{}).overall)||{};
+        const lines = sd.map(z=>`${z.label || DIVNAME[z.division]} — sidings proposed (${n(plusN(z.proposed),0)}): ${(z.proposedStations||[]).join(', ') || '—'}`)
+          .concat(rh.map(z=>`${z.label || DIVNAME[z.division]} — rest houses proposed (${n(plusN(z.proposed),0)}): ${(z.proposedStations||[]).slice(0, 16).join(', ')}${(z.proposedStations||[]).length > 16 ? ' …' : ''}`));
+        if (!c.div && Object.keys(resp).length) lines.push('Pending with: ' + Object.entries(resp).map(([k,v])=>`${k} ${v}`).join(', ') + ' (where the sheet names who acts).');
+        slideBullets(p, c, 'Proposals awaiting sanction', lines, {small:true});
+      }});
+      if (o.remarks && !ctx.srden) out.push({title:'Division remarks', make:(p,c)=>{
+        const lines = sbd('siding').concat(sbd('restHouse')).filter(z=>z.remarks).map(z=>`${z.label || DIVNAME[z.division]}: ${String(z.remarks).replace(/\s+/g,' ').trim()}`);
+        slideBullets(p, c, 'Division remarks (from the sheet)', lines, {small:true});
+      }});
+      if (o.improve) out.push({title:'Infrastructure — how it can be improved', make:(p,c)=>{ if (c.srden) c._kind = 'machine'; slideIdeas(p, c, 'Infrastructure — how it can be improved', IMPROVE.infra(c)); }});
+      return out; },
+    takeaway(ctx){ const sn = infraSanct(ctx); return sn.length ? `Sanctioned sidings: ${sn.filter(z=>z.stage==='Completed').length} of ${sn.length} completed; ${sn.filter(z=>z.stage==='S&T Work Pending').length} waiting for S&T works.` : null; },
+  });
+
+  SECTIONS.push({id:'tenders', tab:'tenders', kind:'swr', label:'Tenders & Contracts', sub:()=>'Agreements, renewals and new proposals', options:[['kpis','Contracts summary (cards)',true],['expiring','Expiring and expired contracts (table)',true],['improve','How it can be improved',true]],
+    plan(ctx, o){ const T = DATA.tendersContracts; if (!T || !T.kpi) return []; const K = T.kpi; const out = [];
+      if (o.kpis) out.push({title:'Tenders & contracts', make:(p,c)=> slideKpis(p, c, 'Tenders & contracts', [
+        {label:'Agreements', value:n(K.totalAgreements,0), sub:`${K.activeAgreements} active`, color:'8C6D2F'}, {label:'Committed value', value:cr(K.totalCommittedValue), color:'2455A4'},
+        {label:'Expiring soon', value:n(K.expiringSoonCount,0), sub:'within 90 days', cls: K.expiringSoonCount ? 'bad' : ''}, {label:'Expired', value:n(K.expiredCount,0), cls: K.expiredCount ? 'bad' : ''},
+        {label:'Proposals in pipeline', value:n(K.proposalsInPipeline,0), color:'7F96B8'}, {label:`LOAs ${K.currentFyLabel}`, value:n(K.loaIssuedCurrentFy,0), sub:cr(K.loaIssuedCurrentFyValue), color:'1E7B4F'}], null)});
+      if (o.expiring) out.push({title:'Expiring and expired contracts', make:(p,c)=>{
+        const r = (T.agreements||[]).filter(a=>a.daysToExpiry!=null && a.daysToExpiry<=90).sort((a,b)=>a.daysToExpiry-b.daysToExpiry).map(a=>[a.firmName, a.contractType||'', a.effectiveCurrencyDate||'', {text: a.daysToExpiry<0 ? `expired ${-a.daysToExpiry} days ago` : `in ${a.daysToExpiry} days`, color: a.daysToExpiry<0 ? C.bad : 'B45309', bold:true}]);
+        slideTable(p, c, 'Expiring and expired contracts', ['Firm','Type','Valid till','Status'], r, {colW:[6.1,1.6,2.0,2.63], empty:'No contract expires in the next 90 days.'});
+      }});
+      if (o.improve) out.push({title:'Contracts — what can be done', make:(p,c)=> slideIdeas(p, c, 'Contracts — what can be done', IMPROVE.tenders(c))});
+      return out; },
+    takeaway(){ const K = ((DATA.tendersContracts||{}).kpi)||null; return K ? `Contracts: ${K.expiringSoonCount} expiring within 90 days, ${K.expiredCount} expired.` : null; },
+  });
+
+  SECTIONS.push({id:'indent', tab:'indent', kind:'swr', label:'Indent Position', options:[['stages','Indents by stage (chart)',true],['safety','Safety items (table)',true],['improve','How it can be improved',true]],
+    plan(ctx, o){ const P = DATA.indentPosition; if (!P || !P.summary) return []; const out = [];
+      if (o.stages) out.push({title:'Indent position', make:(p,c)=>{
+        const S = P.summary, lab = S.stageLabels||{}, tot = (S.byIndent||[]).find(r=>r.store==='Total') || (S.byIndent||[])[0]; if (!tot) return;
+        const ks = (S.stageKeys||Object.keys(tot.stages||{}));
+        slideChart(p, c, 'Indent position by stage', ks.map(k=>lab[k]||k), [{name:'Indents', values: ks.map(k=>tot.stages[k]||0), color:'4B5A8C'}], {horizontal:true, fmt:'0', note:`${tot.total} indents, as on ${S.sheetAsOn||P.asOf}.`});
+      }});
+      if (o.safety && (P.safetyItems||[]).length) out.push({title:'Safety items being procured', make:(p,c)=>{
+        const r = P.safetyItems.map(z=>[z.item || z.description || z.nameOfItem || z.Item || '', z.stageLabel || z.stage || z.status || '', z.store || z.div || '']);
+        slideTable(p, c, 'Safety items being procured', ['Item','Stage','Store'], r, {colW:[7.3,3.0,2.03], max:12, tab:'Indent Position'});
+      }});
+      if (o.improve) out.push({title:'Indents — what can be done', make:(p,c)=> slideIdeas(p, c, 'Indents — what can be done', IMPROVE.indent(c))});
+      return out; },
+  });
+
+  SECTIONS.push({id:'livesources', tab:'livesources', kind:'machine', label:'Machine failures (Live Data Sources)', options:[['cats','Failures by category (chart)',true],['top','Machines with most failure days (table)',true],['improve','How it can be improved',true]],
+    plan(ctx, o){ const f = failures(ctx); if (!f.length) return []; const out = [];
+      if (o.cats) out.push({title:'Machine failures by category', make:(p,c)=>{
+        const by = {}; f.forEach(r=>{ const k = r['Broad Category'] || 'Other'; by[k] = by[k] || {n:0, d:0}; by[k].n++; by[k].d += Number(r['No of Days'])||0; });
+        const rows = Object.entries(by).sort((a,b)=>b[1].d-a[1].d);
+        slideChart(p, c, 'Machine failures this year, by category', rows.map(r=>r[0]), [{name:'Days lost', values: rows.map(r=>r[1].d), color:'475569'}], {horizontal:true, fmt:'0', side: rows.map(r=>`${r[0]}: ${r[1].n} failure(s)`).join('\n'), note:'From the Cumulative Failure sheet (Live Data Sources).'});
+      }});
+      if (o.top) out.push({title:'Machines with most failure days', make:(p,c)=>{
+        const by = {}; f.forEach(r=>{ const k = r.Machine; by[k] = by[k] || {n:0, d:0, last:''}; by[k].n++; by[k].d += Number(r['No of Days'])||0; by[k].last = r['Date of Failure'] || by[k].last; });
+        const rows = Object.entries(by).sort((a,b)=>b[1].d-a[1].d).map(([m,v])=>[m, v.n, v.d, v.last]);
+        slideTable(p, c, 'Machines with most failure days', ['Machine','Failures','Days lost','Last failure'], rows, {colW:[4.0,2.4,2.4,3.53], max:12});
+      }});
+      if (o.improve) out.push({title:'Failures — what can be done', make:(p,c)=> slideIdeas(p, c, 'Failures — what can be done', IMPROVE.livesources(c))});
+      return out; },
+  });
+
+  // ---- points for discussion (any scope; most useful Sr.DEN-wise)
+  function discussionPoints(ctx){
+    const pts = [];
+    const x = X(), sc = x && x.scopes[ctx.srden || (ctx.div ? 'W:'+ctx.div : 'fleet')];
+    if (allowed('progress') && sc){
+      const below = sc.below.filter(b=> !ctx.type || (idx()[mkey(b.machine)]||{}).type===ctx.type).sort((a,b)=>a.p-b.p);
+      if (below.length) pts.push([`Progress: ${below.length} machine(s) behind target — furthest ${below.slice(0,3).map(b=>`${b.machine} ${b.pText}`).join(', ')}.`, '2455A4']);
+    }
+    if (allowed('shortfall')){ const tr = topReasons(sfList(ctx), 3); if (tr.length) pts.push([`Lost days: ${tr.map(r=>`${r.label} ${n(r.days,0)}`).join(', ')} machine-days.`, '8C5A3C']); }
+    if (allowed('exceptions')){ const ex = excRows(ctx); if (ex.length){ const long = ex.filter(e=>e.DaysUnder!=null).sort((a,b)=>b.DaysUnder-a.DaysUnder)[0]; pts.push([`Exceptions today: ${ex.length}` + (long ? ` — longest ${long.Machine} (${long.CategoryLabel||long.Category}, ${long.DaysUnder} days).` : '.'), '7F96B8']); } }
+    if (allowed('fleet')){ const ev = fleetEvents(ctx), od = ev.filter(z=>z.status==='Overdue for Release'); if (od.length) pts.push([`IOH/POH overdue for release: ${od.map(z=>z.machine).join(', ')}.`, '2F6F6A']); }
+    if (allowed('doubleshift')){ const D = (DATA.fleet||{}).doubleShift; if (D){ const o = (D.over12hRecords||[]).filter(z=>rowIn(ctx, z.machine, z.div, z.srdenKey, z.machineType)); if (o.length) pts.push([`Double shift: ${o.length} shift(s) longer than 12 hours.`, 'A07A4A']); } }
+    if (allowed('infra') && ctx.srden && typeof infraAlertStatsForSrden==='function'){ const st = infraAlertStatsForSrden(ctx.srden); if (st.count) pts.push([`Sidings / rest houses: ${st.proposedCount} proposal(s) awaiting sanction, ${st.sanctionedCount} sanctioned work(s) in progress.`, '7F96B8']); }
+    if (allowed('livesources')){ const f = failures(ctx); if (f.length) pts.push([`Failures this year: ${f.length}, ${n(f.reduce((s,r)=>s+(Number(r['No of Days'])||0),0),0)} days lost.`, '475569']); }
+    return pts;
+  }
+  SECTIONS.push({id:'discussion', tab:null, kind:'machine', label:'Points for discussion & way forward', options:[['points','Points for discussion (all tabs)',true],['ideas','How things can be improved (all tabs)',true]],
+    plan(ctx, o){ const out = [];
+      if (o.points) out.push({title:'Points for discussion', make:(p,c)=> slideBullets(p, c, 'Points for discussion — ' + scopeName(c), discussionPoints(c), {small:true, empty:'Nothing needs discussion for this selection.'})});
+      if (o.ideas) out.push({title:'How things can be improved', make:(p,c)=>{
+        const ideas = [];
+        ['progress','shortfall','exceptions','fleet','doubleshift','infra','livesources'].forEach(k=>{ const sec = SECTIONS.find(s=>s.id===k); if (sec && allowed(sec.tab) && IMPROVE[k]) IMPROVE[k](c).slice(0, 1).forEach(t=> ideas.push(t)); });
+        slideIdeas(p, c, 'Way forward — ' + scopeName(c), ideas);
+      }});
+      return out; },
+  });
+
+  // ------------------------------------------------------------ plan and build
+  const PURPOSES = {
+    gm:{label:'GM / PCE review', title:'Track Machines — Performance Review', sections:['overview','progress','shortfall','exceptions','fleet','discussion'], areas:['SWR','DIV','SRDEN','TYPE','BYDIV','BYSRDEN','BYTYPE']},
+    srden:{label:'Sr.DEN review (all points for one Sr.DEN)', title:'Track Machines — Sr.DEN Review', sections:['overview','progress','shortfall','exceptions','fleet','doubleshift','infra','machines','discussion'], areas:['SRDEN','BYSRDEN']},
+    division:{label:'Division review', title:'Track Machines — Division Review', sections:['overview','progress','shortfall','exceptions','fleet','doubleshift','infra','machines','discussion'], areas:['DIV','BYDIV']},
+    type:{label:'Machine type review', title:'Track Machines — Machine Type Review', sections:['overview','progress','shortfall','exceptions','fleet','doubleshift','unitcost','machines','discussion'], areas:['TYPE','BYTYPE']},
+    monthly:{label:'Monthly progress report', title:'Track Machines — Monthly Progress', sections:['progress','shortfall','fleet','doubleshift','discussion'], areas:['SWR','DIV','SRDEN','TYPE','BYDIV','BYSRDEN','BYTYPE']},
+    tab:{label:'One tab only', title:'Track Machines', sections:[], areas:['SWR','DIV','SRDEN','TYPE','BYDIV','BYSRDEN','BYTYPE'], single:true},
+    custom:{label:'Custom (choose everything)', title:'Track Machines', sections:[], areas:['SWR','DIV','SRDEN','TYPE','BYDIV','BYSRDEN','BYTYPE']},
+  };
+  function sections(){ return SECTIONS.filter(s=> !s.tab || allowed(s.tab)); }
+  function jurKeys(div){ const x = X(); return ((x && x.jurisdictionKeys) || []).filter(k=>/Sr\.DEN/.test(k) && (!div || k.startsWith(div))); }
+  function typeKeys(){ const seen = {}; ((DATA.progress||{}).machines||[]).forEach(r=>{ if (r.type) seen[r.type] = (seen[r.type]||0)+1; }); return Object.keys(seen).sort(); }
+  function wrap(sec, it){ const mk = it.make; return {title:it.title, make:(p,c)=>{ const keep = {_col:c._col, _kind:c._kind}; c._col = SEC_COL[sec.id] || C.navy; c._kind = sec.kind; try{ mk(p,c); } finally { c._col = keep._col; c._kind = keep._kind; } }}; }
+  function sectionItems(chosen, ctx, plan, opt){
+    chosen.forEach((s, i)=>{
+      const items = s.plan(ctx, ctx.options[s.id] || {});
+      if (!items.length) return;
+      if (opt.dividers && items.length > 1) plan.push({title:s.label + ' (section divider)', make:(p,c)=> slideSection(p, c, s.label, s.sub ? s.sub(c) : '', i+1, SEC_COL[s.id])});
+      items.forEach(it=> plan.push(wrap(s, it)));
+    });
+  }
+  function makePlan(ctx){
+    IDX = null;
+    const plan = [];
+    plan.push({title:'Title slide', fixed:true, make:(p,c)=>slideTitle(p,c)});
+    const chosen = SECTIONS.filter(s=> ctx.sections.includes(s.id) && (!s.tab || allowed(s.tab)));
+    const groups = ctx.group === 'div' ? ['UBL','SBC','MYS'].map(d=>({label:DIVNAME[d] + ' Division', set:{div:d}}))
+      : ctx.group === 'srden' ? jurKeys(ctx.div).map(k=>({label:k, set:{srden:k, div:k.slice(0,3)}}))
+      : ctx.group === 'type' ? typeKeys().map(t=>({label:`${t} — ${typeName(t)}`, set:{type:t}})) : null;
+    if (ctx.extras.agenda && (groups || chosen.length > 1)) plan.push({title:'Agenda', make:(p,c)=> slideBullets(p, c, 'Agenda', groups ? groups.map(g=>g.label).slice(0, 14) : chosen.map(s=>[s.label, SEC_COL[s.id] || C.navy]), {notes:'Today we will cover: ' + (groups ? groups.map(g=>g.label) : chosen.map(s=>s.label)).join(', ') + '.'})});
+    if (!groups){
+      sectionItems(chosen, ctx, plan, {dividers: ctx.extras.dividers});
+    } else {
+      const cut = chosen.filter(s=> s.kind !== 'swr' && !(s.kind === 'div' && ctx.group !== 'div' && !(s.id === 'infra' && ctx.group === 'srden')));
+      const rest = chosen.filter(s=> !cut.includes(s));
+      groups.forEach((g, gi)=>{
+        const sub = Object.assign({}, ctx, g.set);
+        const before = plan.length;
+        sectionItems(cut, sub, plan, {dividers:false});
+        if (plan.length === before) return;
+        const items = plan.splice(before);
+        plan.push({title:g.label + ' (divider)', make:(p,c)=> slideSection(p, c, g.label, cut.map(s=>s.label).join(' • '), gi+1, C.amber)});
+        items.forEach(it=>{ const mk = it.make; plan.push({title:'  ' + it.title + ' — ' + g.label, make:(p,c)=>{ const keep = {div:c.div, srden:c.srden, type:c.type}; Object.assign(c, {div:sub.div||null, srden:sub.srden||null, type:sub.type||null}); try{ mk(p,c); } finally { Object.assign(c, keep); } }}); });
+      });
+      if (rest.length) sectionItems(rest, ctx, plan, {dividers: ctx.extras.dividers});
+    }
+    if (ctx.extras.takeaways){
+      plan.push({title:'Key takeaways', make:(p,c)=>{ const tk = chosen.map(s=> s.takeaway ? [s.takeaway(c), SEC_COL[s.id]] : null).filter(z=>z && z[0]); slideBullets(p, c, 'Key takeaways', tk); }});
+    }
+    if (ctx.extras.closing) plan.push({title:'Closing slide', make:(p,c)=> slideClosing(p,c)});
+    return plan;
+  }
+
+  let libPromise = null;
+  function loadLib(){
+    if (window.PptxGenJS) return Promise.resolve();
+    if (!libPromise) libPromise = new Promise((resolve, reject)=>{
+      const sc = document.createElement('script');
+      sc.src = 'vendor/pptxgen.bundle.js';
+      sc.onload = ()=> window.PptxGenJS ? resolve() : reject(new Error('library did not load'));
+      sc.onerror = ()=>{ libPromise = null; reject(new Error('could not load the presentation library')); };
+      document.head.appendChild(sc);
+    });
+    return libPromise;
+  }
+
+  // ---- slide XML: Morph transition + fade-in builds
+  const MORPH = '<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice xmlns:p159="http://schemas.microsoft.com/office/powerpoint/2015/09/main" Requires="p159"><p:transition xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main" spd="slow" p14:dur="1200"><p159:morph option="byObject"/></p:transition></mc:Choice><mc:Fallback><p:transition spd="slow"><p:fade/></p:transition></mc:Fallback></mc:AlternateContent>';
+  const FADE = '<p:transition spd="med"><p:fade/></p:transition>';
+  function timingXml(spids){
+    let id = 3;
+    const effects = spids.map((sp, i)=>{
+      const a = ++id, b = ++id, cc = ++id;
+      return `<p:par><p:cTn id="${a}" presetID="10" presetClass="entr" presetSubtype="0" fill="hold" nodeType="withEffect"><p:stCondLst><p:cond delay="${Math.min(i*160, 4000)}"/></p:stCondLst><p:childTnLst>` +
+        `<p:set><p:cBhvr><p:cTn id="${b}" dur="1" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid="${sp}"/></p:tgtEl><p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="visible"/></p:to></p:set>` +
+        `<p:animEffect transition="in" filter="fade"><p:cBhvr><p:cTn id="${cc}" dur="450"/><p:tgtEl><p:spTgt spid="${sp}"/></p:tgtEl></p:cBhvr></p:animEffect></p:childTnLst></p:cTn></p:par>`;
+    }).join('');
+    return `<p:timing><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst><p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>` +
+      `<p:par><p:cTn id="${++id}" fill="hold"><p:stCondLst><p:cond delay="indefinite"/><p:cond evt="onBegin" delay="0"><p:tn val="2"/></p:cond></p:stCondLst><p:childTnLst>` +
+      `<p:par><p:cTn id="${++id}" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>${effects}</p:childTnLst></p:cTn></p:par>` +
+      `</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn><p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq></p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>`;
+  }
+  async function polish(buf, ctx){
+    const zip = await window.JSZip.loadAsync(buf);
+    const names = Object.keys(zip.files).filter(f=>/^ppt\/slides\/slide\d+\.xml$/.test(f)).sort((a,b)=> parseInt(a.match(/\d+/)[0]) - parseInt(b.match(/\d+/)[0]));
+    for (let i = 0; i < names.length; i++){
+      let xml = await zip.file(names[i]).async('string');
+      if (xml.indexOf('</p:clrMapOvr>') < 0) continue;
+      let add = i === 0 ? '' : (ctx.extras.morph ? MORPH : FADE);
+      if (ctx.extras.builds){
+        const sp = []; const re = /<p:cNvPr id="(\d+)" name="anim_[^"]*"/g; let m;
+        while ((m = re.exec(xml))) sp.push(m[1]);
+        if (sp.length) add += timingXml(sp);
+      }
+      if (add) zip.file(names[i], xml.replace('</p:clrMapOvr>', '</p:clrMapOvr>' + add));
+    }
+    return zip.generateAsync({type:'blob', mimeType:'application/vnd.openxmlformats-officedocument.presentationml.presentation', compression:'DEFLATE'});
+  }
+  async function build(ctx, plan){
+    await loadLib();
+    const pptx = new window.PptxGenJS();
+    pptx.layout = 'LAYOUT_WIDE';
+    pptx.author = [ctx.presenter, ctx.designation].filter(Boolean).join(', ') || 'SAMARTH';
+    pptx.company = 'South Western Railway';
+    pptx.title = ctx.deckTitle;
+    pptx.theme = {headFontFace:FONT, bodyFontFace:FONT};
+    ctx.page = 0; ctx._col = C.navy; ctx._kind = 'machine';
+    ctx.deckScope = ctx.group === 'div' ? 'division by division' : ctx.group === 'srden' ? ('Sr.DEN by Sr.DEN' + (ctx.div ? ', ' + DIVNAME[ctx.div] : '')) : ctx.group === 'type' ? 'machine type by type' : scopeName(ctx);
+    IDX = null;
+    plan.forEach(it=>{ try{ it.make(pptx, ctx); }catch(err){ if (window.console) console.warn('slide', it.title, err); } });
+    const buf = await pptx.write({outputType:'arraybuffer'});
+    const blob = await polish(buf, ctx);
+    const fname = 'SAMARTH_' + (ctx.deckTitle || 'Presentation').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 50).replace(/_+$/, '') + '_' + (asOf() || '').replace(/[^0-9A-Za-z]+/g, '') + '.pptx';
+    return {blob, fname, slides: plan.length};
+  }
+  return {PURPOSES, sections, makePlan, build, loadLib, DIVNAME, jurKeys, typeKeys, typeName};
+})();
+
 </script>
 </body>
 </html>
