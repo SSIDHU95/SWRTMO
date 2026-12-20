@@ -40,7 +40,7 @@ import time
 import urllib.error
 import urllib.request
 
-DRY_RUN = True          # first release: report only. Set to False to start removing.
+DRY_RUN = False          # first release: report only. Set to False to start removing.
 KEEP_DAYS = 7           # copies from the last 7 days are kept (plus the newest, always)
 BATCH = 20              # rows removed per request
 TIME_BUDGET_SECONDS = 240
