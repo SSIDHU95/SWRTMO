@@ -110,7 +110,7 @@ def fetch_latest_payload(table, required=True):
     return rows[0]["payload"], rows[0]["updated_at"]
 
 
-def fetch_all_payloads(table, limit=2000):
+def fetch_all_payloads(table, limit=2000, since=None):
     """Fetches every row's (payload, updated_at) from `table`, oldest first.
 
     Most of the 16 tables only ever need fetch_latest_payload() above - one
@@ -124,9 +124,12 @@ def fetch_all_payloads(table, limit=2000):
     expects. Returns [] if the table is empty (never raises on empty - an
     accumulating source legitimately starts empty on day one).
     """
+    # `since` (added 20-Dec-2026): an ISO timestamp; only rows updated at or
+    # after it are fetched (see exception_reports.fetch_all).
+    since_param = f"&updated_at=gte.{since}" if since else ""
     url = (
         f"{_base_url()}/rest/v1/{table}"
-        f"?select=payload,updated_at&order=updated_at.asc&limit={int(limit)}"
+        f"?select=payload,updated_at{since_param}&order=updated_at.asc&limit={int(limit)}"
     )
     req = urllib.request.Request(
         url,

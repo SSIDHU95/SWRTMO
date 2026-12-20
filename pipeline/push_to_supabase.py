@@ -314,3 +314,8 @@ if __name__ == "__main__":
     push(sys.argv[1])
     push_parts(sys.argv[1])
     push_map_layers_cache(sys.argv[1])
+    # Added 20-Dec-2026: remove source-table copies older than 7 days
+    # (newest copy always kept). Runs only here, after the payload and parts
+    # above were saved; never fails this step. See source_cleanup.py.
+    import source_cleanup
+    source_cleanup.run_safely()

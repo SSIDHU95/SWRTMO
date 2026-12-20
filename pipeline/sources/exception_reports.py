@@ -42,7 +42,17 @@ TABLE = "exception_reports"
 
 
 def fetch_all():
-    return supabase_client.fetch_all_payloads(TABLE)
+    """Copies from the last 7 days only (changed 20-Dec-2026; source_cleanup.KEEP_DAYS). The website
+    uses only the latest day; older copies are removed after 7 days by
+    source_cleanup.py, so reading further back would only add download
+    (egress). If no copy is that recent (the sync stopped for a week),
+    the newest copy is still returned, as before."""
+    import source_cleanup
+    rows = supabase_client.fetch_all_payloads(TABLE, since=source_cleanup.cutoff_iso())
+    if rows:
+        return rows
+    payload, updated_at = supabase_client.fetch_latest_payload(TABLE, required=False) or (None, None)
+    return [(payload, updated_at)] if payload is not None else []
 
 
 def _parse_date(s):
