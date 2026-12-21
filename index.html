@@ -13162,18 +13162,28 @@ function openMachineDrawer(code, idx){
   const dash = '&mdash;';
   let glance = '', util = '', mtd = '';
   if (!shifted){
+    // 21-Dec-2026: many Daily Progress rows give the block GRANTED but not the
+    // minutes availed / effective / ineffective; show only what the row has,
+    // never an empty bar or a row of dashes.
     const p = m.pctAchieved;
-    glance = `<div class="nm-sec">Today at a glance</div><div class="nm-tiles">
-      <div><b>${p!=null ? p+'%' : dash}</b><i>of today's target</i></div>
-      <div><b>${m.effBlockMin!=null ? m.effBlockMin+' min' : dash}</b><i>effective block</i></div>
-      <div><b style="color:var(--bad)">${m.ineffectiveMin!=null ? m.ineffectiveMin+' min' : dash}</b><i>ineffective time</i></div></div>`;
-    if (m.durationMin != null || m.blockGrantedGross != null){
-      const dur = Number(m.durationMin)||0, eff = Number(m.effBlockMin)||0, ine = Number(m.ineffectiveMin)||Math.max(0, dur-eff);
+    const tiles = [];
+    if (p != null) tiles.push(`<div><b>${p}%</b><i>of today's target</i></div>`);
+    if (m.effBlockMin != null) tiles.push(`<div><b>${m.effBlockMin} min</b><i>effective block</i></div>`);
+    else if (m.blockGrantedGross != null) tiles.push(`<div><b>${m.blockGrantedGross} min</b><i>block granted</i></div>`);
+    if (m.ineffectiveMin != null) tiles.push(`<div><b style="color:var(--bad)">${m.ineffectiveMin} min</b><i>ineffective time</i></div>`);
+    if (tiles.length) glance = `<div class="nm-sec">Today at a glance</div><div class="nm-tiles" style="grid-template-columns:repeat(${tiles.length},1fr)">${tiles.join('')}</div>`;
+    if (m.durationMin != null){
+      const dur = Number(m.durationMin)||0, eff = Number(m.effBlockMin)||0, ine = m.ineffectiveMin != null ? Number(m.ineffectiveMin)||0 : Math.max(0, dur-eff);
       const tot = Math.max(Number(m.blockGrantedGross)||0, dur) || 1;
       util = `<div class="nm-sec">Block utilisation</div>
         <div class="nm-ubar"><i class="e" style="width:${eff/tot*100}%"></i><i class="ie" style="width:${ine/tot*100}%"></i></div>
         <div class="nm-uleg"><span><span class="sw e"></span>Effective ${m.effBlockMin!=null?m.effBlockMin:dash} min &nbsp;<span class="sw ie"></span>Ineffective ${m.ineffectiveMin!=null?m.ineffectiveMin:dash} min</span>
-        <span>Availed ${m.durationMin!=null?m.durationMin:dash} of ${m.blockGrantedGross!=null?m.blockGrantedGross:dash} min granted${m.blockGrantedEff!=null?` (${m.blockGrantedEff} min effective)`:''}</span></div>`;
+        <span>Availed ${m.durationMin} min${m.blockGrantedGross!=null?` of ${m.blockGrantedGross} min granted`:''}${m.blockGrantedEff!=null?` (${m.blockGrantedEff} min effective)`:''}</span></div>`;
+    } else if (m.blockGrantedGross != null || m.blockGrantedEff != null){
+      util = `<div class="nm-sec">Block</div><div class="nm-kv">
+        ${m.blockGrantedGross!=null?`<span>Block granted</span><b>${m.blockGrantedGross} min${m.blockGrantedEff!=null?` (${m.blockGrantedEff} min effective)`:''}</b>`:`<span>Effective block granted</span><b>${m.blockGrantedEff} min</b>`}
+</div>
+        <div class="nm-note">Minutes availed and effective / ineffective time are not filled in today's Daily Progress for this machine.</div>`;
     }
     const mrow = (l, v)=> (v == null || v === '') ? '' : `<span>${l}</span><b>${esc(v)}</b>`;
     const mtdRows = mrow('Progress this month', m.cumProgressForMonth) + mrow('Pro-rata target till date', m.propTargetTillDate) + mrow('Monthly target', m.monthlyTarget)
