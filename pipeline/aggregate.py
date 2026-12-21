@@ -80,6 +80,7 @@ import progress_metrics
 import data_checks
 import supabase_client
 from sources import (
+    daily_progress_history,
     swr_machine_details, cumulative_progress, daily_positions, double_shift_roster,
     exception_reports, indent_position, ioh_poh_planning, monthly_machine,
     shortfall_reasons, sidings_rest_house, tenders_contracts, unit_cost,
@@ -726,6 +727,32 @@ def _fetch_depots_payload():
     return payload
 
 
+def extract_map_history():
+    """Added 21-Dec-2026: the machine drawer's last 15 working Daily Progress
+    records per machine (sources/daily_progress_history.py). Optional: if the
+    history table is missing or unreadable, the drawer simply has no date
+    choice -- the rest of the payload is unaffected."""
+    try:
+        rows = daily_progress_history.fetch_rows()
+    except Exception as e:
+        log(f"WARN: {daily_progress_history.TABLE} fetch failed ({e}) - 'mapHistory' omitted.")
+        return None
+    if not rows:
+        log(f"'{daily_progress_history.TABLE}' is empty - 'mapHistory' omitted.")
+        return None
+    layers = _survey().get('layers') or {}
+    chain = layers.get('chainIndex')
+    st_chain = {c.upper(): st.get('chainages') for c, st in (layers.get('stations') or {}).items()
+                if st.get('chainages')} if chain else None
+    try:
+        hist = daily_progress_history.build_history(rows, chain, st_chain)
+    except Exception as e:
+        log(f"WARN: daily_progress_history.build_history() failed ({e}) - 'mapHistory' omitted.")
+        return None
+    log(f"mapHistory built: {len(hist['days'])} day(s), {len(hist['machines'])} machine(s).")
+    return hist
+
+
 def extract_network_map():
     survey = _survey()
     if not survey['layers']:
@@ -1068,6 +1095,9 @@ def run(outdir, as_of=None):
     else:
         log("WARN: 'networkMap' key omitted from payload (see the WARN above; the website shows "
             "its 'map not available' note).")
+    map_history = extract_map_history() if network_map_payload else None
+    if map_history:
+        p['mapHistory'] = map_history
     if infra_map_payload:
         p['infraMap'] = infra_map_payload
         log(f"infraMap added to payload ({len(infra_map_payload['mapStations'])} station(s) placed, "

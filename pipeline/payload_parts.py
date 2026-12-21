@@ -40,6 +40,10 @@ PART_SPECS = [
         "progress": None, "exceptions": None, "networkMap": None,
         "fleet": "__all_but_doubleShift__",
     }),
+    # 21-Dec-2026: the map drawer's last 15 Daily Progress records per
+    # machine -- same logins as the map, kept as its own part so the main
+    # "ops" part does not grow.
+    ("maphistory", OPS_TABS, None, {"mapHistory": None}),
     ("doubleshift", ["doubleshift"], None, {"fleet": ["doubleShift"]}),
     ("actionplan53", ["actionplan53"], None, {"actionPlan53": None}),
     ("unitcost", ["unitcost"], None, {"unitCost": None}),

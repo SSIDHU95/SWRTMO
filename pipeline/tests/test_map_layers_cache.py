@@ -37,6 +37,17 @@ def _layers_roundtrip(layers):
     return map_layers_cache.layers_from_record(json.loads(json.dumps(rec))), rec
 
 
+def _without_work(nm):
+    """21-Dec-2026: a map built from the saved copy has no per-machine 'work'
+    (the chainage index is only built from a fresh download, never saved), so
+    the two are compared without it; everything else must still match."""
+    nm = json.loads(json.dumps(nm))
+    for st in nm.get('stations', {}).values():
+        for m in st.get('machines', []):
+            m.pop('work', None)
+    return nm
+
+
 class TestRecord(unittest.TestCase):
     def setUp(self):
         self.rows = sorted(_make_rows(), key=lambda r: r['id'])
@@ -46,7 +57,8 @@ class TestRecord(unittest.TestCase):
         saved, rec = _layers_roundtrip(self.layers)
         a = network_map.build_network_map(self.rows, POSITIONS)
         b = network_map.build_network_map(None, POSITIONS, layers=saved)
-        self.assertEqual(json.dumps(a, sort_keys=True), json.dumps(b, sort_keys=True))
+        self.assertEqual(json.dumps(_without_work(a), sort_keys=True), json.dumps(_without_work(b), sort_keys=True))
+        self.assertTrue(all('work' not in m for st in b['stations'].values() for m in st['machines']))
         self.assertEqual(rec['rowCount'], 123)
         self.assertEqual(rec['stationCount'], len(self.layers['stations']))
 
@@ -121,7 +133,7 @@ class TestAggregateFallback(unittest.TestCase):
         self.assertEqual(nm['surveyLayers'], {'source': 'saved copy', 'builtAt': '2026-12-18T05:00:00+00:00'})
         expected = network_map.build_network_map(self.rows, POSITIONS)
         got = {k: v for k, v in nm.items() if k != 'surveyLayers'}
-        self.assertEqual(json.dumps(got, sort_keys=True), json.dumps(expected, sort_keys=True))
+        self.assertEqual(json.dumps(_without_work(got), sort_keys=True), json.dumps(_without_work(expected), sort_keys=True))
         with tempfile.TemporaryDirectory() as d:
             self.assertIsNone(aggregate._write_map_layers_cache(d))   # nothing new to save
 
@@ -142,7 +154,9 @@ class TestAggregateFallback(unittest.TestCase):
         expected = network_map.build_network_map(self.rows, POSITIONS)
         self.assertEqual(json.dumps(nm, sort_keys=True), json.dumps(expected, sort_keys=True))
         self.assertEqual(rec['rowCount'], len(self.rows))
-        self.assertEqual(map_layers_cache.layers_from_record(rec), json.loads(json.dumps(self.layers)))
+        # the chainage index is not saved (rebuilt from each fresh download)
+        saved_part = {k: v for k, v in self.layers.items() if k != 'chainIndex'}
+        self.assertEqual(map_layers_cache.layers_from_record(rec), json.loads(json.dumps(saved_part)))
 
 
 def _resp(status, body_obj):

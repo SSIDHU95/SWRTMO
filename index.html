@@ -1361,6 +1361,18 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .nm-pstn{position:relative; width:12px; height:12px;}
   .nm-pstn .d{position:absolute; left:2px; top:2px; width:8px; height:8px; border-radius:50%; background:#fff; border:2px solid #334155; box-sizing:border-box;}
   .nm-pslabel{position:absolute; left:13px; top:-3px; white-space:nowrap; font-size:10px; font-weight:600; color:#1E293B; background:rgba(255,255,255,.85); padding:0 4px; border-radius:4px;}
+  .nm-ch{font-weight:500; color:#475569; font-size:9.5px;}
+  .nm-pslabel .nm-ch, .nm-mklabel .nm-ch{display:inline-block; margin-top:1px;}
+  .nm-workbtn{margin-top:8px; border:0; background:#F5B700; color:#1E293B; font-weight:700; border-radius:8px; padding:8px 12px; cursor:pointer; font-family:var(--sans); font-size:12px;}
+  .nm-workctl{background:#fff; border:1px solid var(--border); border-left:4px solid #F5B700; border-radius:9px; padding:6px 8px; font-size:11.5px; display:flex; gap:8px; align-items:center; box-shadow:var(--shadow-md); margin-top:52px !important;}
+  .nm-workctl button{border:1px solid var(--border); background:var(--surface); border-radius:7px; padding:3px 8px; font-size:11px; cursor:pointer; font-family:var(--sans);}
+  .nm-worklab{background:#1E293B; color:#fff; border:0; font-weight:700; font-size:10.5px; padding:1px 6px;}
+  .nm-worklab:before{display:none;}
+  .nm-datebar{display:flex; align-items:center; gap:6px; margin:10px 0 4px; font-size:12px; color:var(--muted); flex-wrap:wrap;}
+  .nm-datebar select{border:1px solid var(--border); border-radius:8px; padding:5px 8px; font-size:12.5px; font-family:var(--sans); color:var(--text); background:var(--surface);}
+  .nm-datebar button{border:1px solid var(--border); background:var(--surface); border-radius:8px; padding:4px 9px; font-size:12px; font-weight:700; color:var(--steel-2); cursor:pointer; font-family:var(--sans);}
+  .nm-datebar button[disabled]{opacity:.4; cursor:default;}
+  .nm-histnote{background:#FFF7E0; border:1px solid #F5D77A; border-radius:8px; padding:6px 9px; font-size:11.5px; margin:6px 0;}
   .nm-lyr-styles{display:flex; gap:12px; flex-wrap:wrap;}
   #nmMap[data-basemap="satellite"] .nm-mklabel{background:rgba(255,255,255,.95);}
   .nm-lyr-jumps{display:flex; flex-wrap:wrap; gap:5px;}
@@ -12307,7 +12319,7 @@ function initMap(){
   let lastBand = null;
   nmMap.on('zoomend', ()=>{
     el.classList.toggle('nm-compact', nmBand() === 'div');
-    const b = nmBand(); if (b !== lastBand){ lastBand = b; buildMarkers(); }
+    const b = nmBand(); if (b !== lastBand || b === 'sec'){ lastBand = b; buildMarkers(); }
     syncYards();
   });
   nmMap.on('moveend', ()=>{ syncYards(); if (nmBand() === 'sec' && nmLayersOn.stations && NMDATA.allStations) buildMarkers(); });
@@ -12590,7 +12602,8 @@ function addPlainStations(){
     if (activeDiv !== 'ALL' && s.div !== activeDiv) return;
     if (!b.contains([s.lat, s.lon])) return;
     if (nmSearchQ && !((s.code+' '+(s.name||'')).toUpperCase().includes(nmSearchQ))) return;
-    const label = nmLayersOn.labels ? `<span class="nm-pslabel">${esc(s.code)}${z >= 12 && s.name ? ' &middot; '+esc(s.name) : ''}</span>` : '';
+    const chTxt = z >= 13 ? stationChainageText(s.code) : '';
+    const label = nmLayersOn.labels ? `<span class="nm-pslabel">${esc(s.code)}${z >= 12 && s.name ? ' &middot; '+esc(s.name) : ''}${chTxt ? '<br><span class="nm-ch">'+chTxt+'</span>' : ''}</span>` : '';
     const m = L.marker([s.lat, s.lon], {interactive:true, keyboard:false, zIndexOffset:-500,
       icon: L.divIcon({className:'', iconSize:[12,12], iconAnchor:[6,6], html:`<div class="nm-pstn"><span class="d"></span>${label}</div>`})});
     m.bindTooltip(`<b>${esc(s.code)}</b>${s.name ? ' &middot; '+esc(s.name) : ''}<br><span style="color:#CBD5E1;">${esc((NMDATA.divName||{})[s.div]||s.div||'')} &bull; no machine reported here today</span>`, {className:'swr-tip', direction:'top', offset:[0,-6]});
@@ -12602,7 +12615,8 @@ function addStationMarker(code, st, band){
   const ms = st.machines;
   const dots = nmView === 'status' && st.kind !== 'depot' ? `<div class="nm-mkdots">${ms.map(statusDotHtml).join('')}</div>` : '';
   const name = stationName(st);
-  const label = band === 'sec' && nmLayersOn.labels ? `<div class="nm-mklabel">${esc(code)}${name ? ' &middot; ' + esc(name) : ''}</div>` : '';
+  const chTxt = band === 'sec' && nmMap && nmMap.getZoom() >= 13 && st.kind !== 'depot' ? stationChainageText(code) : '';
+  const label = band === 'sec' && nmLayersOn.labels ? `<div class="nm-mklabel">${esc(code)}${name ? ' &middot; ' + esc(name) : ''}${chTxt ? '<br><span class="nm-ch">'+chTxt+'</span>' : ''}</div>` : '';
   const html = `<div class="nm-mkwrap${code===nmSelected?' nm-sel':''}" style="width:${size[0]}px">${stationIconHtml(st)}${dots}${label}</div>`;
   const marker = L.marker([st.lat, st.lon], {icon: L.divIcon({html, className:'', iconSize:size, iconAnchor:[size[0]/2, 14]})});
   const nTip = ms.filter(m=>m.cat==='tamping').length;
@@ -12830,6 +12844,74 @@ function wireSearch(){
     nmSearchQ = e.target.value.trim().toUpperCase();
     if (nmMap) buildMarkers();
   });
+}
+
+// ---- station chainage (21-Dec-2026) ----
+// Nearest 100 m in km/metres (e.g. 24/200); one per alignment -- UP and DN
+// of the same line share a chainage, so they are shown once.
+function nmFmtCh(ch){ const r = Math.round(ch / 100) * 100; return Math.floor(r / 1000) + '/' + String(r % 1000).padStart(3, '0'); }
+function stationChainageText(code){
+  const a = (NMDATA.allStations||[]).find(x=> x.code === code);
+  const lst = (a && a.chainages) || [];
+  const seen = new Map();
+  lst.forEach(c=>{ const base = String(c.route||'').replace(/\s*\(?\b(UP|DN|DOWN)\b\)?\s*$/i, '').trim(); if (!seen.has(base)) seen.set(base, nmFmtCh(c.ch)); });
+  const vals = [...seen.entries()];
+  if (!vals.length) return '';
+  if (new Set(vals.map(v=>v[1])).size === 1) return vals[0][1];
+  return vals.slice(0, 3).map(([r, v])=> `${v} (${r})`).join(' &middot; ');
+}
+
+// ---- work executed, on the map (21-Dec-2026) ----
+let nmWorkLayer = null, nmWorkCtl = null, nmWorkPrev = null;
+function clearWorkHighlight(restore){
+  if (nmWorkLayer && nmMap) nmMap.removeLayer(nmWorkLayer);
+  nmWorkLayer = null;
+  if (nmWorkCtl && nmMap) nmMap.removeControl(nmWorkCtl);
+  nmWorkCtl = null;
+  if (restore && nmWorkPrev && nmMap) nmMap.setView(nmWorkPrev.c, nmWorkPrev.z);
+  nmWorkPrev = null;
+}
+function showWorkOnMap(code, idx, date){
+  const st = NMDATA.stations[code];
+  const D0 = st ? machineForDrawer(code, idx, date) : null;
+  const m = D0 && D0.m, w = m && m.work;
+  if (!w || !nmMap) return;
+  clearWorkHighlight(false);
+  nmWorkPrev = {c: nmMap.getCenter(), z: nmMap.getZoom()};
+  const grp = L.layerGroup();
+  const wdate = D0.date || '';
+  const prog = m.actualKm != null && m.actualKm !== '' ? esc(kmLabel(m.actualKm)) : 'not filled';
+  const tip = `<b>${esc(m.machine)}</b> &middot; ${esc(wdate)}<br>${esc(m.block||'')}<br>Worked ${esc(w.chFrom||'')}${w.chTo?' &ndash; '+esc(w.chTo):''}<br>Reported progress: ${prog}`;
+  let bounds;
+  if (w.kind === 'section'){
+    w.pts.forEach(p=>{
+      L.polyline(p, {color:'#1E293B', weight:11, opacity:.85, interactive:false}).addTo(grp);
+      L.polyline(p, {color:'#F5B700', weight:6, opacity:1}).bindTooltip(tip, {className:'swr-tip', sticky:true}).addTo(grp);
+    });
+    const first = w.pts[0][0], lastL = w.pts[w.pts.length-1], last = lastL[lastL.length-1];
+    [[first, w.chFrom], [last, w.chTo]].forEach(([p, lab])=>{
+      L.circleMarker(p, {radius:6, color:'#1E293B', weight:2, fillColor:'#F5B700', fillOpacity:1})
+        .bindTooltip(`Km ${esc(lab)}`, {permanent:true, direction:'top', className:'nm-worklab', offset:[0,-6]}).addTo(grp);
+    });
+    bounds = L.latLngBounds(w.pts.flat());
+  } else if (w.kind === 'yard'){
+    const s2 = NMDATA.stations[w.station] || (NMDATA.allStations||[]).find(x=>x.code===w.station) || st;
+    L.circle([s2.lat, s2.lon], {radius:450, color:'#1E293B', weight:2, dashArray:'6 5', fillColor:'#F5B700', fillOpacity:.25})
+      .bindTooltip(tip + `<br><span style="color:#FBBF24">Yard work &mdash; shown at station level; exact lines and points are not available</span>`, {className:'swr-tip', sticky:true}).addTo(grp);
+    bounds = L.latLng(s2.lat, s2.lon).toBounds(1600);
+  } else return;
+  nmWorkLayer = grp.addTo(nmMap);
+  const Ctl = L.Control.extend({options:{position:'topright'}, onAdd(){
+    const d = L.DomUtil.create('div', 'nm-workctl');
+    d.innerHTML = `<span><b>${esc(m.machine)}</b> &middot; ${esc(wdate)} &middot; ${w.kind==='section' ? 'Km '+esc(w.chFrom)+' &ndash; '+esc(w.chTo) : 'yard work at '+esc(w.station)}</span><button type="button" data-a="back">Machine details</button><button type="button" data-a="clear">Clear &times;</button>`;
+    L.DomEvent.disableClickPropagation(d);
+    d.querySelector('[data-a="back"]').onclick = ()=> openMachineDrawer(code, idx, D0.historical ? wdate : undefined);
+    d.querySelector('[data-a="clear"]').onclick = ()=> clearWorkHighlight(true);
+    return d; }});
+  nmWorkCtl = new Ctl(); nmMap.addControl(nmWorkCtl);
+  closeDrawer();
+  const mapEl = document.getElementById('nmMap'); if (mapEl) mapEl.scrollIntoView({behavior:'smooth', block:'center'});
+  setTimeout(()=> nmMap.fitBounds(bounds, {padding:[60,60], maxZoom:17}), 200);
 }
 
 // "Beautiful screen" / big-display mode (added 19-Oct-2026, per the user's
@@ -13148,11 +13230,47 @@ function findProgressMachine(name){
 // (minutes only, as recorded -- no new ratio), progress against target
 // incl. month to date as recorded, working details, and where / how the
 // machine is placed on this map.
-function openMachineDrawer(code, idx){
-  const st = NMDATA.stations[code];
-  const m = st.machines[idx];
+// Earlier days (21-Dec-2026): DATA.mapHistory holds each machine's last 15
+// working Daily Progress records (newest first), copied from the Google
+// Sheet. A chosen day's figures come only from that day's record; a day the
+// machine is not in the sheet is not offered, and nothing is filled in from
+// another day.
+function machineHistory(name){
+  const H = (typeof DATA !== 'undefined' && DATA && DATA.mapHistory) || null;
+  return (H && H.machines && H.machines[name]) || [];
+}
+function machineForDrawer(code, idx, date){
+  const st = NMDATA.stations[code], base = st.machines[idx];
+  const hist = machineHistory(base.machine);
+  const latestDate = (NMDATA.kpi||{}).asOf || NMDATA.asOfDate || '';
+  if (date && date !== latestDate){
+    const r = hist.find(x=> x.date === date);
+    if (r){
+      const m = Object.assign({machine:base.machine, type:base.type, typeName:base.typeName, cat:base.cat, div:base.div,
+                               posConfidence:base.posConfidence, source:base.source}, JSON.parse(JSON.stringify(r)));
+      if (typeof liveDetailAliases === 'function') liveDetailAliases(m);
+      return {m, st, hist, date: r.date, historical: true};
+    }
+  }
+  const m = base;
+  const today = hist.find(x=> x.date === latestDate);
+  if (today && !(m.lossReasons && m.lossReasons.length) && today.lossReasons && today.lossReasons.length) m.lossReasons = today.lossReasons;
+  return {m, st, hist, date: latestDate, historical: false};
+}
+function dateBarHtml(hist, cur, latestDate){
+  const dates = [...new Set([latestDate].concat(hist.map(r=> r.date)).filter(Boolean))];
+  if (dates.length < 2) return hist.length ? '' : `<div class="nm-note" style="margin:6px 0 0">Earlier days will appear here once the Daily Progress history is copied from the Google Sheet.</div>`;
+  const i = dates.indexOf(cur);
+  const opts = dates.map(d=> `<option value="${esc(d)}" ${d===cur?'selected':''}>${esc(d)}${d===latestDate?' (latest)':''}</option>`).join('');
+  return `<div class="nm-datebar"><span>Daily Progress of</span><button type="button" data-dstep="1" ${i>=dates.length-1?'disabled':''} title="Earlier record">&lsaquo;</button><select data-datesel="1">${opts}</select><button type="button" data-dstep="-1" ${i<=0?'disabled':''} title="Later record">&rsaquo;</button>${cur!==latestDate?'<button type="button" data-dlatest="1">Latest</button>':''}</div>`;
+}
+function openMachineDrawer(code, idx, date){
+  const D0 = machineForDrawer(code, idx, date);
+  const st = D0.st, m = D0.m;
   const n = st.machines.length;
-  const nav = `<div class="nm-mnav"><button class="nm-backbtn" data-backto="${esc(code)}">&larr; Back to ${esc(code)}</button>${n > 1 ? `<span>${idx+1} of ${n} <button type="button" data-mstep="-1" ${idx===0?'disabled':''}>&lsaquo;</button><button type="button" data-mstep="1" ${idx===n-1?'disabled':''}>&rsaquo;</button></span>` : ''}</div>`;
+  const latestDate = (NMDATA.kpi||{}).asOf || NMDATA.asOfDate || '';
+  const nav = `<div class="nm-mnav"><button class="nm-backbtn" data-backto="${esc(code)}">&larr; Back to ${esc(code)}</button>${n > 1 ? `<span>${idx+1} of ${n} <button type="button" data-mstep="-1" ${idx===0?'disabled':''}>&lsaquo;</button><button type="button" data-mstep="1" ${idx===n-1?'disabled':''}>&rsaquo;</button></span>` : ''}</div>` + dateBarHtml(D0.hist, D0.date, latestDate)
+    + (D0.historical ? `<div class="nm-histnote">Showing the Daily Progress of <b>${esc(D0.date)}</b>, as recorded that day. The map marker shows the latest position (${esc(latestDate)}).</div>` : '');
   const conf = m.posConfidence || st.confidence || 'surveyed';
   const iohPohPill = m.iohPohType ? `<span class="iohpoh-pill">Under ${esc(m.iohPohType)}</span>` : '';
   const statusLabel = machineStatusLabel(m);
@@ -13163,7 +13281,7 @@ function openMachineDrawer(code, idx){
   const stats = `<div class="nm-dstat-row">
     <div class="nm-dstat"><div class="l">Type</div><div class="v" style="font-size:13px;">${esc(m.typeName)}</div></div>
     <div class="nm-dstat"><div class="l">Division</div><div class="v" style="font-size:13px;">${esc(m.div)}</div></div>
-    <div class="nm-dstat"><div class="l">Today</div><div class="v" style="font-size:12.5px;"><span class="nm-stdot" style="background:${ms.c}"></span>${esc(ms.l)}</div></div>
+    <div class="nm-dstat"><div class="l">${D0.historical ? "That day" : "Today"}</div><div class="v" style="font-size:12.5px;"><span class="nm-stdot" style="background:${ms.c}"></span>${esc(ms.l)}</div></div>
     ${statusStatRow}
   </div>`;
   const shifted = rowLooksShifted(m);
@@ -13208,19 +13326,33 @@ function openMachineDrawer(code, idx){
   const worked = (!shifted && m.block && (!m.stabledAt || String(m.block).toUpperCase().indexOf(String(m.stabledAt).toUpperCase()) === -1))
     ? `<span>Worked at</span><b>${esc(m.block)}${(m.kmFrom||m.kmTo) ? ' km '+esc(m.kmFrom||'')+(m.kmTo?' &rarr; '+esc(m.kmTo):'') : ''}</b>` : '';
   const loc = `<div class="nm-sec">Location on this map</div><div class="nm-kv">
-    <span>Plotted at</span><b>${esc(code)}${stationName(st) && st.kind!=='depot' ? ' ('+esc(stationName(st))+')' : ''} &mdash; stabling station from the Daily Progress remark</b>
+    ${D0.historical ? `<span>Stabled that day</span><b>${esc(m.stabledAt || 'not recorded')}</b><span>Plotted now at</span><b>${esc(code)} (latest report, ${esc(latestDate)})</b>` : `<span>Plotted at</span><b>${esc(code)}${stationName(st) && st.kind!=='depot' ? ' ('+esc(stationName(st))+')' : ''} &mdash; stabling station from the Daily Progress remark</b>`}
     ${worked}
     <span>Precision</span><b><span class="conf-pill ${conf}"><span class="ring"></span>${esc(CONF_LABEL[conf]||conf)}</span></b>
-    <span>Reported for</span><b>${esc((NMDATA.kpi||{}).asOf||'')} <span class="nm-fresh-tag" style="color:${f.c}">${esc(f.l)}</span></b>
+    <span>Reported for</span><b>${esc(D0.date||'')} ${D0.historical ? '<span class="nm-fresh-tag" style="color:#64748B">earlier day</span>' : `<span class="nm-fresh-tag" style="color:${f.c}">${esc(f.l)}</span>`}</b>
     <span>Source</span><b style="font-weight:400">${esc(m.source||'not available')}</b></div>`;
   const gotoBtn = `<button class="nm-gotoprogress" data-gotomachine="${esc(m.machine)}">View this machine's full-year Progress vs Target &rarr;</button>`;
+  // Where the work was done, on the map (21-Dec-2026)
+  const w = m.work;
+  let workSec = '';
+  if (w && w.kind === 'section') workSec = `<div class="nm-sec">Work on the map</div><div class="nm-kv"><span>Worked</span><b>Km ${esc(w.chFrom)} &ndash; ${esc(w.chTo)}</b><span>Alignment</span><b style="font-weight:400">RDPS route ${esc(w.route)} &middot; ${esc(w.line)}</b></div><button type="button" class="nm-workbtn" data-showwork="1">Show work on map &rarr;</button>`;
+  else if (w && w.kind === 'yard') workSec = `<div class="nm-sec">Work on the map</div><div class="nm-note" style="margin:0 0 6px">Yard work at ${esc(w.station)}: shown at station level (yard lines and point numbers are not available).</div><button type="button" class="nm-workbtn" data-showwork="1">Show at station on map &rarr;</button>`;
+  else if (w && w.reason) workSec = `<div class="nm-sec">Work on the map</div><div class="nm-note" style="margin:0">Not shown: ${esc(w.reason)}.</div>`;
   const progSec = shifted ? '' : `<div class="nm-sec">Progress against target</div>${(bar || mtd) ? bar + mtd : '<div class="nm-note" style="margin-top:0">Progress and target not filled in today\'s Daily Progress for this machine.</div>'}`;
-  openDrawer(esc(m.machine), `Section: ${(!shifted && m.block) ? esc(m.block) : '&mdash;'} &bull; Daily Progress as of ${esc(NMDATA.kpi.asOf||'')}`,
-    nav + gotoBtn + stats + glance + util + progSec + `<div class="nm-sec">Working details</div>` + bullets + workDone + lastTeamHtml + loc);
+  openDrawer(esc(m.machine), `Section: ${(!shifted && m.block) ? esc(m.block) : '&mdash;'} &bull; Daily Progress of ${esc(D0.date||'')}${D0.historical ? ' (earlier day)' : ''}`,
+    nav + gotoBtn + stats + glance + util + workSec + progSec + `<div class="nm-sec">Working details</div>` + bullets + workDone + lastTeamHtml + loc);
   const B = document.getElementById('nmDBody');
   const backBtn = B.querySelector('[data-backto]');
   if (backBtn) backBtn.addEventListener('click', ()=> openStationDrawer(backBtn.dataset.backto));
   B.querySelectorAll('[data-mstep]').forEach(b=> b.addEventListener('click', ()=> openMachineDrawer(code, idx + parseInt(b.dataset.mstep,10))));
+  const dsel = B.querySelector('[data-datesel]');
+  if (dsel){
+    const dates = [...dsel.options].map(o=> o.value);
+    dsel.addEventListener('change', ()=> openMachineDrawer(code, idx, dsel.value));
+    B.querySelectorAll('[data-dstep]').forEach(b=> b.addEventListener('click', ()=>{ const j = dates.indexOf(dsel.value) + parseInt(b.dataset.dstep,10); if (dates[j]) openMachineDrawer(code, idx, dates[j]); }));
+  }
+  const dl = B.querySelector('[data-dlatest]'); if (dl) dl.addEventListener('click', ()=> openMachineDrawer(code, idx));
+  const swb = B.querySelector('[data-showwork]'); if (swb) swb.addEventListener('click', ()=> showWorkOnMap(code, idx, D0.historical ? D0.date : null));
   const gBtn = B.querySelector('[data-gotomachine]');
   if (gBtn) gBtn.addEventListener('click', ()=>{
     const hit = findProgressMachine(gBtn.dataset.gotomachine);

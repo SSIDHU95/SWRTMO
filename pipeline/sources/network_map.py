@@ -140,6 +140,7 @@ from . import rdps_points
 from . import daily_positions
 from . import daily_progress_srden
 from . import track_network
+from . import work_stretch
 from . import depot_locations
 
 # ---------------------------------------------------------------------
@@ -630,8 +631,16 @@ def build_survey_layers(rdps_rows):
     draw the maps on a day the survey download fails. Both layers change
     only when the survey sheets are re-synced."""
     rdps_by_div = rdps_points.extract_points(rdps_rows)
-    return dict(stations=build_stations_from_rdps(rdps_by_div),
-                tracksByDiv=build_tracks_from_rdps(rdps_by_div))
+    stations = build_stations_from_rdps(rdps_by_div)
+    # Added 21-Dec-2026 (sources/work_stretch.py): each station's chainage on
+    # every route it is surveyed on (kept in the saved copy with the
+    # stations), and the chainage index used to place each machine's worked
+    # km on the survey line (built only from a fresh download, not saved).
+    for code, lst in work_stretch.station_chainages(rdps_by_div).items():
+        if code in stations:
+            stations[code]['chainages'] = lst
+    return dict(stations=stations, tracksByDiv=build_tracks_from_rdps(rdps_by_div),
+                chainIndex=work_stretch.build_chain_index(rdps_by_div))
 
 
 def build_network_map(rdps_rows, positions_payload, srden_payload=None, depots_payload=None,
@@ -746,6 +755,16 @@ def build_network_map(rdps_rows, positions_payload, srden_payload=None, depots_p
             entry['reason'] = 'no_code' if not stabled_at else 'station_not_found'
             unmatched.append(entry)
 
+    # Added 21-Dec-2026: where each machine's worked km lies on the survey
+    # line (see sources/work_stretch.py). Left off when today's survey
+    # download failed (no chainage index in the saved copy) -- never guessed.
+    chain_index = layers.get('chainIndex')
+    if chain_index:
+        st_chain = {c.upper(): st.get('chainages') for c, st in layers['stations'].items() if st.get('chainages')}
+        for st in stations_out.values():
+            for m in st['machines']:
+                m['work'] = work_stretch.locate_work(m, chain_index, st_chain)
+
     all_entries = [m for st in stations_out.values() for m in st['machines']] + unmatched
     as_of_date = positions.get('asOfDate')
 
@@ -766,7 +785,8 @@ def build_network_map(rdps_rows, positions_payload, srden_payload=None, depots_p
         # station layer. Position = the same first-occurrence RDPS point the
         # machine stations use.
         allStations=sorted(
-            [dict(code=c, name=st.get('name'), div=st.get('div'), lat=round(st['lat'], 6), lon=round(st['lon'], 6))
+            [dict(code=c, name=st.get('name'), div=st.get('div'), lat=round(st['lat'], 6), lon=round(st['lon'], 6),
+                  chainages=st.get('chainages') or [])
              for c, st in layers['stations'].items() if st.get('kind') == 'rdps_station'],
             key=lambda x: x['code']),
     )

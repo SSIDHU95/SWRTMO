@@ -282,7 +282,8 @@ class TestBuildNetworkMapEndToEnd(unittest.TestCase):
         # through (see daily_positions.DETAIL_FIELDS), on top of the
         # original base fields.
         m = self.result['stations']['AAA']['machines'][0]
-        self.assertEqual(set(m.keys()), {'machine', 'type', 'typeName', 'cat', 'div', 'stabledAt',
+        # 21-Dec-2026: plus 'work' (where the worked km lies on the survey line).
+        self.assertEqual(set(m.keys()) - {'work'}, {'machine', 'type', 'typeName', 'cat', 'div', 'stabledAt',
                                           'station', 'posConfidence', 'source',
                                           'blockSection', 'majorSection', 'durationMinutes',
                                           'actualTotal', 'remarks'})
