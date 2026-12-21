@@ -1992,14 +1992,6 @@ header.top .hdr-left .asof, header.top #asofLabel{font-size:12px !important; tex
 .kpi .hint,.kpi .delta,.kpi .sub,.kpi .note{display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden; color:#6B7280 !important; font-weight:400 !important; font-size:12px !important;}
 .kpi:hover{border-color:#C9D1DB !important;}
 /* Sr.DEN alert as a compact strip */
-[id^="srdenBanner-"]{display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; padding:12px 18px !important;}
-[id^="srdenBanner-"] .cardhead{margin:0 !important; flex:0 1 auto;}
-[id^="srdenBanner-"] .cardhead h3{font-size:14px !important; margin:0 !important;}
-[id^="srdenBanner-"] .srden-picker{margin:0 !important;}
-[id^="srdenBanner-"] .msgbox{flex:1 0 100%; display:none;}
-[id^="srdenBanner-"].open .msgbox{display:block;}
-[id^="srdenBanner-"] > *:last-child:not(.msgbox){margin:0 !important;}
-.srn-toggle{border:1px solid var(--border); background:#fff; border-radius:6px; padding:6px 11px; font-size:12px; font-weight:600; color:#203B5B; cursor:pointer; font-family:var(--sans);}
 /* tables */
 .tblwrap{border-radius:6px !important;}
 .tblwrap thead th{position:sticky; top:0; z-index:2;}
@@ -2013,7 +2005,7 @@ td.num,th.num,.num{font-variant-numeric:tabular-nums;}
 .drawer h3,.nm-drawer .dhead h3,.drawer-head h3{font-size:17px !important; font-weight:600 !important;}
 .dcard{border-radius:6px !important; box-shadow:none !important;}
 /* buttons */
-.btn.primary,.nm-gotoprogress,button.primary{background:#203B5B !important; border-color:#203B5B !important; border-radius:6px !important;}
+#appShell .btn.primary,#appShell .nm-gotoprogress,#appShell button.primary,.drawer .btn.primary,.nm-drawer .btn.primary{background:#203B5B !important; border-color:#203B5B !important; border-radius:6px !important;}
 /* charts: lighter frame */
 .chartwrap{border-radius:6px !important;}
 @media (min-width:901px) and (max-width:1279px){ body:not(.sb-pin){--sb-w:64px;} body:not(.sb-pin) #sbar .sb-brand span, body:not(.sb-pin) #sbar .sb-brand b, body:not(.sb-pin) #sbar .sb-grp, body:not(.sb-pin) #sbar nav.tabs button .lab, body:not(.sb-pin) #sbar nav.tabs button > *:not(svg):not(.lab){display:none !important;} }
@@ -2023,8 +2015,7 @@ body.sb-col #sbar nav.tabs button{justify-content:center !important;}
 @media (max-width:900px){ #sbar .sb-col-btn{display:none;} }
 /* ---- v2 (design review 22-Dec) ---- */
 :root{--faint:#6B7280;}
-.btn.primary,button.primary{color:#fff !important;}
-.login-screen .btn.primary{background:revert !important; border-color:revert !important;}
+#appShell .btn.primary,#appShell button.primary,.drawer .btn.primary,.nm-drawer .btn.primary{color:#fff !important;}
 #sbar .sb-brand{gap:0;}
 #sbar .sb-brand .mk{display:none;}
 #sbar .sb-brand b{font-size:16px; letter-spacing:.04em; color:#203B5B;} #sbar .sb-brand b i{font-style:normal; font-weight:500; color:#B7791F; letter-spacing:0; margin-left:4px; font-size:13px;}
@@ -2059,7 +2050,7 @@ body.sb-col #sbar .sb-name{display:none;} body.sb-col #sbar .sb-brand{justify-co
 #sbar .um-btn:hover{background:#F1F3F5 !important;}
 #sbar .um-avatar{width:32px; height:32px; border-radius:50%; background:#17365D; color:#fff; font-size:12.5px; font-weight:700; letter-spacing:.02em;}
 #sbar .um-txt{display:flex; flex-direction:column; min-width:0; flex:1; line-height:1.25;}
-#sbar .um-email{display:block !important; font-size:13px; font-weight:600; color:#20252B;} #sbar .um-sub{font-size:11.5px; color:#6B7280; font-weight:400;}
+#sbar .um-email{display:block !important; font-size:12.5px; font-weight:600; color:#20252B;} #sbar .um-sub{font-size:11.5px; color:#6B7280; font-weight:400;}
 #sbar .um-chev{transform:rotate(-90deg); color:#6B7280;}
 #sbar .um-pop{top:auto; bottom:calc(100% + 6px); left:0; right:auto; width:100%; min-width:220px; border-radius:12px; z-index:20;}
 body.sb-col #sbar .um-txt, body.sb-col #sbar .um-chev{display:none;} body.sb-col #sbar .um-btn{justify-content:center; padding:6px 0;}
@@ -2082,6 +2073,26 @@ body.sb-open #samBtn,body.sb-open #samPanel{display:none !important;}
 /* respect per-login tab permissions (tabs hidden inline by the access check) */
 #sbar nav.tabs button[style*="display: none"],#sbar nav.tabs button[style*="display:none"]{display:none !important;}
 #sbar #noAccessMsg{margin:16px 8px !important; padding:12px !important; font-size:12.5px !important;}
+
+/* ---- v4 (22-Dec, per review) ---- */
+#sbar .sb-acct{position:relative; z-index:60; background:#fff;}
+/* one Sr.DEN / message card pattern on every tab */
+.al-bar{display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px;}
+.al-bar .cardhead{margin:0 !important; flex:0 1 auto;}
+.al-bar .cardhead h3{font-size:14px !important; margin:0 !important;}
+.al-bar select{flex:0 1 300px; min-width:200px; font-family:var(--sans); font-size:12.5px; padding:7px 10px; border-radius:6px; border:1px solid var(--border); background:#fff; color:var(--text);}
+.al-act{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-left:auto;}
+.al-act .btn{margin:0 !important; white-space:nowrap; padding:7px 12px !important; font-size:12.5px !important;}
+.al-card{padding:12px 18px !important;}
+.al-card > .srden-picker:empty{display:none !important;}
+.al-card:not(.open) > .msgbox,.al-card:not(.open) > .msgbtns,.al-card:not(.open) > [id$="-notes"]{display:none !important;}
+.al-card.open > .msgbox{margin-top:12px;}
+.al-card > .msgbtns:empty{display:none !important;}
+/* shortfall: section header card not needed */
+.card:has(#sfRawAsOf){display:none !important;}
+/* map work highlighting switched off for now */
+.nm-showwork,.nm-workbtn,[data-act="showwork"],.nm-show-station{display:none !important;}
+#appShell .al-act .al-open{background:#203B5B !important; border-color:#203B5B !important; color:#fff !important;}
 
 </style>
 <header class="top">
@@ -11797,6 +11808,7 @@ const NM_BASEMAPS = {
   grey:      {label:'Light grey', tiles:['Canvas/World_Light_Gray_Base', 'Canvas/World_Light_Gray_Reference'], attr:'Esri, HERE, Garmin &copy; OpenStreetMap contributors'},
   satellite: {label:'Satellite', tiles:['World_Imagery', 'Reference/World_Boundaries_and_Places'], attr:'Esri, Maxar, Earthstar Geographics, and the GIS User Community &copy; OpenStreetMap contributors'}
 };
+const NM_SHOW_WORK = false; // 22-Dec-2026: work-on-map button switched off for now
 let nmBasemap = (()=>{ try { const v = localStorage.getItem('samarth.mapStyle2'); return NM_BASEMAPS[v] ? v : 'satellite'; } catch(e){ return 'satellite'; } })();
 let nmBaseLayers = [];
 function setBasemap(key){
@@ -12585,8 +12597,8 @@ function openMachineDrawer(code, idx, date){
   // Where the work was done, on the map (21-Dec-2026)
   const w = m.work;
   let workSec = '';
-  if (w && w.kind === 'section') workSec = `<div class="nm-sec">Work on the map</div><div class="nm-kv"><span>Worked</span><b>Km ${esc(w.chFrom)} &ndash; ${esc(w.chTo)}</b><span>Alignment</span><b style="font-weight:400">RDPS route ${esc(w.route)} &middot; ${esc(w.line)}</b></div><button type="button" class="nm-workbtn" data-showwork="1">Show work on map &rarr;</button>`;
-  else if (w && w.kind === 'yard') workSec = `<div class="nm-sec">Work on the map</div><div class="nm-note" style="margin:0 0 6px">Yard work at ${esc(w.station)}: shown at station level (yard lines and point numbers are not available).</div><button type="button" class="nm-workbtn" data-showwork="1">Show at station on map &rarr;</button>`;
+  if (NM_SHOW_WORK && w && w.kind === 'section') workSec = `<div class="nm-sec">Work on the map</div><div class="nm-kv"><span>Worked</span><b>Km ${esc(w.chFrom)} &ndash; ${esc(w.chTo)}</b><span>Alignment</span><b style="font-weight:400">RDPS route ${esc(w.route)} &middot; ${esc(w.line)}</b></div><button type="button" class="nm-workbtn" data-showwork="1">Show work on map &rarr;</button>`;
+  else if (NM_SHOW_WORK && w && w.kind === 'yard') workSec = `<div class="nm-sec">Work on the map</div><div class="nm-note" style="margin:0 0 6px">Yard work at ${esc(w.station)}: shown at station level (yard lines and point numbers are not available).</div><button type="button" class="nm-workbtn" data-showwork="1">Show at station on map &rarr;</button>`;
   else if (w && w.reason) workSec = `<div class="nm-sec">Work on the map</div><div class="nm-note" style="margin:0">Not shown: ${esc(w.reason)}.</div>`;
   const progSec = shifted ? '' : `<div class="nm-sec">Progress against target</div>${(bar || mtd) ? bar + mtd : '<div class="nm-note" style="margin-top:0">Progress and target not filled in today\'s Daily Progress for this machine.</div>'}`;
   openDrawer(esc(m.machine), `Section: ${(!shifted && m.block) ? esc(m.block) : '&mdash;'} &bull; Daily Progress of ${esc(D0.date||'')}${D0.historical ? ' (earlier day)' : ''}`,
@@ -14933,7 +14945,6 @@ window.SAMDECK = (function(){
 })();
 
 </script>
-
 <script id="samarth-shell-js">
 (function(){
   const I = {overview:'<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>', progress:'<path d="M3 20h18M6 16V9M11 16V5M16 16v-4M21 16V8"/>',
@@ -14974,17 +14985,25 @@ window.SAMDECK = (function(){
     });
   }
   // Sr.DEN alert: message shown on demand
-  function addToggles(){
-    document.querySelectorAll('[id^="srdenBanner-"]').forEach(c=>{
-      if (!c.querySelector('.msgbox') || c.querySelector('.srn-toggle')) return;
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'srn-toggle';
-      const set = ()=>{ b.textContent = c.classList.contains('open') ? 'Hide message' : 'Show message'; };
-      b.addEventListener('click', ()=>{ c.classList.toggle('open'); set(); }); set();
-      const pk = c.querySelector('.srden-picker'); (pk || c.querySelector('.cardhead')).after(b);
+  function uniformAlerts(){
+    document.querySelectorAll('main .card, section.module .card').forEach(c=>{
+      const box = c.querySelector(':scope > .msgbox'), sel = c.querySelector(':scope > .srden-picker select');
+      if (!box || !sel || c.querySelector(':scope > .al-bar')) return;
+      c.classList.add('al-card');
+      const bar = document.createElement('div'); bar.className = 'al-bar';
+      const head = c.querySelector(':scope > .cardhead'); if (head) bar.appendChild(head);
+      bar.appendChild(sel);
+      const act = document.createElement('div'); act.className = 'al-act';
+      c.querySelectorAll(':scope > .srden-picker button').forEach(x=>act.appendChild(x));
+      const t = document.createElement('button'); t.type = 'button'; t.className = 'btn al-tog';
+      const set = ()=>{ t.textContent = c.classList.contains('open') ? 'Hide message' : 'Show message'; };
+      t.addEventListener('click', ()=>{ c.classList.toggle('open'); set(); }); set(); act.appendChild(t);
+      c.querySelectorAll(':scope > .msgbtns button').forEach(x=>{ if (/open/i.test(x.id) || /full detail/i.test(x.textContent)){ x.classList.add('al-open'); act.appendChild(x); } });
+      bar.appendChild(act); c.prepend(bar);
     });
   }
   function kpiTitles(){ document.querySelectorAll('.kpi .hint').forEach(h=>{ if (!h.title) h.title = h.textContent.trim(); }); }
-  const run = ()=>{ addInfo(); addToggles(); kpiTitles(); };
+  const run = ()=>{ uniformAlerts(); addInfo(); kpiTitles(); };
   run(); new MutationObserver(()=>{ clearTimeout(run._t); run._t = setTimeout(run, 60); }).observe(document.querySelector('main') || document.body, {childList:true, subtree:true});
   // sidebar toggle (top) + account footer (bottom)
   const sb = document.getElementById('sbar');
@@ -14999,7 +15018,7 @@ window.SAMDECK = (function(){
       const sub = document.createElement('span'); sub.className = 'um-sub'; sub.textContent = 'South Western Railway';
       const nm = document.createElement('span'); nm.className = 'um-txt'; em.before(nm); nm.appendChild(em); nm.appendChild(sub);
       const fill = ()=>{ const v = (em.textContent||'').trim(); if (!v || v==='Account' || !v.includes('@')) return;
-        const id = v.split('@')[0]; if (em.dataset.full !== v){ em.dataset.full = v; em.textContent = id; }
+        const id = v.split('@')[0]; em.title = v;
         const p = id.split(/[._\-]+/).filter(Boolean); av.textContent = ((p[0]||'')[0] + ((p[1]||p[0]||'')[p[1]?0:1]||'')).toUpperCase(); };
       new MutationObserver(fill).observe(em, {childList:true, characterData:true, subtree:true}); fill(); }
   }
