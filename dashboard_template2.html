@@ -1390,10 +1390,18 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .nm-tiles{display:grid; grid-template-columns:repeat(3,1fr); gap:8px;}
   .nm-tiles div{border:1px solid var(--border); border-radius:9px; padding:8px 9px;}
   .nm-tiles b{font-size:16px; display:block; font-family:var(--mono);}
+  .nm-nf{font-family:var(--sans); font-size:12.5px; font-weight:600; color:var(--faint);}
   .nm-tiles i{font-style:normal; font-size:10.5px; color:var(--muted);}
   .nm-ubar{display:flex; height:14px; border-radius:5px; overflow:hidden; background:#EEF2F6;}
   .nm-ubar .e, .nm-uleg .sw.e{background:#203B5B;}
   .nm-ubar .ie, .nm-uleg .sw.ie{background:#B34646;}
+  .nm-ubar-nf{background:repeating-linear-gradient(45deg,#EEF2F6,#EEF2F6 6px,#E2E8F0 6px,#E2E8F0 12px); height:18px; align-items:center; justify-content:center; font-size:10.5px; color:#64748B;}
+  .nm-loss{margin-top:10px; border:1px solid var(--border); border-radius:9px; padding:8px 10px;}
+  .nm-loss-h{font-size:11px; font-weight:700; color:#334155; margin-bottom:5px;}
+  .nm-loss-r{display:grid; grid-template-columns:1fr 90px 60px; gap:8px; align-items:center; font-size:11.5px; padding:2px 0;}
+  .nm-loss-r b{text-align:right; font-family:var(--mono);}
+  .nm-loss-b{height:6px; background:#EEF2F6; border-radius:3px; overflow:hidden; display:block;}
+  .nm-loss-b i{display:block; height:100%; background:#B34646;}
   .nm-uleg{display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:11px; color:var(--muted); margin-top:5px;}
   .nm-uleg .sw{display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:4px; vertical-align:-1px;}
   .nm-kv{display:grid; grid-template-columns:150px 1fr; gap:5px 10px; font-size:12px;}
@@ -12252,28 +12260,30 @@ function openMachineDrawer(code, idx){
   const dash = '&mdash;';
   let glance = '', util = '', mtd = '';
   if (!shifted){
-    // 21-Dec-2026: many Daily Progress rows give the block GRANTED but not the
-    // minutes availed / effective / ineffective; show only what the row has,
-    // never an empty bar or a row of dashes.
+    // 21-Dec-2026: every machine drawer has the same layout. Figures a
+    // Daily Progress row does not have (often the minutes availed /
+    // effective / ineffective, when only the block granted is filled in)
+    // read "Not filled" in their usual place -- never calculated or guessed.
     const p = m.pctAchieved;
-    const tiles = [];
-    if (p != null) tiles.push(`<div><b>${p}%</b><i>of today's target</i></div>`);
-    if (m.effBlockMin != null) tiles.push(`<div><b>${m.effBlockMin} min</b><i>effective block</i></div>`);
-    else if (m.blockGrantedGross != null) tiles.push(`<div><b>${m.blockGrantedGross} min</b><i>block granted</i></div>`);
-    if (m.ineffectiveMin != null) tiles.push(`<div><b style="color:var(--bad)">${m.ineffectiveMin} min</b><i>ineffective time</i></div>`);
-    if (tiles.length) glance = `<div class="nm-sec">Today at a glance</div><div class="nm-tiles" style="grid-template-columns:repeat(${tiles.length},1fr)">${tiles.join('')}</div>`;
-    if (m.durationMin != null){
-      const dur = Number(m.durationMin)||0, eff = Number(m.effBlockMin)||0, ine = m.ineffectiveMin != null ? Number(m.ineffectiveMin)||0 : Math.max(0, dur-eff);
-      const tot = Math.max(Number(m.blockGrantedGross)||0, dur) || 1;
-      util = `<div class="nm-sec">Block utilisation</div>
-        <div class="nm-ubar"><i class="e" style="width:${eff/tot*100}%"></i><i class="ie" style="width:${ine/tot*100}%"></i></div>
-        <div class="nm-uleg"><span><span class="sw e"></span>Effective ${m.effBlockMin!=null?m.effBlockMin:dash} min &nbsp;<span class="sw ie"></span>Ineffective ${m.ineffectiveMin!=null?m.ineffectiveMin:dash} min</span>
-        <span>Availed ${m.durationMin} min${m.blockGrantedGross!=null?` of ${m.blockGrantedGross} min granted`:''}${m.blockGrantedEff!=null?` (${m.blockGrantedEff} min effective)`:''}</span></div>`;
-    } else if (m.blockGrantedGross != null || m.blockGrantedEff != null){
-      util = `<div class="nm-sec">Block</div><div class="nm-kv">
-        ${m.blockGrantedGross!=null?`<span>Block granted</span><b>${m.blockGrantedGross} min${m.blockGrantedEff!=null?` (${m.blockGrantedEff} min effective)`:''}</b>`:`<span>Effective block granted</span><b>${m.blockGrantedEff} min</b>`}
-</div>
-        <div class="nm-note">Minutes availed and effective / ineffective time are not filled in today's Daily Progress for this machine.</div>`;
+    const NF = '<span class="nm-nf">Not filled</span>';
+    const tile = (v, unit, label, bad)=> `<div><b${bad && v != null ? ' style="color:var(--bad)"' : ''}>${v != null ? v + unit : NF}</b><i>${label}</i></div>`;
+    glance = `<div class="nm-sec">Today at a glance</div><div class="nm-tiles">${tile(p, '%', "of today's target")}${tile(m.effBlockMin, ' min', 'effective block')}${tile(m.ineffectiveMin, ' min', 'ineffective time', true)}</div>`;
+    const anyBlock = m.durationMin != null || m.blockGrantedGross != null || m.blockGrantedEff != null;
+    const dur = Number(m.durationMin)||0, eff = Number(m.effBlockMin)||0;
+    const ine = m.ineffectiveMin != null ? Number(m.ineffectiveMin)||0 : (m.durationMin != null ? Math.max(0, dur-eff) : 0);
+    const tot = Math.max(Number(m.blockGrantedGross)||0, dur) || 1;
+    const mins = v => v != null ? v + ' min' : 'not filled';
+    util = `<div class="nm-sec">Block utilisation</div>
+      <div class="nm-ubar${m.durationMin == null ? ' nm-ubar-nf' : ''}">${m.durationMin != null ? `<i class="e" style="width:${eff/tot*100}%"></i><i class="ie" style="width:${ine/tot*100}%"></i>` : '<span>Minutes availed not filled</span>'}</div>
+      <div class="nm-uleg"><span><span class="sw e"></span>Effective ${mins(m.effBlockMin)} &nbsp;<span class="sw ie"></span>Ineffective ${mins(m.ineffectiveMin)}</span>
+      <span>${anyBlock ? `Availed ${mins(m.durationMin)} &middot; granted ${mins(m.blockGrantedGross)}${m.blockGrantedEff!=null?` (${m.blockGrantedEff} min effective)`:''}` : 'No block reported in today\'s Daily Progress'}</span></div>`;
+    // Ineffective time broken down by reason (the sheet's 10 time-loss columns, when received)
+    const reasons = (m.lossReasons||[]).filter(r=> r && r.minutes > 0).sort((x,y)=> y.minutes - x.minutes);
+    if (reasons.length){
+      const rt = reasons.reduce((s,r)=> s + r.minutes, 0);
+      util += `<div class="nm-loss"><div class="nm-loss-h">Ineffective time by reason</div>${reasons.map(r=>`<div class="nm-loss-r"><span>${esc(r.label)}</span><span class="nm-loss-b"><i style="width:${Math.max(4, r.minutes/rt*100)}%"></i></span><b>${r.minutes} min</b></div>`).join('')}</div>`;
+    } else if (m.ineffectiveMin) {
+      util += `<div class="nm-note">Breakup of ineffective time by reason is not received from the Daily Progress sheet for this day.</div>`;
     }
     const mrow = (l, v)=> (v == null || v === '') ? '' : `<span>${l}</span><b>${esc(v)}</b>`;
     const mtdRows = mrow('Progress this month', m.cumProgressForMonth) + mrow('Pro-rata target till date', m.propTargetTillDate) + mrow('Monthly target', m.monthlyTarget)
@@ -12282,7 +12292,6 @@ function openMachineDrawer(code, idx){
   }
   const bullets = shifted ? `<div class="remarktext" style="border-left:3px solid #F59E0B;">Today's block details could not be read correctly from the Daily Progress sheet (its columns appear to have moved), so they are not shown. Work done is shown below as written in the sheet.</div>` : detailBulletsHtml(m, true);
   const bar = shifted ? '' : progressBarHtml(m);
-  const lossHtml = shifted ? '' : lossReasonsHtml(m);
   const workDone = m.workDone ? `<div class="remarktext"><b>Work done today:</b><br>${esc(m.workDone)}</div>` : '';
   const lastTeamHtml = lastTeamProgressHtml(findProgressMachine(m.machine));
   const f = nmFreshness();
@@ -12295,9 +12304,9 @@ function openMachineDrawer(code, idx){
     <span>Reported for</span><b>${esc((NMDATA.kpi||{}).asOf||'')} <span class="nm-fresh-tag" style="color:${f.c}">${esc(f.l)}</span></b>
     <span>Source</span><b style="font-weight:400">${esc(m.source||'not available')}</b></div>`;
   const gotoBtn = `<button class="nm-gotoprogress" data-gotomachine="${esc(m.machine)}">View this machine's full-year Progress vs Target &rarr;</button>`;
-  const progSec = (bar || mtd) ? `<div class="nm-sec">Progress against target</div>${bar}${mtd}` : '';
+  const progSec = shifted ? '' : `<div class="nm-sec">Progress against target</div>${(bar || mtd) ? bar + mtd : '<div class="nm-note" style="margin-top:0">Progress and target not filled in today\'s Daily Progress for this machine.</div>'}`;
   openDrawer(esc(m.machine), `Section: ${(!shifted && m.block) ? esc(m.block) : '&mdash;'} &bull; Daily Progress as of ${esc(NMDATA.kpi.asOf||'')}`,
-    nav + gotoBtn + stats + glance + util + lossHtml + progSec + `<div class="nm-sec">Working details</div>` + bullets + workDone + lastTeamHtml + loc);
+    nav + gotoBtn + stats + glance + util + progSec + `<div class="nm-sec">Working details</div>` + bullets + workDone + lastTeamHtml + loc);
   const B = document.getElementById('nmDBody');
   const backBtn = B.querySelector('[data-backto]');
   if (backBtn) backBtn.addEventListener('click', ()=> openStationDrawer(backBtn.dataset.backto));
