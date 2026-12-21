@@ -4086,7 +4086,11 @@ function machineCodalLife(m){
     const hit = ((U.years[fy]||{}).machines||[]).find(x=> String(x.machineKey||x.machine||'').toUpperCase().replace(/[^A-Z0-9]/g,'') === key);
     if (hit && +hit.codalLife > 0) return +hit.codalLife;
   }
-  return null;
+  // Not listed by name (e.g. a new machine): codal life is the same for every machine of a type,
+  // so use the type's value -- only when all machines of that type in the Unit Cost data agree.
+  const vals = new Set();
+  Object.values(U.years).forEach(Y=> ((Y||{}).machines||[]).forEach(x=>{ if (x.type === m.type && +x.codalLife > 0) vals.add(+x.codalLife); }));
+  return vals.size === 1 ? [...vals][0] : null;
 }
 function machineServiceHtml(m){
   const c = machineCommissionDate(m), months = machineAgeMonths(m);
@@ -4101,8 +4105,8 @@ function machineServiceHtml(m){
   const life = machineCodalLife(m);
   if (!life) return `<div class="svl solo" ${title}>${ageHtml}</div>`;
   const lifeM = life * 12;
-  // scale: 1.5 x codal life; extended to the next 5 years only if the machine is older
-  const scaleY = Math.max(life * 1.5, Math.ceil(months / 60) * 5), scaleM = scaleY * 12;
+  // scale: 1.5 x codal life rounded up to whole 5 years (20 -> 30, 15 -> 25, 25 -> 40); extended to the next 5 years only if the machine is older
+  const scaleY = Math.max(Math.ceil(life * 1.5 / 5) * 5, Math.ceil(months / 60) * 5), scaleM = scaleY * 12;
   const pos = v=> Math.min(100, 100 * v / scaleM);
   const within = Math.min(months, lifeM), beyond = Math.max(0, months - lifeM);
   const over = beyond > 0;
