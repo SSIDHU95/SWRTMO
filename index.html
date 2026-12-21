@@ -7313,7 +7313,8 @@ function hydrateDynamicCaptions(){
 let ucFy = null;
 function ucAvailable(){ return !!(DATA.unitCost && DATA.unitCost.years && Object.keys(DATA.unitCost.years).length); }
 function ucYears(){ return DATA.unitCost ? Object.keys(DATA.unitCost.years).sort() : []; }
-function ucBlock(){ return (DATA.unitCost && ucFy) ? DATA.unitCost.years[ucFy] : null; }
+// 21-Dec-2026: starts on the latest year by itself, so a Unit Cost drawer opened before the tab works too.
+function ucBlock(){ if (DATA.unitCost && !ucFy) ucFy = DATA.unitCost.latestFy; return (DATA.unitCost && ucFy) ? DATA.unitCost.years[ucFy] : null; }
 function ucFindMachine(key){
   const b = ucBlock();
   if (!b || !key) return null;
