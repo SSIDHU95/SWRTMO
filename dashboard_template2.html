@@ -273,6 +273,29 @@
   }
   .searchbar input{flex:1; min-width:160px;}
 
+  .svl{display:grid; grid-template-columns:1fr auto; gap:4px 20px; align-items:end; padding:14px 18px 12px; margin:0 0 12px;
+    border:1px solid var(--border); border-radius:8px; background:var(--surface,#fff);}
+  .svl .k{font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:#64748B; font-weight:700;}
+  .svl .age{font-size:24px; font-weight:800; color:#203B5B; line-height:1.15; margin-top:3px; font-variant-numeric:tabular-nums; white-space:nowrap;}
+  .svl .age small{font-size:15px; font-weight:700;}
+  .svl .sub{font-size:12px; color:#64748B; margin-top:2px; white-space:nowrap;}
+  .svl .meta{text-align:right; padding-bottom:2px;}
+  .svl .meta .st{font-size:13px; font-weight:700; color:#203B5B; margin-top:3px; white-space:nowrap;}
+  .svl .meta .st.over{color:#B34646;}
+  .svl .tl{grid-column:1 / -1;}
+  .svl .track{position:relative; height:8px; border-radius:4px; background:#E2E8F0; margin:12px 6px 0;}
+  .svl .seg{position:absolute; top:0; bottom:0; left:0; border-radius:4px 0 0 4px; background:#203B5B;}
+  .svl .seg.ex{background:#B34646; border-radius:0 4px 4px 0;}
+  .svl .seg.full{border-radius:4px;}
+  .svl .dot{position:absolute; top:50%; width:12px; height:12px; margin:-6px 0 0 -6px; border-radius:50%; background:#fff; border:3px solid #203B5B; box-sizing:border-box;}
+  .svl .dot.ex{border-color:#B34646;}
+  .svl .ms{position:absolute; top:-6px; bottom:-6px; width:2px; margin-left:-1px; background:#1E293B;}
+  .svl .ticks{position:relative; height:16px; margin:5px 6px 0; font-size:11px; color:#64748B;}
+  .svl .ticks span{position:absolute; top:0; white-space:nowrap;}
+  .svl .ticks .t0{left:0;} .svl .ticks .tm{transform:translateX(-50%); color:#1E293B; font-weight:600;} .svl .ticks .te{right:0;}
+  .svl.solo{grid-template-columns:1fr;}
+  .svl .msg{font-size:13px; color:#64748B;}
+  @media (max-width:420px){ .svl{grid-template-columns:1fr; gap:8px;} .svl .meta{text-align:left;} }
   footer{padding:22px 20px 40px; text-align:center; color:var(--faint); font-size:12px; font-weight:700; letter-spacing:.14em;}
   .kpi.exc-kpi{border-left:4px solid var(--kc, #94A3B8);}
   .kpi.exc-kpi.zero .val{color:var(--faint);}
@@ -3771,6 +3794,62 @@ function last15DaysHtml(m){
 // shortfall history, IOH/POH / deputation detail — "never need to go
 // back to the Daily Progress sheet" for a single machine.
 // ---------------------------------------------------------------------
+// ---- Service life timeline (added 21-Dec-2026) -------------------------
+// Age: Machine Details sheet commissioning date (m.commissionDate, dd.mm.yyyy)
+// to the data date, in years + months (as the sheet's Age Profile). Codal life:
+// Unit Cost data, only when this login received it. Nothing is guessed: no date
+// -> no age; no codal life -> no timeline.
+function machineCommissionDate(m){
+  const t = String((m && m.commissionDate) || '').match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+  return t ? new Date(+t[3], +t[2]-1, +t[1]) : null;
+}
+function machineAgeMonths(m){
+  const c = machineCommissionDate(m); if (!c) return null;
+  const a = (DATA.meta && DATA.meta.asOf) ? new Date(DATA.meta.asOf) : new Date(), ref = isNaN(a) ? new Date() : a;
+  return Math.max(0, (ref.getFullYear() - c.getFullYear()) * 12 + (ref.getMonth() - c.getMonth()) - (ref.getDate() < c.getDate() ? 1 : 0));
+}
+function ymText(months){
+  const y = Math.floor(months / 12), mo = months % 12;
+  if (!y) return `${mo} mo${mo===1?'':'s'}`;
+  return `${y} yr${y===1?'':'s'}${mo ? ` ${mo} mo${mo===1?'':'s'}` : ''}`;
+}
+function machineCodalLife(m){
+  const U = DATA.unitCost; if (!U || !U.years) return null;
+  const key = String(m.machine||'').toUpperCase().replace(/\(.*?\)/g,'').replace(/[^A-Z0-9]/g,'');
+  for (const fy of Object.keys(U.years).sort().reverse()){
+    const hit = ((U.years[fy]||{}).machines||[]).find(x=> String(x.machineKey||x.machine||'').toUpperCase().replace(/[^A-Z0-9]/g,'') === key);
+    if (hit && +hit.codalLife > 0) return +hit.codalLife;
+  }
+  return null;
+}
+function machineServiceHtml(m){
+  const c = machineCommissionDate(m), months = machineAgeMonths(m);
+  const title = 'title="Age and codal life describe time in service only, not the machine\u2019s condition or fitness."';
+  if (!c){
+    const notYet = /commission/i.test(m.status||'');
+    return `<div class="svl solo" ${title}><div><div class="k">Service age</div><div class="msg">${notYet ? 'Not yet commissioned' : 'Commissioning date not recorded in the Machine Details sheet'}</div></div></div>`;
+  }
+  const ageY = Math.floor(months/12), ageM = months % 12;
+  const ageHtml = `<div><div class="k">Service age</div><div class="age">${ageY ? ageY + '<small> yr' + (ageY===1?'':'s') + '</small>' : ''}${ageM ? (ageY ? ' ' : '') + ageM + '<small> mo' + (ageM===1?'':'s') + '</small>' : (ageY ? '' : '0<small> mos</small>')}</div>` +
+    `<div class="sub">Commissioned ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][c.getMonth()]} ${c.getFullYear()}</div></div>`;
+  const life = machineCodalLife(m);
+  if (!life) return `<div class="svl solo" ${title}>${ageHtml}</div>`;
+  const lifeM = life * 12;
+  // scale: 1.5 x codal life; extended to the next 5 years only if the machine is older
+  const scaleY = Math.max(life * 1.5, Math.ceil(months / 60) * 5), scaleM = scaleY * 12;
+  const pos = v=> Math.min(100, 100 * v / scaleM);
+  const within = Math.min(months, lifeM), beyond = Math.max(0, months - lifeM);
+  const over = beyond > 0;
+  const status = over ? `${ymText(beyond)} beyond` : (months === lifeM ? 'At codal milestone' : `${ymText(lifeM - months)} to milestone`);
+  const segs = `<div class="seg${over ? '' : ' full'}" style="width:${pos(within).toFixed(2)}%"></div>` +
+    (over ? `<div class="seg ex" style="left:${pos(lifeM).toFixed(2)}%; width:${(pos(months) - pos(lifeM)).toFixed(2)}%"></div>` : '');
+  const meta = `<div class="meta"><div class="k">Codal life ${life} years</div><div class="st${over ? ' over' : ''}">${status}</div></div>`;
+  const tl = `<div class="tl">` +
+    `<div class="track" role="img" aria-label="Service age ${ymText(months)}, codal life ${life} years${over ? ', ' + ymText(beyond) + ' beyond' : ''}">${segs}` +
+    `<div class="ms" style="left:${pos(lifeM).toFixed(2)}%"></div><div class="dot${over ? ' ex' : ''}" style="left:${pos(months).toFixed(2)}%"></div></div>` +
+    `<div class="ticks"><span class="t0">0</span><span class="tm" style="left:${pos(lifeM).toFixed(2)}%">${life} yrs</span><span class="te">${scaleY} yrs</span></div></div>`;
+  return `<div class="svl" ${title}>${ageHtml}${meta}${tl}</div>`;
+}
 function openMachineDetailDrawer(machineName, back){
   // Common machine drawer (Package A, Dec-2026): one fixed set of sections
   // whose order and open/collapsed state depend on which tab it was opened
@@ -3919,7 +3998,7 @@ function openMachineDetailDrawer(machineName, back){
     fleet:      [['ioh',1],['issues',0],['month',0],['shortfall',0],['last15',0]],
   };
   const order = ORDER[ctx] || ORDER.overview;
-  let html = attn + kpiHtml;
+  let html = attn + machineServiceHtml(m) + kpiHtml;
   order.forEach(([k, open])=>{
     const sct = SEC[k];
     if (!sct.html) return;                       // nothing to show (e.g. data not received for this login)
