@@ -3865,8 +3865,13 @@ function openMachineDetailDrawer(machineName, back){
 
   // ---- Shortfall Reasons sheet (only when that data has been received and built) ----
   let sfrawE = null, shortfallHtml = '';
-  // As before: shown only once the Reason for Shortfall tab has been drawn
-  // in this session (that data is built there, for logins allowed that tab).
+  // Fixed 21-Dec-2026: this used to appear only after the Reason for Shortfall
+  // tab had been opened once in the session (the data was built there). It is
+  // now built here when needed, for logins allowed that tab.
+  if (typeof SFRAW !== 'undefined' && !SFRAW && typeof sfrawBuildData === 'function' &&
+      (typeof tabAllowed !== 'function' || tabAllowed('shortfall'))){
+    try{ SFRAW = sfrawBuildData(); }catch(err){ SFRAW = null; }
+  }
   if (typeof SFRAW !== 'undefined' && SFRAW && SFRAW.machineShortfall){
     sfrawE = SFRAW.machineShortfall.find(x=>x.matchedMachine===m.machine) || null;
     if (sfrawE) shortfallHtml = dcard('Reason for Shortfall — Day Breakdown', `From the separate &ldquo;Shortfall Reasons&rdquo; sheet &bull; FY-to-date as of ${esc(SFRAW.asOf||'—')}`, sfrawEntityDetailHtml(sfrawE));
