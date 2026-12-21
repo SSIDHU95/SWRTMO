@@ -122,8 +122,10 @@ class DryRun(_Base):
         self.assertEqual(len(fake.tables['t1']), 6)
         self.assertFalse(any(m == 'DELETE' for m, _, _ in fake.calls))
 
-    def test_module_default_is_dry_run(self):
-        self.assertTrue(sc.DRY_RUN)
+    def test_module_default_is_removal_on(self):
+        """Removal was switched on (DRY_RUN = False) on 20-Dec-2026 after the dry run was
+        reviewed; this test had still expected the first release's report-only setting."""
+        self.assertFalse(sc.DRY_RUN)
         self.assertEqual(sc.KEEP_DAYS, 7)
 
 

@@ -357,6 +357,7 @@ def build_stations_from_rdps(rdps_by_div):
             stations[code] = dict(
                 lat=p['lat'], lon=p['lon'], code=code, div=div,
                 confidence='surveyed', kind='rdps_station', depotLabel=None,
+                name=p.get('stationName') or None,
                 source=(f'RDPS {div} div, route "{p.get("route")}", km {p.get("km")}: '
                         f'"{p.get("stationName") or code}"'),
             )
@@ -759,4 +760,13 @@ def build_network_map(rdps_rows, positions_payload, srden_payload=None, depots_p
         divName=_div_names(sheet_depots),
         typeGroup=TYPE_GROUP,
         kpi=_compute_kpi(stations_out, unmatched, as_of_date),
+        # Added 21-Dec-2026 (user: "whenever I zoom in, if there is a nearby
+        # station, even if the machine is not stabled there, I should be able
+        # to see it"): every RDPS-surveyed station, for the map's zoomed-in
+        # station layer. Position = the same first-occurrence RDPS point the
+        # machine stations use.
+        allStations=sorted(
+            [dict(code=c, name=st.get('name'), div=st.get('div'), lat=round(st['lat'], 6), lon=round(st['lon'], 6))
+             for c, st in layers['stations'].items() if st.get('kind') == 'rdps_station'],
+            key=lambda x: x['code']),
     )

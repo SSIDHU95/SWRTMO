@@ -1343,6 +1343,109 @@ svg.leaflet-image-layer.leaflet-interactive path {
   #mod-networkmap:fullscreen .nm-kpi .val{font-size:32px;}
   #mod-networkmap:fullscreen .nm-kpi .lbl{font-size:11px;}
 
+  /* ---- Live Machine Map redesign (21-Dec-2026) ---- */
+  .nm-seg{display:inline-flex; border:1px solid var(--border); border-radius:20px; overflow:hidden; background:var(--surface);}
+  .nm-seg button{border:0; border-right:1px solid var(--border); background:none; padding:7px 13px; font-size:12px; font-weight:600; color:var(--muted); cursor:pointer; font-family:var(--sans); display:inline-flex; align-items:center; gap:6px;}
+  .nm-seg button:last-child{border-right:0;}
+  .nm-seg button.on{background:#203B5B; color:#fff;}
+  .nm-seg .dot{width:8px; height:8px; border-radius:50%; flex:none;}
+  .nm-layers{position:relative; margin-left:auto;}
+  .nm-layers .nm-fsbtn{margin-left:0;}
+  .nm-layers + .nm-fsbtn{margin-left:0;}
+  .nm-layers-menu{display:none; position:absolute; right:0; top:calc(100% + 6px); z-index:1200; width:300px; max-height:420px; overflow:auto; background:var(--surface);
+    border:1px solid var(--border); border-radius:12px; box-shadow:var(--shadow-md); padding:10px 12px; font-size:12px;}
+  .nm-layers-menu.open{display:block;}
+  .nm-lyr-h{font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--faint); font-weight:700; margin:8px 0 5px;}
+  .nm-lyr-h:first-child{margin-top:0;}
+  .nm-lyr{display:flex; align-items:center; gap:7px; margin:4px 0; cursor:pointer; font-size:12px;}
+  .nm-pstn{position:relative; width:12px; height:12px;}
+  .nm-pstn .d{position:absolute; left:2px; top:2px; width:8px; height:8px; border-radius:50%; background:#fff; border:2px solid #334155; box-sizing:border-box;}
+  .nm-pslabel{position:absolute; left:13px; top:-3px; white-space:nowrap; font-size:10px; font-weight:600; color:#1E293B; background:rgba(255,255,255,.85); padding:0 4px; border-radius:4px;}
+  .nm-lyr-styles{display:flex; gap:12px; flex-wrap:wrap;}
+  #nmMap[data-basemap="satellite"] .nm-mklabel{background:rgba(255,255,255,.95);}
+  .nm-lyr-jumps{display:flex; flex-wrap:wrap; gap:5px;}
+  .nm-lyr-jumps button{border:1px solid var(--border); background:var(--surface); border-radius:14px; padding:4px 9px; font-size:11px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; font-family:var(--sans); color:var(--text);}
+  .nm-lyr-jumps .dot{width:7px; height:7px; border-radius:50%;}
+  .nm-homebtn{display:flex !important; align-items:center; justify-content:center; width:30px; height:30px; background:#fff; color:#334155;}
+  .nm-homebtn svg{width:15px; height:15px;}
+  #nmLegendBox{padding:6px 10px;}
+  .nm-leg-toggle{border:0; background:none; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#64748B; cursor:pointer; padding:2px 0; font-family:var(--sans);}
+  .nm-leg-body{margin-top:4px;}
+  .nm-fresh{position:absolute; top:10px; right:10px; z-index:410; background:rgba(255,255,255,.97); border:1px solid var(--border); border-radius:10px;
+    box-shadow:var(--shadow-md); padding:6px 10px; font-size:11.5px; display:flex; gap:9px; align-items:center; max-width:calc(100% - 70px); flex-wrap:wrap;}
+  .nm-fresh .d{width:9px; height:9px; border-radius:50%; flex:none;}
+  .nm-fresh-n{color:var(--muted);}
+  .nm-fresh-un{border:0; background:none; color:#B34646; font-weight:700; cursor:pointer; padding:0; font-size:11.5px; font-family:var(--sans);}
+  .nm-stdot{width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:5px; flex:none; vertical-align:0;}
+  .nm-mkwrap{position:relative; display:flex; flex-direction:column; align-items:center;}
+  .nm-mkdots{display:flex; gap:2px; margin-top:3px; background:rgba(255,255,255,.9); border-radius:6px; padding:1px 3px;}
+  .nm-mkdots .nm-stdot{margin:0; width:7px; height:7px;}
+  .nm-mklabel{margin-top:2px; font-size:10px; font-weight:700; color:#1E293B; background:rgba(255,255,255,.88); padding:0 4px; border-radius:4px; white-space:nowrap;}
+  .nm-sel .mk, .nm-sel .stn-badge{outline:3px solid #F59E0B; outline-offset:2px;}
+  .nm-statusview .leaflet-overlay-pane{filter:grayscale(1); opacity:.7;}
+  .nm-divsum{display:flex; flex-direction:column; align-items:center; cursor:pointer;}
+  .nm-divsum .c{width:60px; height:60px; border-radius:50%; background:#fff; border:3px solid; display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(15,23,42,.2);}
+  .nm-divsum .c b{font-size:19px; line-height:1; color:#0F172A;}
+  .nm-divsum .c i{font-style:normal; font-size:10px; color:#64748B; margin-top:2px; font-weight:700;}
+  .nm-divsum .s{margin-top:4px; background:#fff; border:1px solid var(--border); border-radius:10px; padding:2px 8px; font-size:10.5px; white-space:nowrap; color:#334155; box-shadow:0 1px 2px rgba(15,23,42,.1);}
+  .nm-fsside{display:none; position:absolute; top:56px; right:10px; z-index:410; width:260px; background:rgba(255,255,255,.97); border:1px solid var(--border);
+    border-radius:10px; box-shadow:var(--shadow-md); padding:10px 12px; font-size:12.5px;}
+  #mod-networkmap:fullscreen .nm-fsside{display:block;}
+  .nm-fsside h5{margin:0 0 6px; font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; color:#64748B;}
+  .nm-fsside .r{display:flex; justify-content:space-between; gap:8px; padding:4px 0; border-bottom:1px solid #F1F5F9;}
+  .nm-fsside .dot{width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:6px;}
+  #mod-networkmap:fullscreen{padding:12px 16px;}
+  #mod-networkmap:fullscreen #nmMap{height:calc(100vh - 110px);}
+  #mod-networkmap:fullscreen .cardhead{display:none;}
+  .nm-stname{font-weight:400; color:var(--muted); font-size:14px;}
+  .nm-crumb a{color:var(--steel-2); font-weight:700; cursor:pointer; text-decoration:none;}
+  .nm-chips{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; align-items:center;}
+  .nm-chipx{font-size:10.5px; border:1px solid var(--border); border-radius:12px; padding:2px 8px; color:#334155; background:var(--surface-2);}
+  .nm-chipbtn{cursor:pointer; font-family:var(--sans); color:var(--steel-2); font-weight:700;}
+  .nm-strip{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:4px 0 10px;}
+  .nm-strip div{background:var(--surface-2); border:1px solid var(--border); border-radius:9px; padding:7px 8px;}
+  .nm-strip b{font-size:16px; display:block; font-family:var(--mono);}
+  .nm-strip i{font-style:normal; font-size:10.5px; color:var(--muted);}
+  .nm-mrow{display:grid; grid-template-columns:auto 1fr 92px; gap:10px; align-items:center; padding:9px 6px; border-bottom:1px solid #F1F5F9; cursor:pointer; border-radius:6px;}
+  .nm-mrow:hover{background:var(--surface-2);}
+  .nm-mrow .n{font-weight:700; font-size:13px;}
+  .nm-mrow .t2{font-size:11px; color:var(--muted); margin-top:2px;}
+  .nm-mpct{font-size:11px; text-align:right; color:#334155; margin-bottom:3px;}
+  .nm-mini{height:6px; background:#EEF2F6; border-radius:3px; position:relative; overflow:hidden;}
+  .nm-mini i{position:absolute; left:0; top:0; bottom:0; background:#203B5B; border-radius:3px;}
+  .nm-dnav{display:flex; justify-content:space-between; margin-top:12px;}
+  .nm-dnav button, .nm-mnav button[data-mstep]{border:1px solid var(--border); background:var(--surface); border-radius:8px; padding:5px 10px; font-size:12px; font-weight:700; color:var(--steel-2); cursor:pointer; font-family:var(--sans);}
+  .nm-mnav{display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--muted);}
+  .nm-mnav button[data-mstep]{padding:2px 9px; margin-left:4px;}
+  .nm-mnav button[disabled]{opacity:.4; cursor:default;}
+  .nm-sec{font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--faint); font-weight:700; margin:16px 0 7px;}
+  .nm-tiles{display:grid; grid-template-columns:repeat(3,1fr); gap:8px;}
+  .nm-tiles div{border:1px solid var(--border); border-radius:9px; padding:8px 9px;}
+  .nm-tiles b{font-size:16px; display:block; font-family:var(--mono);}
+  .nm-tiles i{font-style:normal; font-size:10.5px; color:var(--muted);}
+  .nm-ubar{display:flex; height:14px; border-radius:5px; overflow:hidden; background:#EEF2F6;}
+  .nm-ubar .e, .nm-uleg .sw.e{background:#203B5B;}
+  .nm-ubar .ie, .nm-uleg .sw.ie{background:#B34646;}
+  .nm-uleg{display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:11px; color:var(--muted); margin-top:5px;}
+  .nm-uleg .sw{display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:4px; vertical-align:-1px;}
+  .nm-kv{display:grid; grid-template-columns:150px 1fr; gap:5px 10px; font-size:12px;}
+  .nm-kv > span{color:var(--muted);}
+  .nm-note{font-size:10.5px; color:var(--faint); margin-top:5px;}
+  .nm-fresh-tag{font-size:10.5px; font-weight:700; margin-left:4px;}
+  @media (max-width:640px){
+    .nm-toolbar{gap:7px;}
+    .nm-searchbox, .nm-select{min-width:0; width:100%;}
+    .nm-layers{margin-left:0;}
+    .nm-fresh{left:10px; right:auto; max-width:calc(100% - 60px); font-size:10.5px;}
+    .nm-fresh-age{display:none;}
+    .leaflet-top.leaflet-left{left:auto; right:0;}
+    #nmDrawer{top:auto; bottom:0; height:74vh; width:100%; border-radius:16px 16px 0 0; transform:translateY(100%);}
+    #nmDrawer.open{transform:translateY(0);}
+    #nmLegendBox{bottom:46px;}
+    .nm-strip{grid-template-columns:repeat(2,1fr);}
+    .nm-kv{grid-template-columns:110px 1fr;}
+    .nm-layers-menu{right:auto; left:0; width:min(300px,88vw);}
+  }
   #nmMapwrap{position:relative; isolation:isolate; border-radius:14px; overflow:hidden; border:1px solid var(--border); box-shadow:var(--shadow-md);}
   #nmMap{height:62vh; min-height:460px; width:100%; background:#E2E8F0;}
   .nm-mapfloat{position:absolute; z-index:410; background:rgba(255,255,255,.97); border:1px solid var(--border);
@@ -2119,9 +2222,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
           <div><h3>Live Machine Map</h3><div class="cap">Every track machine in today's Daily Progress, plotted on actual RDPS-surveyed track geometry across all three divisions &bull; T = tamping (filled), NT = non-tamping (outline), number = machines at that spot, colour = division &bull; click a pin for full detail</div></div>
         </div>
         <div class="nm-toolbar">
-          <div class="nm-chipgroup" id="nmDivChips"></div>
+          <div class="nm-seg" id="nmViewSeg"></div>
+          <div class="nm-seg" id="nmDivChips"></div>
           <select class="nm-select" id="nmTypeFilter"></select>
           <input class="nm-searchbox" id="nmSearchBox" placeholder="Search machine, station or section&hellip;">
+          <div class="nm-layers"><button class="nm-fsbtn" id="nmLayersBtn" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"/></svg>Layers &#9662;</button><div class="nm-layers-menu" id="nmLayersMenu"></div></div>
           <button class="nm-fsbtn" id="nmFsBtn" type="button" title="Expand the map to fill the whole screen -- for a wall-mounted monitor/TV display">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 5V1h4M15 5V1h-4M1 11v4h4M15 11v4h-4"/></svg>
             <span id="nmFsBtnLabel">Fullscreen</span>
@@ -2130,11 +2235,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
         <div id="nmMapwrap">
           <div id="nmMap"></div>
           <div class="nm-mapfloat" id="nmLegendBox"></div>
+          <div class="nm-fresh" id="nmFresh"></div>
+          <div class="nm-fsside" id="nmFsSide"></div>
         </div>
-        <div class="nm-jumplabel">Jump to a division</div>
-        <div class="nm-divjump" id="nmDivJump"></div>
-        <div class="nm-jumplabel">Jump closer &mdash; by Sr.&nbsp;DEN jurisdiction</div>
-        <div class="nm-divjump" id="nmSrdenJump"></div>
+        
       </div>
 
       <div class="card" id="nmUnplacedCard" style="display:none;">
@@ -8784,10 +8888,14 @@ function trackOffsetLatLngs(map, pts, px){
     return map.unproject(L.point(p.x - dy/n*px, p.y + dx/n*px), z);
   });
 }
+const TRACK_HALF_SPACING_M = 2.65;
 function redrawDoubleTracks(map){
+  const lat = map.getCenter().lat;
+  const mpp = 40075016.686 * Math.cos(lat * Math.PI / 180) / Math.pow(2, map.getZoom() + 8);
+  const px = Math.max(TRACK_DBL_PX, TRACK_HALF_SPACING_M / mpp);
   (map._dblTracks||[]).forEach(([a,b,pts])=>{
-    a.setLatLngs(trackOffsetLatLngs(map, pts, TRACK_DBL_PX));
-    b.setLatLngs(trackOffsetLatLngs(map, pts, -TRACK_DBL_PX));
+    a.setLatLngs(trackOffsetLatLngs(map, pts, px));
+    b.setLatLngs(trackOffsetLatLngs(map, pts, -px));
   });
 }
 function addTrackSegment(map, grp, seg, color){
@@ -12087,39 +12195,291 @@ const SHORT_DIV_LABEL = {UBL:'UBL', SBC:'SBC', MYS:'MYS', SHARED:'Depots'};
 // removed per the user: "these aren't needed." NMDATA.kpi itself is untouched
 // (still computed, just unused by the UI).
 
+// ---------------------------------------------------------------------------
+// Live Machine Map, redesigned 21-Dec-2026 (approved recommendations):
+//  - map style choice: Streets (default), Light grey or Satellite (all Esri);
+//  - opens framed on the SWR track lines (not stretched to CPOH/RYP);
+//  - close zoom: OpenStreetMap track, loops and yards in real positions,
+//    with the RDPS double line wherever OpenStreetMap would show a double
+//    line as single (map_tracks_detail.json, see buildDetailLayers);
+//  - three marker levels: division summaries (zoom <= 7), compact station
+//    icons (8-10), full T / NT badges with station names (11+) -- the
+//    existing tamping / non-tamping icons are kept;
+//  - Deployment and Machine-status views (status derived from the Daily
+//    Progress row, see machineMapStatus);
+//  - one toolbar + Layers menu, collapsible legend, freshness chip with the
+//    not-plotted list, and a fullscreen side panel.
+// ---------------------------------------------------------------------------
 let nmMap, markerLayer, polyLayers = {}, allMarkers = [], mapInited = false;
-const activeDivs = new Set(['UBL','SBC','MYS','SHARED']);
+let activeDiv = 'ALL';
 let activeTypeFilter = 'all';
+let nmView = 'deploy';
+let nmSearchQ = '';
+let nmSelected = null;
+const nmLayersOn = {detail:true, depots:true, labels:true, stations:true};
 const SRDEN_CODES = ['N','S','E','W','C','HQ'];
+const NM_DIVS = ['MYS','SBC','UBL'];
+const NM_STATUS = {
+  worked:      {c:'#1F7A4D', l:'Worked today (progress recorded)'},
+  blocknoprog: {c:'#B34646', l:'Block availed, no progress recorded'},
+  overhaul:    {c:'#C27C0E', l:'Under IOH/POH or in transit'},
+  noblock:     {c:'#94A3B8', l:'No block / progress reported'}
+};
+// Status is not a field in the Daily Progress sheet; it is derived from the
+// row, in this order (approved 21-Dec-2026): IOH/POH/transit/workshop in the
+// remark or block text -> any non-zero actual progress -> block minutes but
+// no progress -> nothing reported.
+function nmHasProg(v){ return v != null && /[1-9]/.test(String(v)); }
+function machineMapStatus(m){
+  const t = (m.remarks||'') + ' ' + (m.blockSection||m.block||'');
+  if (/\b(POH|IOH)\b|transit|workshop/i.test(t)) return 'overhaul';
+  if (nmHasProg(m.actualKm) || nmHasProg(m.actualTotal)) return 'worked';
+  if (m.durationMin || m.blockGrantedGross) return 'blocknoprog';
+  return 'noblock';
+}
+function statusDotHtml(m){ const s = NM_STATUS[machineMapStatus(m)]; return `<span class="nm-stdot" style="background:${s.c}" title="${esc(s.l)}"></span>`; }
+// Station name: carried in the RDPS source text ("... km 24: \"Castlerock\""),
+// or the depot / web-located label.
+function stationName(st){
+  if (!st) return '';
+  if (st.name) return st.name;
+  if (st.code && NMDATA.allStations){ const a = NMDATA.allStations.find(x=>x.code===st.code); if (a && a.name) return a.name; }
+  if (st.kind === 'depot' || st.kind === 'web_geocoded') return st.depotLabel || '';
+  const src = ((st.machines||[])[0]||{}).source || '';
+  const q = src.match(/"([^"]+)"/g);
+  return (q && q.length > 1) ? q[q.length-1].replace(/"/g,'') : '';
+}
+function nmAsOfDate(){
+  const m = String((NMDATA.kpi||{}).asOf || NMDATA.asOfDate || '').match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+  return m ? new Date(+m[3], +m[2]-1, +m[1]) : null;
+}
+function nmAgeDays(){
+  const d = nmAsOfDate(); if (!d) return null;
+  const t = new Date(); t.setHours(0,0,0,0);
+  return Math.round((t - d) / 86400000);
+}
+function nmFreshness(){
+  const a = nmAgeDays();
+  if (a == null) return {c:'#94A3B8', l:'date not recorded'};
+  if (a <= 1) return {c:'#1F7A4D', l:'current'};
+  if (a <= 3) return {c:'#C27C0E', l: a + ' days old'};
+  return {c:'#B34646', l: a + ' days old'};
+}
 
 function initMap(){
-  if (!NMDATA) return; // data not loaded yet (dynamic/Supabase-fed builds only)
+  if (!NMDATA) return;
   if (mapInited) { if (nmMap) setTimeout(()=>nmMap.invalidateSize(), 50); return; }
   const el = document.getElementById('nmMap');
   if (!el || typeof L === 'undefined') return;
   mapInited = true;
-  nmMap = L.map('nmMap', {scrollWheelZoom:true}).setView([14.6, 76.0], 7);
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-    maxZoom: 17, attribution: 'Esri, HERE, Garmin &copy; OpenStreetMap contributors'
-  }).addTo(nmMap);
+  nmMap = L.map('nmMap', {scrollWheelZoom:true, zoomSnap:0.5}).setView([14.6, 76.0], 7);
+  nmMap.createPane('nmLabels'); nmMap.getPane('nmLabels').style.zIndex = 380; nmMap.getPane('nmLabels').style.pointerEvents = 'none';
+  setBasemap(nmBasemap);
+  L.control.scale({imperial:false, position:'bottomright'}).addTo(nmMap);
+  const Home = L.Control.extend({options:{position:'topleft'}, onAdd(){
+    const b = L.DomUtil.create('a', 'leaflet-bar nm-homebtn');
+    b.href = '#'; b.title = 'Fit the whole SWR network'; b.setAttribute('role','button');
+    b.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 7.5l6-5 6 5V14H2z"/></svg>';
+    L.DomEvent.on(b, 'click', e=>{ L.DomEvent.preventDefault(e); fitAll(); });
+    return b; }});
+  nmMap.addControl(new Home());
 
   Object.keys(NMDATA.tracksByDiv).forEach(div=>{
     const grp = L.layerGroup();
     NMDATA.tracksByDiv[div].forEach(seg=>{
-      addTrackSegment(nmMap, grp, seg, NMDATA.divColor[div]);
+      if (seg && seg.pts && seg.pts.length > 1) L.polyline(seg.pts, {color:'#fff', weight: seg.dbl ? 8 : 6, opacity:.9, interactive:false}).addTo(grp);
     });
+    NMDATA.tracksByDiv[div].forEach(seg=> addTrackSegment(nmMap, grp, seg, NMDATA.divColor[div]));
     polyLayers[div] = grp.addTo(nmMap);
   });
   redrawDoubleTracks(nmMap);
-  // 3-Dec-2026: compact machine markers when zoomed out to the whole SWR (they overlap otherwise)
-  const nmCompact = ()=> el.classList.toggle('nm-compact', nmMap.getZoom() <= 8);
-  nmMap.on('zoomend', nmCompact); nmCompact();
+  loadDetail();
 
   markerLayer = L.layerGroup().addTo(nmMap);
+  let lastBand = null;
+  nmMap.on('zoomend', ()=>{
+    el.classList.toggle('nm-compact', nmBand() === 'div');
+    const b = nmBand(); if (b !== lastBand){ lastBand = b; buildMarkers(); }
+    syncYards();
+  });
+  nmMap.on('moveend', ()=>{ syncYards(); if (nmBand() === 'sec' && nmLayersOn.stations && NMDATA.allStations) buildMarkers(); });
+  fitAll(true);
+  lastBand = nmBand();
+  el.classList.toggle('nm-compact', lastBand === 'div');
   buildMarkers();
-  fitAll();
   setTimeout(()=>{ if(nmMap) nmMap.invalidateSize(); }, 150);
 }
+
+// ---- close-zoom track layout (map_tracks_detail.json), 21-Dec-2026 ----
+// Zoomed out (12 and below): RDPS track lines, as before.
+// Zoom 13-15: OpenStreetMap single-line track, loops, yards and sidings in
+//   their real positions; double-line sections from RDPS (two mapped tracks
+//   only ~5 m apart would merge into one line at these zooms).
+// Zoom 16+: both tracks of a double line from OpenStreetMap where both are
+//   mapped; RDPS double line wherever OpenStreetMap does not have both.
+// Machine positions always stay on the RDPS station points.
+let nmDetailData = null, nmDetailLoading = false, nmDetail = {};
+const NM_DETAIL_ZOOM = 13, NM_PAIR_ZOOM = 16;
+function decodePolyline(s){
+  const out = []; let i = 0, lat = 0, lon = 0;
+  while (i < s.length){
+    for (let k = 0; k < 2; k++){
+      let b, sh = 0, r = 0;
+      do { b = s.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32);
+      const d = (r & 1) ? ~(r >> 1) : (r >> 1);
+      if (k === 0) lat += d; else lon += d;
+    }
+    out.push([lat/1e5, lon/1e5]);
+  }
+  return out;
+}
+function loadDetail(){
+  if (nmDetailData){ buildDetailLayers(); return; }
+  if (window.__NM_DETAIL){ nmDetailData = window.__NM_DETAIL; buildDetailLayers(); return; }
+  if (nmDetailLoading) return;
+  nmDetailLoading = true;
+  fetch('map_tracks_detail.json').then(r=> r.ok ? r.json() : null).then(d=>{
+    nmDetailData = d; if (d && nmMap) buildDetailLayers();
+  }).catch(()=>{}).finally(()=>{ nmDetailLoading = false; });
+}
+// Where the RDPS double line is used at close zoom, and the RDPS stretches
+// OpenStreetMap does not have at all, are worked out here from the signed-in
+// RDPS lines -- so the public map_tracks_detail.json holds OpenStreetMap
+// lines only and no RDPS survey data.
+const NM_KX = lat => 111320 * Math.cos(lat * Math.PI / 180), NM_KY = 110540;
+function nmGrid(lines, cell){
+  const g = new Map();
+  lines.forEach(l=>{ for (let i = 1; i < l.length; i++){
+    const a = l[i-1], b = l[i];
+    const x0 = Math.floor(Math.min(a[1], b[1]) * NM_KX(a[0]) / cell), x1 = Math.floor(Math.max(a[1], b[1]) * NM_KX(a[0]) / cell);
+    const y0 = Math.floor(Math.min(a[0], b[0]) * NM_KY / cell), y1 = Math.floor(Math.max(a[0], b[0]) * NM_KY / cell);
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++){ const k = x + ',' + y; if (!g.has(k)) g.set(k, []); g.get(k).push([a, b]); }
+  }});
+  return {g, cell};
+}
+function nmNearest(G, p, r){
+  const kx = NM_KX(p[0]), px = p[1] * kx, py = p[0] * NM_KY, n = Math.ceil(r / G.cell);
+  const cx = Math.floor(px / G.cell), cy = Math.floor(py / G.cell);
+  let best = Infinity;
+  for (let x = cx-n; x <= cx+n; x++) for (let y = cy-n; y <= cy+n; y++){
+    const L = G.g.get(x + ',' + y); if (!L) continue;
+    for (const [a, b] of L){
+      const ax = a[1]*kx - px, ay = a[0]*NM_KY - py, bx = b[1]*kx - px, by = b[0]*NM_KY - py;
+      const dx = bx-ax, dy = by-ay, ll = dx*dx + dy*dy || 1e-9;
+      const t = Math.max(0, Math.min(1, -(ax*dx + ay*dy) / ll));
+      const d = Math.hypot(ax + t*dx, ay + t*dy); if (d < best) best = d;
+    }
+  }
+  return best;
+}
+function nmDensify(pts, step){
+  const out = [];
+  for (let i = 1; i < pts.length; i++){
+    const a = pts[i-1], b = pts[i];
+    const d = Math.hypot((b[1]-a[1]) * NM_KX(a[0]), (b[0]-a[0]) * NM_KY), n = Math.max(1, Math.round(d / step));
+    for (let k = 0; k < n; k++) out.push([a[0] + (b[0]-a[0]) * k / n, a[1] + (b[1]-a[1]) * k / n]);
+  }
+  if (pts.length) out.push(pts[pts.length-1]);
+  return out;
+}
+// runs of `flag` true, at least minLen samples long, extended `ext` samples on each side
+function nmRuns(dense, flag, minLen, ext){
+  const out = []; let k = 0;
+  while (k < dense.length){
+    if (!flag[k]){ k++; continue; }
+    let j = k; while (j < dense.length && flag[j]) j++;
+    if (j - k >= minLen) out.push(dense.slice(Math.max(0, k-ext), Math.min(dense.length, j+ext)));
+    k = j;
+  }
+  return out;
+}
+// Built per division the first time it is seen at close zoom (the RDPS
+// comparison takes a moment, so it is not done for the zoomed-out view).
+let nmDetailRend = null;
+function buildDetailLayers(){ nmDetail = {}; syncYards(); }
+function buildDetailDiv(div){
+  if (!nmMap || !nmDetailData || nmDetail[div] !== undefined) return;
+  nmDetail[div] = null;
+  const rend = nmDetailRend || (nmDetailRend = L.canvas({padding:.3}));
+  const D = nmDetailData, get = (k, d)=> ((D[k]||{})[d]||[]).map(decodePolyline).filter(p=>p.length > 1);
+  {
+    const col = NMDATA.divColor[div] || '#475569';
+    const osm = get('osm', div), pair = get('pair', div);
+    if (!osm.length && !pair.length) return;
+    const segs = (NMDATA.tracksByDiv[div]||[]).filter(s=> s.pts && s.pts.length > 1);
+    const rdDbl = segs.filter(s=> s.dbl).map(s=> s.pts);
+    const Gp = nmGrid(pair, 60), Ga = nmGrid(osm.concat(pair), 250);
+    const rdAlone = [], fill = [];
+    segs.forEach(s=>{
+      const dense = nmDensify(s.pts, 40);
+      if (s.dbl){
+        // RDPS double line wherever OpenStreetMap does not have both tracks for at least 1 km
+        const flag = dense.map(p=> nmNearest(Gp, p, 15) > 15);
+        let k = 0;
+        while (k < flag.length){ if (flag[k]){ k++; continue; } let j = k; while (j < flag.length && !flag[j]) j++; if (j - k < 25) for (let q = k; q < j; q++) flag[q] = true; k = j; }
+        nmRuns(dense, flag, 2, 2).forEach(r=> rdAlone.push(r));
+      }
+      // RDPS stretches with no OpenStreetMap track within 500 m (at least 1.2 km long)
+      const step = Math.max(1, Math.round(dense.length / 200));
+      const far = dense.map((p, i)=> i % step ? null : nmNearest(Ga, p, 500) > 500);
+      for (let i = 0; i < far.length; i++) if (far[i] === null) far[i] = far[i - i % step];
+      nmRuns(dense, far, 30, 0).forEach(r=> fill.push(r));
+    });
+    const make = (pl, dbl)=>{
+      const grp = L.layerGroup();
+      pl.forEach(p=> L.polyline(p, {renderer:rend, color:'#fff', weight:5, opacity:.9, interactive:false}).addTo(grp));
+      dbl.forEach(p=> L.polyline(p, {color:'#fff', weight:9, opacity:.9, interactive:false}).addTo(grp));
+      pl.forEach(p=> L.polyline(p, {renderer:rend, color:col, weight:2, opacity:.9, interactive:false}).addTo(grp));
+      dbl.forEach(p=> addTrackSegment(nmMap, grp, {pts:p, dbl:true}, col));
+      return grp;
+    };
+    nmDetail[div] = {mid: make(osm.concat(fill), rdDbl), full: make(osm.concat(fill, pair), rdAlone)};
+  }
+  redrawDoubleTracks(nmMap);
+}
+function syncYards(){
+  if (!nmMap) return;
+  const z = nmMap.getZoom();
+  const want = !nmLayersOn.detail || z < NM_DETAIL_ZOOM ? 'rdps' : z >= NM_PAIR_ZOOM ? 'full' : 'mid';
+  const view = nmMap.getBounds();
+  NM_DIVS.forEach(div=>{
+    const on = activeDiv === 'ALL' || activeDiv === div;
+    if (on && want !== 'rdps' && nmDetailData && nmDetail[div] === undefined && polyLayers[div] && polyLayers[div].getLayers().length){
+      const segs = NMDATA.tracksByDiv[div] || [];
+      if (segs.some(s=> s.pts && s.pts.some(p=> view.contains(p)))) buildDetailDiv(div);
+    }
+    const g = nmDetail[div], rd = polyLayers[div];
+    const show = (layer, yes)=>{ if (!layer) return; if (yes && !nmMap.hasLayer(layer)) layer.addTo(nmMap); if (!yes && nmMap.hasLayer(layer)) nmMap.removeLayer(layer); };
+    const useRd = want === 'rdps' || !g;
+    show(rd, on && useRd);
+    if (g){ show(g.mid, on && !useRd && want === 'mid'); show(g.full, on && !useRd && want === 'full'); }
+  });
+}
+
+// Map style (21-Dec-2026, per the user: the grey map alone looked dull): Streets (default),
+// Light grey, or Satellite -- all Esri services, same provider as before.
+const NM_ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+const NM_BASEMAPS = {
+  streets:   {label:'Streets', tiles:['World_Street_Map'], attr:'Esri, HERE, Garmin &copy; OpenStreetMap contributors'},
+  grey:      {label:'Light grey', tiles:['Canvas/World_Light_Gray_Base', 'Canvas/World_Light_Gray_Reference'], attr:'Esri, HERE, Garmin &copy; OpenStreetMap contributors'},
+  satellite: {label:'Satellite', tiles:['World_Imagery', 'Reference/World_Boundaries_and_Places'], attr:'Esri, Maxar, Earthstar Geographics, and the GIS User Community &copy; OpenStreetMap contributors'}
+};
+let nmBasemap = (()=>{ try { const v = localStorage.getItem('samarth.mapStyle'); return NM_BASEMAPS[v] ? v : 'streets'; } catch(e){ return 'streets'; } })();
+let nmBaseLayers = [];
+function setBasemap(key){
+  if (!NM_BASEMAPS[key]) key = 'streets';
+  nmBasemap = key;
+  try { localStorage.setItem('samarth.mapStyle', key); } catch(e){}
+  if (!nmMap) return;
+  nmBaseLayers.forEach(l=> nmMap.removeLayer(l));
+  const b = NM_BASEMAPS[key];
+  nmBaseLayers = b.tiles.map((t, i)=> L.tileLayer(NM_ESRI + t + '/MapServer/tile/{z}/{y}/{x}', i === 0
+    ? {maxZoom:18, maxNativeZoom: key === 'satellite' ? 18 : 16, attribution: b.attr}
+    : {maxZoom:18, maxNativeZoom:16, pane:'nmLabels'}).addTo(nmMap));
+  const el = document.getElementById('nmMap'); if (el) el.dataset.basemap = key;
+}
+
+function nmBand(){ const z = nmMap ? nmMap.getZoom() : 7; return z <= 7 ? 'net' : z <= 10 ? 'div' : 'sec'; }
 
 function dominantCat(st){
   const counts = {};
@@ -12133,20 +12493,17 @@ function anyIohPoh(st){ return st.machines.some(m=> m.status==='under_overhaul')
 function stationIconHtml(st){
   const n = st.machines.length;
   const div = st.div;
-  const color = NMDATA.divColor[div] || '#334155';
-  const approxCls = '';   // 3-Dec-2026: no dashed ring on the map (all markers look the same)
-  const flag = anyIohPoh(st) ? `<span class="stn-iohpoh-flag"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></span>` : '';
+  const color = nmView === 'status' ? '#334155' : (NMDATA.divColor[div] || '#334155');
   const countBadge = `<span class="stn-count">${n}</span>`;
   if (st.kind === 'depot'){
-    return `<div class="stn-badge depot${approxCls}">${depotGlyphSvg()}${countBadge}</div>`;
+    return `<div class="stn-badge depot">${depotGlyphSvg()}${countBadge}</div>`;
   }
   const nT = st.machines.filter(m=>m.cat==='tamping').length;
   const nN = st.machines.length - nT;
-  if (nT && nN) return `<div class="mk mk-both${approxCls}" style="--dc:${color}"><span class="mk-l">${glyphSvg('tamping')}<span class="mk-txt">T</span></span><span class="mk-r">${glyphSvg('nontamping')}<span class="mk-txt">NT</span></span>${countBadge}${flag}</div>`;
-  if (nT) return `<div class="mk mk-t${approxCls}" style="--dc:${color}">${glyphSvg('tamping')}<span class="mk-txt">T</span>${countBadge}${flag}</div>`;
-  return `<div class="mk mk-nt${approxCls}" style="--dc:${color}">${glyphSvg('nontamping')}<span class="mk-txt">NT</span>${countBadge}${flag}</div>`;
+  if (nT && nN) return `<div class="mk mk-both" style="--dc:${color}"><span class="mk-l">${glyphSvg('tamping')}<span class="mk-txt">T</span></span><span class="mk-r">${glyphSvg('nontamping')}<span class="mk-txt">NT</span></span>${countBadge}</div>`;
+  if (nT) return `<div class="mk mk-t" style="--dc:${color}">${glyphSvg('tamping')}<span class="mk-txt">T</span>${countBadge}</div>`;
+  return `<div class="mk mk-nt" style="--dc:${color}">${glyphSvg('nontamping')}<span class="mk-txt">NT</span>${countBadge}</div>`;
 }
-// machine icon + 'T' / 'NT' chip used in drawers and the legend (3-Dec-2026)
 function catChipHtml(cat, color){
   const st = color ? ` style="--dc:${color}"` : '';
   return cat==='tamping' ? `<span class="mk-chip t"${st} title="Tamping machine">${glyphSvg('tamping')}T</span>` : `<span class="mk-chip nt"${st} title="Non-tamping machine">${glyphSvg('nontamping')}NT</span>`;
@@ -12156,11 +12513,6 @@ function stationIconSize(st){
   const nT = st.machines.filter(m=>m.cat==='tamping').length;
   return (nT && nT < st.machines.length) ? [92,28] : nT ? [46,28] : [52,28];
 }
-
-// Some "types" are really the same machine family split across sheets with a
-// different label (Unimat vs PCTM, user-reported 19-Oct-2026: "incorporate
-// in only one group") -- NMDATA.typeGroup (mirrors run_pipeline.py's own
-// UNI_MERGE) folds those into one filter entry/one match-group.
 function filterGroupOf(t){ return (NMDATA.typeGroup && NMDATA.typeGroup[t]) || t; }
 function machineMatchesFilter(m){
   if (activeTypeFilter === 'all') return true;
@@ -12169,59 +12521,123 @@ function machineMatchesFilter(m){
   return true;
 }
 function stationMatchesType(st){ return st.machines.some(machineMatchesFilter); }
+function stationMatchesSearch(code, st){
+  if (!nmSearchQ) return true;
+  const hay = (code + ' ' + stationName(st) + ' ' + st.machines.map(x=>x.machine+' '+(x.block||'')).join(' ')).toUpperCase();
+  return hay.includes(nmSearchQ);
+}
+function stationVisible(code, st){
+  if (st.kind === 'depot' && !nmLayersOn.depots) return false;
+  if (st.kind !== 'depot' && activeDiv !== 'ALL' && st.div !== activeDiv) return false;
+  return stationMatchesType(st) && stationMatchesSearch(code, st);
+}
+function visibleStationCodes(){
+  return Object.entries(NMDATA.stations).filter(([c,s])=> stationVisible(c,s))
+    .sort((a,b)=> (a[1].div||'').localeCompare(b[1].div||'') || b[1].lat - a[1].lat).map(([c])=>c);
+}
 
+function divisionSummaryHtml(d, ms, nStations){
+  const nT = ms.filter(m=>m.cat==='tamping').length;
+  let sub;
+  if (nmView === 'status'){
+    sub = ['worked','blocknoprog','overhaul','noblock'].map(k=>{ const n = ms.filter(m=>machineMapStatus(m)===k).length; return n ? `<span style="color:${NM_STATUS[k].c}">&#9679;</span>&nbsp;${n}` : ''; }).filter(Boolean).join(' &nbsp;');
+  } else sub = `T ${nT} &middot; NT ${ms.length-nT} &middot; ${nStations} stations`;
+  return `<div class="nm-divsum"><div class="c" style="border-color:${NMDATA.divColor[d]}"><b>${ms.length}</b><i>${esc(d)}</i></div><div class="s">${sub}</div></div>`;
+}
+// Division summaries sit at the centre of the division's track, nudged so
+// they don't cover the shared depots at Hubballi and Yesvantpur.
+const NM_SUM_NUDGE = {MYS:[0,0], SBC:[0.25,0.35], UBL:[-0.35,0.15]};
 function buildMarkers(){
+  if (!markerLayer) return;
   markerLayer.clearLayers();
   allMarkers = [];
-  Object.entries(NMDATA.stations).forEach(([code, st])=>{
-    const matchesType = stationMatchesType(st);
-    const matchesDiv = activeDivs.has(st.div);
-    const marker = L.marker([st.lat, st.lon], {
-      icon: L.divIcon({html: stationIconHtml(st), className:'', iconSize: stationIconSize(st), iconAnchor:[stationIconSize(st)[0]/2, 14]})
+  const band = nmBand();
+  if (band === 'net' && !nmSearchQ){
+    NM_DIVS.forEach(d=>{
+      if (activeDiv !== 'ALL' && d !== activeDiv) return;
+      const stns = Object.entries(NMDATA.stations).filter(([c,s])=> s.div===d && s.kind!=='depot' && stationVisible(c,s));
+      const ms = stns.flatMap(([,s])=> s.machines.filter(machineMatchesFilter));
+      const segs = NMDATA.tracksByDiv[d] || [];
+      if (!ms.length || !segs.length) return;
+      const c = L.latLngBounds(segs.flatMap(s=>s.pts)).getCenter();
+      const nud = NM_SUM_NUDGE[d] || [0,0];
+      const mk = L.marker([c.lat+nud[0], c.lng+nud[1]], {icon: L.divIcon({className:'', iconSize:[160,92], iconAnchor:[80,32], html: divisionSummaryHtml(d, ms, stns.length)})});
+      mk.bindTooltip(`<b>${esc(NMDATA.divName[d]||d)}</b> &mdash; click to zoom in`, {className:'swr-tip', direction:'top', offset:[0,-30]});
+      mk.on('click', ()=> flyToDiv(d));
+      mk.addTo(markerLayer);
     });
-    const typesTxt = [...new Set(st.machines.map(m=>m.type))].join(', ');
-    const nTip = st.machines.filter(m=>m.cat==='tamping').length;
-    const catTxt = [nTip ? `${nTip} tamping` : '', (st.machines.length - nTip) ? `${st.machines.length - nTip} non-tamping` : ''].filter(Boolean).join(', ');
-    const names = st.machines.map(m=>m.machine).join(', ');
-    const depotTxt = st.kind === 'depot' ? `<br><span style="color:#FBBF24;">${esc(st.depotLabel||'Depot / workshop')}</span>` : '';
-    marker.bindTooltip(
-      `<b>${esc(code)}</b> &mdash; ${st.machines.length} machine(s)<br><span style="color:#CBD5E1;">${catTxt}</span><br>${esc(names)}<span class="tip-src">${esc(typesTxt)} &bull; ${esc(NMDATA.divName[st.div]||st.div)}</span>${depotTxt}`,
-      {className:'swr-tip', direction:'top', offset:[0,-16]}
-    );
-    marker.on('click', ()=> openStationDrawer(code));
-    marker._swr = {code, div: st.div, machines: st.machines};
-    if (matchesType && matchesDiv) marker.addTo(markerLayer);
-    allMarkers.push(marker);
+    Object.entries(NMDATA.stations).forEach(([code, st])=>{ if (st.kind === 'depot' && stationVisible(code, st)) addStationMarker(code, st, band); });
+    return;
+  }
+  if (band === 'sec' && nmLayersOn.stations) addPlainStations();
+  Object.entries(NMDATA.stations).forEach(([code, st])=>{ if (stationVisible(code, st)) addStationMarker(code, st, band); });
+}
+// Every RDPS station (21-Dec-2026), shown when zoomed in so the machines can
+// be read against the stations around them; stations with machines keep
+// their machine badge instead.
+function addPlainStations(){
+  const z = nmMap.getZoom(), b = nmMap.getBounds().pad(0.2);
+  (NMDATA.allStations||[]).forEach(s=>{
+    if (NMDATA.stations[s.code]) return;
+    if (activeDiv !== 'ALL' && s.div !== activeDiv) return;
+    if (!b.contains([s.lat, s.lon])) return;
+    if (nmSearchQ && !((s.code+' '+(s.name||'')).toUpperCase().includes(nmSearchQ))) return;
+    const label = nmLayersOn.labels ? `<span class="nm-pslabel">${esc(s.code)}${z >= 12 && s.name ? ' &middot; '+esc(s.name) : ''}</span>` : '';
+    const m = L.marker([s.lat, s.lon], {interactive:true, keyboard:false, zIndexOffset:-500,
+      icon: L.divIcon({className:'', iconSize:[12,12], iconAnchor:[6,6], html:`<div class="nm-pstn"><span class="d"></span>${label}</div>`})});
+    m.bindTooltip(`<b>${esc(s.code)}</b>${s.name ? ' &middot; '+esc(s.name) : ''}<br><span style="color:#CBD5E1;">${esc((NMDATA.divName||{})[s.div]||s.div||'')} &bull; no machine reported here today</span>`, {className:'swr-tip', direction:'top', offset:[0,-6]});
+    m.addTo(markerLayer);
   });
+}
+function addStationMarker(code, st, band){
+  const size = stationIconSize(st);
+  const ms = st.machines;
+  const dots = nmView === 'status' && st.kind !== 'depot' ? `<div class="nm-mkdots">${ms.map(statusDotHtml).join('')}</div>` : '';
+  const name = stationName(st);
+  const label = band === 'sec' && nmLayersOn.labels ? `<div class="nm-mklabel">${esc(code)}${name ? ' &middot; ' + esc(name) : ''}</div>` : '';
+  const html = `<div class="nm-mkwrap${code===nmSelected?' nm-sel':''}" style="width:${size[0]}px">${stationIconHtml(st)}${dots}${label}</div>`;
+  const marker = L.marker([st.lat, st.lon], {icon: L.divIcon({html, className:'', iconSize:size, iconAnchor:[size[0]/2, 14]})});
+  const nTip = ms.filter(m=>m.cat==='tamping').length;
+  const catTxt = [nTip ? `${nTip} tamping` : '', (ms.length - nTip) ? `${ms.length - nTip} non-tamping` : ''].filter(Boolean).join(', ');
+  const depotTxt = st.kind === 'depot' ? `<br><span style="color:#FBBF24;">${esc(st.depotLabel||'Depot / workshop')}</span>` : '';
+  marker.bindTooltip(
+    `<b>${esc(code)}</b>${name && st.kind!=='depot' ? ' &middot; '+esc(name) : ''} &mdash; ${ms.length} machine(s)<br><span style="color:#CBD5E1;">${catTxt}</span><br>${esc(ms.map(m=>m.machine).join(', '))}${depotTxt}`,
+    {className:'swr-tip', direction:'top', offset:[0,-16]}
+  );
+  marker.on('click', ()=>{
+    if (nmBand() !== 'sec' && st.kind !== 'depot') nmMap.setView([st.lat, st.lon], 11);
+    openStationDrawer(code);
+  });
+  marker._swr = {code, div: st.div, machines: ms};
+  marker.addTo(markerLayer);
+  allMarkers.push(marker);
 }
 
 function applyFilters(){
-  Object.keys(polyLayers).forEach(div=>{
-    if (activeDivs.has(div)) { if(!nmMap.hasLayer(polyLayers[div])) polyLayers[div].addTo(nmMap); }
-    else { if (nmMap.hasLayer(polyLayers[div])) nmMap.removeLayer(polyLayers[div]); }
-  });
-  markerLayer.clearLayers();
-  allMarkers.forEach(m=>{
-    const s = m._swr;
-    const divOk = activeDivs.has(s.div);
-    const typeOk = s.machines.some(machineMatchesFilter);
-    if (divOk && typeOk) m.addTo(markerLayer);
-  });
+  syncYards();
+  buildMarkers();
+  renderLegend();
+  renderFsSide();
 }
 
-function fitAll(){
-  const b = [];
-  Object.values(NMDATA.stations).forEach(s=> b.push([s.lat, s.lon]));
-  if (b.length) nmMap.fitBounds(b, {padding:[30,30]});
+// Opens framed on the SWR track lines (21-Dec-2026). CPOH/RYP, outside the
+// zone, no longer sets the opening zoom; it stays reachable from the
+// Layers menu and search.
+function fitAll(instant){
+  if (!nmMap) return;
+  const pts = [];
+  Object.entries(NMDATA.tracksByDiv||{}).forEach(([d,segs])=>{ if (activeDiv==='ALL' || d===activeDiv) segs.forEach(s=> s.pts.forEach(p=>pts.push(p))); });
+  if (!pts.length) Object.values(NMDATA.stations).forEach(s=>{ if (s.lon < 79) pts.push([s.lat, s.lon]); });
+  if (!pts.length) return;
+  if (instant === true) nmMap.fitBounds(pts, {padding:[24,24]});
+  else nmMap.flyToBounds(pts, {padding:[24,24], duration:0.8});
 }
-
 function flyToDiv(div){
   const pts = [];
   Object.values(NMDATA.stations).forEach(s=>{ if (s.div===div) pts.push([s.lat,s.lon]); });
   (NMDATA.tracksByDiv[div]||[]).forEach(seg=> seg.pts.forEach(p=>pts.push(p)));
   if (pts.length) nmMap.flyToBounds(pts, {padding:[40,40], duration:0.8});
 }
-
 function flyToSrden(div, code){
   const pts = [];
   Object.values(NMDATA.stations).forEach(st=>{
@@ -12229,24 +12645,35 @@ function flyToSrden(div, code){
   });
   if (pts.length) nmMap.flyToBounds(pts, {padding:[26,26], duration:0.8, maxZoom: 13});
 }
+function flyToStation(code, z){
+  const st = NMDATA.stations[code]; if (!st || !nmMap) return;
+  nmMap.flyTo([st.lat, st.lon], Math.max(z||12, nmMap.getZoom()), {duration:0.7});
+}
 
 function renderChips(){
+  // View switch
+  const vb = document.getElementById('nmViewSeg');
+  if (vb){
+    vb.innerHTML = `<button type="button" data-view="deploy" class="${nmView==='deploy'?'on':''}">Deployment</button><button type="button" data-view="status" class="${nmView==='status'?'on':''}">Machine status</button>`;
+    vb.querySelectorAll('[data-view]').forEach(b=> b.addEventListener('click', ()=>{
+      nmView = b.dataset.view;
+      vb.querySelectorAll('button').forEach(x=> x.classList.toggle('on', x===b));
+      const mapEl = document.getElementById('nmMap'); if (mapEl) mapEl.classList.toggle('nm-statusview', nmView==='status');
+      if (nmMap) applyFilters(); else renderLegend();
+    }));
+  }
+  // Division (single choice; keeps the old element id, which the per-login widget switch uses)
   const divBox = document.getElementById('nmDivChips');
-  divBox.innerHTML = Object.keys(NMDATA.divColor).map(d=>
-    `<div class="nm-chip active" data-div="${d}"><span class="dot" style="background:${NMDATA.divColor[d]}"></span>${esc(SHORT_DIV_LABEL[d]||d)}</div>`
+  divBox.innerHTML = ['ALL'].concat(NM_DIVS).map(d=>
+    `<button type="button" data-div="${d}" class="${d===activeDiv?'on':''}">${d==='ALL' ? 'All SWR' : `<span class="dot" style="background:${NMDATA.divColor[d]}"></span>${esc(SHORT_DIV_LABEL[d]||d)}`}</button>`
   ).join('');
-  divBox.querySelectorAll('.nm-chip').forEach(ch=> ch.addEventListener('click', ()=>{
-    const d = ch.dataset.div;
-    if (activeDivs.has(d)){ activeDivs.delete(d); ch.classList.remove('active'); }
-    else { activeDivs.add(d); ch.classList.add('active'); }
+  divBox.querySelectorAll('[data-div]').forEach(b=> b.addEventListener('click', ()=>{
+    activeDiv = b.dataset.div;
+    divBox.querySelectorAll('button').forEach(x=> x.classList.toggle('on', x===b));
+    if (!nmMap) return;
     applyFilters();
+    if (activeDiv === 'ALL') fitAll(); else flyToDiv(activeDiv);
   }));
-
-  document.getElementById('nmDivJump').innerHTML = Object.keys(NMDATA.divColor).map(d=>
-    `<button class="nm-divbtn" data-flydiv="${d}"><span class="dot" style="background:${NMDATA.divColor[d]}"></span>Jump to ${esc(NMDATA.divName[d]||d)}</button>`
-  ).join('') + `<button class="nm-divbtn" data-fitall="1"><span class="dot" style="background:#334155"></span>Fit whole network</button>`;
-  document.getElementById('nmDivJump').querySelectorAll('[data-flydiv]').forEach(b=> b.addEventListener('click', ()=> flyToDiv(b.dataset.flydiv)));
-  document.getElementById('nmDivJump').querySelectorAll('[data-fitall]').forEach(b=> b.addEventListener('click', fitAll));
 }
 
 function renderTypeFilter(){
@@ -12255,12 +12682,8 @@ function renderTypeFilter(){
     const g = filterGroupOf(m.type);
     const c = counts[g] || (counts[g] = {cat:m.cat, name:m.typeName, n:0, types:new Set()});
     c.n++;
-    // Store each raw type's own short NAME (e.g. "T-28" for raw type "T"),
-    // not the raw dict key itself -- the key and the short display name are
-    // usually identical (DTE/DTE) but not always (T/T-28), and the dropdown
-    // should always show the short name people actually recognise.
     c.types.add(m.typeName);
-    if (m.type === g) c.name = m.typeName; // the group's own "primary" type-name wins over an alias's
+    if (m.type === g) c.name = m.typeName;
   }));
   const byCat = {tamping:[], nontamping:[], other:[]};
   Object.entries(counts).forEach(([t,info])=>{ (byCat[info.cat]||byCat.other).push([t,info]); });
@@ -12272,12 +12695,6 @@ function renderTypeFilter(){
     const catTotal = arr.reduce((s,[,i])=>s+i.n, 0);
     html += `<optgroup label="${esc(label)}"><option value="cat:${ck}">All ${esc(label)} (${catTotal})</option>`;
     arr.forEach(([t,info])=>{
-      // Short-form only (19-Oct-2026): info.name is now itself a short code
-      // (DTE, CSM, ...), so showing it next to codeTxt would just repeat the
-      // same text twice for an ungrouped type ("DTE — DTE (4)"). codeTxt
-      // alone already carries everything needed -- a bare code for an
-      // ungrouped type, or the merged code list (e.g. "PCTM/UNI") for a
-      // grouped one.
       const codeTxt = [...info.types].sort().join('/');
       html += `<option value="type:${esc(t)}">${esc(codeTxt)} (${info.n})</option>`;
     });
@@ -12286,10 +12703,14 @@ function renderTypeFilter(){
   const sel = document.getElementById('nmTypeFilter');
   sel.innerHTML = html;
   sel.value = activeTypeFilter;
-  sel.addEventListener('change', ()=>{ activeTypeFilter = sel.value; applyFilters(); });
+  sel.onchange = ()=>{ activeTypeFilter = sel.value; if (nmMap) applyFilters(); };
 }
 
+// Layers menu: map layers + "jump to" (Sr.DEN jurisdictions, depots) --
+// replaces the two rows of jump buttons that used to sit under the map.
 function renderSrdenJump(){
+  const menu = document.getElementById('nmLayersMenu');
+  if (!menu) return;
   const groups = {};
   Object.values(NMDATA.stations).forEach(st=>{
     st.machines.forEach(m=>{
@@ -12300,48 +12721,106 @@ function renderSrdenJump(){
     });
   });
   const keys = Object.keys(groups).sort();
-  const box = document.getElementById('nmSrdenJump');
-  if (!box) return;
-  if (!keys.length){ box.innerHTML = '<span class="hint">No Sr.DEN jurisdiction data in today\'s Daily Progress.</span>'; return; }
-  box.innerHTML = keys.map(k=>{
-    const g = groups[k];
-    return `<button class="nm-divbtn nm-srdenbtn" data-div="${esc(g.div)}" data-code="${esc(g.code)}"><span class="dot" style="background:${NMDATA.divColor[g.div]}"></span>${esc(g.div)} Sr.DEN/${esc(g.code)} (${g.count})</button>`;
-  }).join('');
-  box.querySelectorAll('[data-code]').forEach(b=> b.addEventListener('click', ()=> flyToSrden(b.dataset.div, b.dataset.code)));
+  const depots = Object.entries(NMDATA.stations).filter(([,s])=> s.kind === 'depot');
+  const chk = (k, l)=> `<label class="nm-lyr"><input type="checkbox" data-layer="${k}" ${nmLayersOn[k]?'checked':''}> ${l}</label>`;
+  const styles = Object.entries(NM_BASEMAPS).map(([k,b])=> `<label class="nm-lyr"><input type="radio" name="nmStyle" value="${k}" ${k===nmBasemap?'checked':''}> ${b.label}</label>`).join('');
+  menu.innerHTML = `<div class="nm-lyr-h">Map style</div><div class="nm-lyr-styles">${styles}</div><div class="nm-lyr-h">Show on map</div>${chk('depots','Depots and workshops')}${chk('detail','Detailed track layout with yards (zoomed in)')}${chk('stations','All stations (zoomed in)')}${chk('labels','Station names (zoomed in)')}
+    <div class="nm-lyr-h">Jump to Sr.DEN jurisdiction</div>
+    <div class="nm-lyr-jumps">${keys.length ? keys.map(k=>{ const g = groups[k]; return `<button type="button" data-div="${esc(g.div)}" data-code="${esc(g.code)}"><span class="dot" style="background:${NMDATA.divColor[g.div]}"></span>${esc(g.div)} Sr.DEN/${esc(g.code)} (${g.count})</button>`; }).join('') : '<span class="hint">No Sr.DEN data in today\'s Daily Progress.</span>'}</div>
+    <div class="nm-lyr-h">Jump to depot / workshop</div>
+    <div class="nm-lyr-jumps">${depots.map(([c,s])=>`<button type="button" data-station="${esc(c)}"><span class="dot" style="background:#B45309"></span>${esc(c)} (${s.machines.length})</button>`).join('')}</div>`;
+  menu.querySelectorAll('input[name="nmStyle"]').forEach(r=> r.addEventListener('change', ()=> setBasemap(r.value)));
+  menu.querySelectorAll('[data-layer]').forEach(cb=> cb.addEventListener('change', ()=>{ nmLayersOn[cb.dataset.layer] = cb.checked; if (nmMap) applyFilters(); }));
+  menu.querySelectorAll('[data-code]').forEach(b=> b.addEventListener('click', ()=>{ closeLayersMenu(); flyToSrden(b.dataset.div, b.dataset.code); }));
+  menu.querySelectorAll('[data-station]').forEach(b=> b.addEventListener('click', ()=>{ closeLayersMenu(); flyToStation(b.dataset.station, 13); }));
+}
+function closeLayersMenu(){ const m = document.getElementById('nmLayersMenu'); if (m) m.classList.remove('open'); }
+function wireLayersMenu(){
+  const btn = document.getElementById('nmLayersBtn'), menu = document.getElementById('nmLayersMenu');
+  if (!btn || !menu || btn._wired) return;
+  btn._wired = true;
+  btn.addEventListener('click', e=>{ e.stopPropagation(); menu.classList.toggle('open'); });
+  menu.addEventListener('click', e=> e.stopPropagation());
+  document.addEventListener('click', closeLayersMenu);
 }
 
+let nmLegendOpen = null;
 function renderLegend(){
-  // 3-Dec-2026: machines first, as T / NT markers (no colour to decode); division only on the track lines.
-  const typesOf = c => [...new Set(Object.values(NMDATA.stations).flatMap(s=>s.machines).filter(m=>(m.cat==='tamping')===(c==='tamping')).map(m=>m.type))].sort();
-  const ex = c => { const t = typesOf(c); return t.length ? `<br><span style="color:#64748B;">${esc(t.slice(0,6).join(', '))}${t.length>6?', …':''}</span>` : ''; };
-  let html = '<h4>Machines</h4>';
-  html += `<div class="nm-leg-row"><span class="mk mk-t" style="position:static; flex:none;">${glyphSvg('tamping')}T</span><span class="nm-leg-label"><b>Tamping</b> machine${ex('tamping')}</span></div>`;
-  html += `<div class="nm-leg-row"><span class="mk mk-nt" style="position:static; flex:none;">${glyphSvg('nontamping')}NT</span><span class="nm-leg-label"><b>Non-tamping</b> machine${ex('nontamping')}</span></div>`;
-  html += `<div class="nm-leg-row"><span class="mk mk-both" style="position:static; flex:none;"><span class="mk-l">${glyphSvg('tamping')}T</span><span class="mk-r">${glyphSvg('nontamping')}NT</span></span><span class="nm-leg-label">Both types at this place</span></div>`;
-  html += '<div class="nm-leg-row"><span class="nm-leg-label" style="color:#64748B;">Filled = tamping, white with coloured outline = non-tamping. Zoomed out, markers show the machine icon only; zoom in to see T / NT.</span></div>';
-  html += `<div class="nm-leg-row"><span class="nm-leg-badge square" style="background:#B45309;">${depotGlyphSvg()}</span><span class="nm-leg-label">Depot / workshop (CPOH, ZBD, STMRD)</span></div>`;
-  html += '<div class="nm-leg-row" style="margin-top:8px;"><span class="stn-count" style="position:static; flex:none;">3</span><span class="nm-leg-label">Number on top = total machines here (tamping + non-tamping)</span></div>';
-  html += '<div class="nm-leg-row"><span class="stn-iohpoh-flag" style="position:static;"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></span><span class="nm-leg-label">Machine currently under IOH/POH</span></div>';
-  html += '<h4 style="margin-top:10px;">Colour = Division (markers and track lines)</h4>';
-  Object.keys(NMDATA.divColor).filter(d=>d!=='SHARED').forEach(d=>{
-    html += `<div class="nm-leg-row"><span class="nm-leg-line" style="border-color:${NMDATA.divColor[d]}"></span><span class="nm-leg-label">${esc(NMDATA.divName[d]||d)}</span></div>`;
+  const box = document.getElementById('nmLegendBox');
+  if (!box) return;
+  if (nmLegendOpen === null) nmLegendOpen = window.innerWidth > 700;
+  const all = Object.values(NMDATA.stations).flatMap(s=>s.machines);
+  let html = `<button type="button" class="nm-leg-toggle">${nmLegendOpen ? 'Legend &#9662;' : 'Legend &#9652;'}</button>`;
+  if (nmLegendOpen){
+    html += '<div class="nm-leg-body">';
+    html += `<div class="nm-leg-row"><span class="mk mk-t" style="position:static; flex:none;">${glyphSvg('tamping')}T</span><span class="nm-leg-label"><b>Tamping</b> machine</span></div>`;
+    html += `<div class="nm-leg-row"><span class="mk mk-nt" style="position:static; flex:none;">${glyphSvg('nontamping')}NT</span><span class="nm-leg-label"><b>Non-tamping</b> machine</span></div>`;
+    html += `<div class="nm-leg-row"><span class="nm-leg-badge square" style="background:#B45309;">${depotGlyphSvg()}</span><span class="nm-leg-label">Depot / workshop</span></div>`;
+    html += '<div class="nm-leg-row"><span class="stn-count" style="position:static; flex:none;">3</span><span class="nm-leg-label">Machines at this place</span></div>';
+    if (nmView === 'status'){
+      html += '<h4 style="margin-top:8px;">Status today</h4>';
+      Object.entries(NM_STATUS).forEach(([k,s])=>{ const n = all.filter(m=>machineMapStatus(m)===k).length; if (n || k==='worked') html += `<div class="nm-leg-row"><span class="nm-stdot" style="background:${s.c}"></span><span class="nm-leg-label">${esc(s.l)} (${n})</span></div>`; });
+    } else {
+      html += '<h4 style="margin-top:8px;">Division</h4><div class="nm-leg-row" style="flex-wrap:wrap;">';
+      NM_DIVS.forEach(d=>{ html += `<span class="nm-leg-line" style="border-color:${NMDATA.divColor[d]}"></span><span class="nm-leg-label" style="margin-right:6px;">${esc(d)}</span>`; });
+      html += '</div>';
+    }
+    html += '</div>';
+  }
+  box.innerHTML = html;
+  box.querySelector('.nm-leg-toggle').addEventListener('click', ()=>{ nmLegendOpen = !nmLegendOpen; renderLegend(); });
+}
+
+function renderFresh(){
+  const el = document.getElementById('nmFresh');
+  if (!el) return;
+  const f = nmFreshness();
+  const plotted = Object.values(NMDATA.stations).reduce((a,s)=>a+s.machines.length, 0);
+  const un = (NMDATA.unmatched||[]).length;
+  const asOf = (NMDATA.kpi||{}).asOf || '';
+  el.innerHTML = `<span class="d" style="background:${f.c}" title="Daily Progress ${esc(f.l)}"></span><span><b>Daily Progress ${esc(asOf)}</b><span class="nm-fresh-age"> &middot; ${esc(f.l)}</span></span><span class="nm-fresh-n">${plotted} of ${plotted+un} plotted</span>${un ? `<button type="button" class="nm-fresh-un">${un} not plotted &rsaquo;</button>` : ''}`;
+  const b = el.querySelector('.nm-fresh-un'); if (b) b.addEventListener('click', openUnplacedDrawer);
+}
+function openUnplacedDrawer(){
+  const reasonTxt = {no_code:'No station code in the remark', station_not_found:'Station code not found in RDPS or the known locations'};
+  const rows = (NMDATA.unmatched||[]).map(m=>{
+    const stabledTxt = m.stabledAt != null ? m.stabledAt : m.stabled_at;
+    return `<div class="nm-unplaced-row"><div>${catChipHtml(m.cat)} <b>${esc(m.machine)}</b> &mdash; ${esc(m.typeName||m.type||'')} &bull; ${esc(m.div||'')}
+      <div style="color:var(--muted); font-size:11px; margin-top:2px;">Logged as at &ldquo;${esc(stabledTxt||'&mdash;')}&rdquo;${m.block?(' &bull; '+esc(m.block)):''}</div></div>
+      <div class="reason">${esc(reasonTxt[m.reason]||m.reason||'')}</div></div>`;
+  }).join('');
+  openDrawer('Not plotted on the map', `In the Daily Progress of ${esc((NMDATA.kpi||{}).asOf||'')} but without a confident position &mdash; listed here, not guessed`, rows || '<div class="hint">Every machine is plotted.</div>');
+}
+
+// Fullscreen side panel ("Today on the network") + optional division cycle.
+let nmCycleTimer = null;
+function renderFsSide(){
+  const el = document.getElementById('nmFsSide');
+  if (!el) return;
+  const rows = NM_DIVS.map(d=>{
+    const ms = Object.values(NMDATA.stations).filter(s=> s.div===d && s.kind!=='depot').flatMap(s=>s.machines);
+    const w = ms.filter(m=>machineMapStatus(m)==='worked').length;
+    return `<div class="r"><span><span class="dot" style="background:${NMDATA.divColor[d]}"></span>${esc(NMDATA.divName[d]||d)}</span><span><b>${ms.length}</b> <span style="color:${NM_STATUS.worked.c}">${w} worked</span></span></div>`;
+  }).join('');
+  const dep = Object.values(NMDATA.stations).filter(s=>s.kind==='depot').reduce((a,s)=>a+s.machines.length, 0);
+  el.innerHTML = `<h5>Today on the network</h5>${rows}<div class="r"><span>Depots / workshops</span><b>${dep}</b></div>
+    <label class="nm-lyr" style="margin-top:8px;"><input type="checkbox" id="nmCycle" ${nmCycleTimer?'checked':''}> Cycle through divisions every 30 s</label>`;
+  el.querySelector('#nmCycle').addEventListener('change', e=>{
+    if (nmCycleTimer){ clearInterval(nmCycleTimer); nmCycleTimer = null; }
+    if (e.target.checked){
+      const seq = NM_DIVS.concat(['ALL']); let i = 0;
+      nmCycleTimer = setInterval(()=>{ const d = seq[i++ % seq.length]; if (d === 'ALL') fitAll(); else flyToDiv(d); }, 30000);
+    }
   });
-  document.getElementById('nmLegendBox').innerHTML = html;
 }
 
 function wireSearch(){
   const box = document.getElementById('nmSearchBox');
-  if (!box) return;
+  if (!box || box._wired) return;
+  box._wired = true;
   box.addEventListener('input', e=>{
-    const q = e.target.value.trim().toUpperCase();
-    if (!q){ applyFilters(); return; }
-    markerLayer.clearLayers();
-    allMarkers.forEach(m=>{
-      const code = m._swr.code;
-      const st = NMDATA.stations[code];
-      const hay = (code + ' ' + st.machines.map(x=>x.machine+' '+(x.block||'')).join(' ')).toUpperCase();
-      if (hay.includes(q)) m.addTo(markerLayer);
-    });
+    nmSearchQ = e.target.value.trim().toUpperCase();
+    if (nmMap) buildMarkers();
   });
 }
 
@@ -12359,6 +12838,7 @@ function wireFullscreen(){
   const section = document.getElementById('mod-networkmap');
   if (!btn || !section) return;
   if (!document.fullscreenEnabled){ btn.style.display = 'none'; return; }
+  if (btn._wired) return; btn._wired = true;
   btn.addEventListener('click', ()=>{
     if (document.fullscreenElement){
       document.exitFullscreen().catch(()=>{});
@@ -12369,6 +12849,8 @@ function wireFullscreen(){
   document.addEventListener('fullscreenchange', ()=>{
     const active = document.fullscreenElement === section;
     if (label) label.textContent = active ? 'Exit fullscreen' : 'Fullscreen';
+    ['nmDrawerMask','nmDrawer'].forEach(id=>{ const d = document.getElementById(id); if (d) (active ? section : document.body).appendChild(d); });
+    renderFsSide();
     // the map box's own size changes when the section goes fullscreen (see
     // the #mod-networkmap:fullscreen #nmMap CSS rule) -- Leaflet needs an
     // explicit nudge to pick that up, same as on first tab display.
@@ -12386,6 +12868,7 @@ function openDrawer(title, cap, body){
 function closeDrawer(){
   document.getElementById('nmDrawerMask').classList.remove('open');
   document.getElementById('nmDrawer').classList.remove('open');
+  if (nmSelected){ nmSelected = null; if (nmMap) buildMarkers(); }
 }
 
 const CONF_LABEL = {surveyed:'RDPS-surveyed', confirmed:'Confirmed (non-RDPS source)', approximate:'Approximate'};
@@ -12470,31 +12953,66 @@ function machineStatusPillHtml(m){
   return label ? `<span class="pill ${esc(m.status||'')}">${esc(label)}</span>` : '';
 }
 
+// Station drawer (21-Dec-2026): breadcrumb, station name, four-number
+// summary, one compact row per machine, previous / next station among
+// the stations currently shown by the filters.
 function openStationDrawer(code){
   const st = NMDATA.stations[code];
   if (!st) return;
-  const body = st.machines.map((m,i)=>`
-    <div class="mlist-item" data-machine-idx="${i}" data-station="${esc(code)}">
-      <div class="t1">${catChipHtml(m.cat, NMDATA.divColor[st.div])}${esc(m.machine)} ${machineStatusPillHtml(m)}</div>
-      <div class="t2">${esc(m.typeName)} &bull; ${m.cat==='tamping'?'Tamping':'Non-tamping'} &bull; ${m.block ? esc(m.block) : '&mdash;'}</div>
-    </div>`).join('');
+  nmSelected = code;
+  if (nmMap) buildMarkers();
+  const ms = st.machines;
+  const nT = ms.filter(m=>m.cat==='tamping').length;
+  const worked = ms.filter(m=>machineMapStatus(m)==='worked').length;
+  const blkMin = ms.reduce((a,m)=> a + (Number(m.durationMin)||0), 0);
+  const anyBlk = ms.some(m=> m.durationMin != null);
+  const rows = ms.map((m,i)=>{
+    const p = m.pctAchieved;
+    const bar = p != null
+      ? `<div class="nm-mpct">${p}% of target</div><div class="nm-mini"><i style="width:${Math.max(2, Math.min(100, p))}%"></i></div>`
+      : `<div class="nm-mpct" style="color:var(--faint)">no target today</div>`;
+    return `<div class="nm-mrow" data-machine-idx="${i}" data-station="${esc(code)}" tabindex="0">
+      ${catChipHtml(m.cat, NMDATA.divColor[st.div])}
+      <div><div class="n">${esc(m.machine)} ${machineStatusPillHtml(m)}</div><div class="t2">${statusDotHtml(m)}${esc(m.typeName||m.type||'')} &bull; ${m.block ? esc(m.block) : '&mdash;'}</div></div>
+      <div>${bar}</div></div>`;
+  }).join('');
   const conf = st.confidence || 'surveyed';
-  const confPill = `<span class="conf-pill ${conf}" style="margin-left:7px;"><span class="ring"></span>${esc(CONF_LABEL[conf]||conf)}</span>`;
-  const depotNote = st.kind === 'depot' ? ` &bull; <span style="color:#B45309; font-weight:700;">${esc(st.depotLabel||'Depot / workshop')}</span>` : '';
-  openDrawer(esc(code)+confPill, `${st.machines.length} machine(s) stabled/working here &bull; ${esc(NMDATA.divName[st.div]||st.div)}${depotNote} &bull; lat ${st.lat.toFixed(5)}, lon ${st.lon.toFixed(5)}`, body);
-  document.querySelectorAll('#nmDBody [data-machine-idx]').forEach(el=>{
-    el.addEventListener('click', ()=> openMachineDrawer(el.dataset.station, parseInt(el.dataset.machineIdx,10)));
+  const confPill = `<span class="conf-pill ${conf}"><span class="ring"></span>${esc(CONF_LABEL[conf]||conf)}</span>`;
+  const sr = [...new Set(ms.map(m=> (m.srDen||'').toUpperCase()).filter(Boolean))];
+  const crumbs = [`<a data-crumb="swr">SWR</a>`];
+  if (st.kind !== 'depot') crumbs.push(`<a data-crumb="div">${esc(NMDATA.divName[st.div]||st.div)}</a>`);
+  if (sr.length === 1 && SRDEN_CODES.indexOf(sr[0]) !== -1 && st.kind !== 'depot') crumbs.push(`<a data-crumb="sr" data-code="${esc(sr[0])}">Sr.DEN/${esc(sr[0])}</a>`);
+  const name = stationName(st);
+  const vis = visibleStationCodes();
+  const ix = vis.indexOf(code);
+  const prev = ix > 0 ? vis[ix-1] : null, next = (ix !== -1 && ix < vis.length-1) ? vis[ix+1] : null;
+  const body = `<div class="nm-chips">${confPill}<span class="nm-chipx">Daily Progress ${esc((NMDATA.kpi||{}).asOf||'')}</span><button type="button" class="nm-chipx nm-chipbtn" data-zoomto="1">Zoom to station</button></div>
+    <div class="nm-strip"><div><b>${ms.length}</b><i>machines</i></div><div><b>${nT} / ${ms.length-nT}</b><i>tamping / non-tamping</i></div><div><b>${worked}</b><i>worked today</i></div><div><b>${anyBlk ? (blkMin/60).toFixed(1)+' h' : '&mdash;'}</b><i>block availed</i></div></div>
+    ${rows}
+    <div class="nm-dnav">${prev ? `<button type="button" data-goto="${esc(prev)}">&lsaquo; ${esc(prev)}</button>` : '<span></span>'}${next ? `<button type="button" data-goto="${esc(next)}">${esc(next)} &rsaquo;</button>` : '<span></span>'}</div>`;
+  const depotNote = st.kind === 'depot' ? `${esc(st.depotLabel||'Depot / workshop')}` : `${esc(NMDATA.divName[st.div]||st.div)}`;
+  openDrawer(`${esc(code)}${name && st.kind!=='depot' ? ` <span class="nm-stname">${esc(name)}</span>` : ''}`,
+    `<span class="nm-crumb">${crumbs.join(' &rsaquo; ')}</span><br>${depotNote} &bull; ${ms.length} machine(s) stabled / working here`, body);
+  const B = document.getElementById('nmDBody'), C = document.getElementById('nmDCap');
+  B.querySelectorAll('[data-machine-idx]').forEach(el=>{
+    const go = ()=> openMachineDrawer(el.dataset.station, parseInt(el.dataset.machineIdx,10));
+    el.addEventListener('click', go);
+    el.addEventListener('keydown', e=>{ if (e.key === 'Enter') go(); });
   });
+  B.querySelectorAll('[data-goto]').forEach(b=> b.addEventListener('click', ()=>{ flyToStation(b.dataset.goto, 11); openStationDrawer(b.dataset.goto); }));
+  const z = B.querySelector('[data-zoomto]'); if (z) z.addEventListener('click', ()=> flyToStation(code, 13));
+  C.querySelectorAll('[data-crumb]').forEach(a=> a.addEventListener('click', ()=>{
+    closeDrawer();
+    if (a.dataset.crumb === 'swr') fitAll(); else if (a.dataset.crumb === 'div') flyToDiv(st.div); else flyToSrden(st.div, a.dataset.code);
+  }));
 }
 
 function pctClass(p){ if (p==null) return 'mid'; if (p>=90) return 'good'; if (p>=50) return 'mid'; return 'low'; }
 
 // Some rows record today's Actual/Stipulated Progress in metres rather than
 // a plain km number (e.g. "1100 mtrs", or a mixed "1.0 +50 mtrs"), straight
-// from the source sheet -- appending " km" after that text unconditionally
-// produced nonsense like "1100 mtrs km". Only append " km" to a value that
-// doesn't already carry its own unit; otherwise show the sheet's own text
-// as-is.
+// from the source sheet -- only append " km" to a value that doesn't
+// already carry its own unit.
 function kmLabel(v){
   if (v == null || v === '') return null;
   const s = String(v);
@@ -12524,33 +13042,28 @@ function rowLooksShifted(m){
   return m && m.block != null && /^\s*\d+(\.\d+)?\s*$/.test(String(m.block));
 }
 
-function detailBulletsHtml(m){
+// skipBlockMinutes: the machine drawer now shows the block minutes in its
+// own "Block utilisation" section, so they are not repeated here.
+function detailBulletsHtml(m, skipBlockMinutes){
   const rows = [];
   if (m.block) rows.push(['Block worked', esc(m.block) + (m.line ? ' <span style="color:var(--faint)">('+esc(m.line)+' line)</span>' : '')]);
   if (m.kmFrom || m.kmTo) rows.push(['Worked at km', `<span class="num">${(m.kmFrom && m.kmTo) ? esc(m.kmFrom)+' &rarr; '+esc(m.kmTo) : esc(m.kmFrom||m.kmTo)}</span>`]);
-  // NOTE (fixed 19-Oct-2026): the sheet's "Block availed From/To" columns
-  // store a clock time as a bare decimal (12.3 = 12:30, 14.4 = 14:40, NOT
-  // 12.3 hours) -- parse_daily3.py's fmt_hhmm() now converts these to real
-  // "HH:MM" strings before they ever reach this file, so this just renders
-  // them; no " .30"/" .40"-looking decimal is shown here any more.
   if (m.timeFrom || m.timeTo) rows.push(['Block timing', `<span class="num">${(m.timeFrom && m.timeTo) ? esc(m.timeFrom)+' &ndash; '+esc(m.timeTo) : esc(m.timeFrom||m.timeTo)} hrs</span>`]);
   if (m.corridorTiming) rows.push(['Corridor block sanctioned', `<span class="num">${esc(m.corridorTiming)}</span>`]);
   if (m.srDen) rows.push(['Section (Sr. DEN)', esc(m.div||'')+' Sr.DEN/'+esc(m.srDen)]);
   if (m.dutyStart || m.dutyEnd) rows.push(['Duty hours', `<span class="num">${(m.dutyStart && m.dutyEnd) ? esc(m.dutyStart)+' &ndash; '+esc(m.dutyEnd) : esc(m.dutyStart||m.dutyEnd)} hrs</span>`]);
-  // ---- block-utilisation figures (added 19-Oct-2026, per the user's
-  // request to show total block granted/stipulated/effective/ineffective
-  // minutes, not just the progress-km bar below). 'Total block granted' is
-  // the sheet's own STIPULATED (sanctioned) block; 'Duration'/'Eff. block'
-  // are what was actually AVAILED and its EFFECTIVE (productive) portion.
-  if (m.blockGrantedGross != null || m.blockGrantedEff != null){
-    const bits = [];
-    if (m.blockGrantedGross != null) bits.push(`${m.blockGrantedGross} min gross`);
-    if (m.blockGrantedEff != null) bits.push(`${m.blockGrantedEff} min effective`);
-    rows.push(['Stipulated block granted', `<span class="num">${bits.map(esc).join(' &bull; ')}</span>`]);
+  if (m.stabledAt) rows.push(['Stabled at', esc(m.stabledAt)]);
+  if (!skipBlockMinutes){
+    if (m.blockGrantedGross != null || m.blockGrantedEff != null){
+      const bits = [];
+      if (m.blockGrantedGross != null) bits.push(`${m.blockGrantedGross} min gross`);
+      if (m.blockGrantedEff != null) bits.push(`${m.blockGrantedEff} min effective`);
+      rows.push(['Stipulated block granted', `<span class="num">${bits.map(esc).join(' &bull; ')}</span>`]);
+    }
+    if (m.durationMin != null) rows.push(['Block duration availed', `<span class="num">${m.durationMin} min</span>`]);
+    if (m.effBlockMin != null) rows.push(['Effective block', `<span class="num">${m.effBlockMin} min</span>`]);
+    if (m.ineffectiveMin != null) rows.push(['Ineffective time', `<span class="num" style="color:var(--bad); font-weight:700;">${m.ineffectiveMin} min</span>`]);
   }
-  if (m.durationMin != null) rows.push(['Block duration availed', `<span class="num">${m.durationMin} min</span>`]);
-  if (m.effBlockMin != null) rows.push(['Effective block', `<span class="num">${m.effBlockMin} min</span>`]);
-  if (m.ineffectiveMin != null) rows.push(['Ineffective time', `<span class="num" style="color:var(--bad); font-weight:700;">${m.ineffectiveMin} min</span>`]);
   if (!rows.length) return '';
   return '<ul class="detail-bullets">' + rows.map(([l,v])=>`<li><b>${l}:</b> ${v}</li>`).join('') + '</ul>';
 }
@@ -12623,45 +13136,78 @@ function findProgressMachine(name){
   return hit || null;
 }
 
+// Machine drawer (21-Dec-2026): today at a glance, block utilisation
+// (minutes only, as recorded -- no new ratio), progress against target
+// incl. month to date as recorded, working details, and where / how the
+// machine is placed on this map.
 function openMachineDrawer(code, idx){
   const st = NMDATA.stations[code];
   const m = st.machines[idx];
-  const back = `<button class="nm-backbtn" data-backto="${esc(code)}">&larr; Back to ${esc(code)}</button>`;
+  const n = st.machines.length;
+  const nav = `<div class="nm-mnav"><button class="nm-backbtn" data-backto="${esc(code)}">&larr; Back to ${esc(code)}</button>${n > 1 ? `<span>${idx+1} of ${n} <button type="button" data-mstep="-1" ${idx===0?'disabled':''}>&lsaquo;</button><button type="button" data-mstep="1" ${idx===n-1?'disabled':''}>&rsaquo;</button></span>` : ''}</div>`;
   const conf = m.posConfidence || st.confidence || 'surveyed';
   const iohPohPill = m.iohPohType ? `<span class="iohpoh-pill">Under ${esc(m.iohPohType)}</span>` : '';
   const statusLabel = machineStatusLabel(m);
   const statusStatRow = statusLabel
     ? `<div class="nm-dstat"><div class="l">Status</div><div class="v" style="font-size:13px;"><span class="pill ${esc(m.status||'')}">${esc(statusLabel)}</span>${iohPohPill}</div></div>`
-    : ''; // status genuinely unknown (live daily_positions shape) -- omit the stat rather than guess
+    : '';
+  const ms = NM_STATUS[machineMapStatus(m)];
   const stats = `<div class="nm-dstat-row">
     <div class="nm-dstat"><div class="l">Type</div><div class="v" style="font-size:13px;">${esc(m.typeName)}</div></div>
     <div class="nm-dstat"><div class="l">Division</div><div class="v" style="font-size:13px;">${esc(m.div)}</div></div>
+    <div class="nm-dstat"><div class="l">Today</div><div class="v" style="font-size:12.5px;"><span class="nm-stdot" style="background:${ms.c}"></span>${esc(ms.l)}</div></div>
     ${statusStatRow}
   </div>`;
-  // 3-Dec-2026: when the Daily Progress tab's columns have moved (e.g. the
-  // 01.12.2026 tab, where "Block Section" holds a minutes figure like 5),
-  // the block/time/km figures are wrong -- say so instead of showing them.
   const shifted = rowLooksShifted(m);
-  const bullets = shifted ? `<div class="remarktext" style="border-left:3px solid #F59E0B;">Today's block details could not be read correctly from the Daily Progress sheet (its columns appear to have moved), so they are not shown. Work done is shown below as written in the sheet.</div>` : detailBulletsHtml(m);
+  const dash = '&mdash;';
+  let glance = '', util = '', mtd = '';
+  if (!shifted){
+    const p = m.pctAchieved;
+    glance = `<div class="nm-sec">Today at a glance</div><div class="nm-tiles">
+      <div><b>${p!=null ? p+'%' : dash}</b><i>of today's target</i></div>
+      <div><b>${m.effBlockMin!=null ? m.effBlockMin+' min' : dash}</b><i>effective block</i></div>
+      <div><b style="color:var(--bad)">${m.ineffectiveMin!=null ? m.ineffectiveMin+' min' : dash}</b><i>ineffective time</i></div></div>`;
+    if (m.durationMin != null || m.blockGrantedGross != null){
+      const dur = Number(m.durationMin)||0, eff = Number(m.effBlockMin)||0, ine = Number(m.ineffectiveMin)||Math.max(0, dur-eff);
+      const tot = Math.max(Number(m.blockGrantedGross)||0, dur) || 1;
+      util = `<div class="nm-sec">Block utilisation</div>
+        <div class="nm-ubar"><i class="e" style="width:${eff/tot*100}%"></i><i class="ie" style="width:${ine/tot*100}%"></i></div>
+        <div class="nm-uleg"><span><span class="sw e"></span>Effective ${m.effBlockMin!=null?m.effBlockMin:dash} min &nbsp;<span class="sw ie"></span>Ineffective ${m.ineffectiveMin!=null?m.ineffectiveMin:dash} min</span>
+        <span>Availed ${m.durationMin!=null?m.durationMin:dash} of ${m.blockGrantedGross!=null?m.blockGrantedGross:dash} min granted${m.blockGrantedEff!=null?` (${m.blockGrantedEff} min effective)`:''}</span></div>`;
+    }
+    const mrow = (l, v)=> (v == null || v === '') ? '' : `<span>${l}</span><b>${esc(v)}</b>`;
+    const mtdRows = mrow('Progress this month', m.cumProgressForMonth) + mrow('Pro-rata target till date', m.propTargetTillDate) + mrow('Monthly target', m.monthlyTarget)
+      + ((m.cumBlockAvailedTotal!=null || m.cumBlockAvailedEffective!=null) ? `<span>Block availed this month</span><b>${esc(m.cumBlockAvailedTotal!=null?m.cumBlockAvailedTotal:'—')} total, ${esc(m.cumBlockAvailedEffective!=null?m.cumBlockAvailedEffective:'—')} effective</b>` : '');
+    if (mtdRows) mtd = `<div class="nm-kv" style="margin-top:8px">${mtdRows}</div><div class="nm-note">Month-to-date figures are shown as recorded in the Daily Progress sheet.</div>`;
+  }
+  const bullets = shifted ? `<div class="remarktext" style="border-left:3px solid #F59E0B;">Today's block details could not be read correctly from the Daily Progress sheet (its columns appear to have moved), so they are not shown. Work done is shown below as written in the sheet.</div>` : detailBulletsHtml(m, true);
   const bar = shifted ? '' : progressBarHtml(m);
   const lossHtml = shifted ? '' : lossReasonsHtml(m);
   const workDone = m.workDone ? `<div class="remarktext"><b>Work done today:</b><br>${esc(m.workDone)}</div>` : '';
-  // 18-Nov-2026: "last team's progress" from the Monthly Progress sheet,
-  // shown below the existing Daily Progress content -- findProgressMachine
-  // is the same cross-sheet lookup the "View full-year Progress vs
-  // Target" button below already uses.
   const lastTeamHtml = lastTeamProgressHtml(findProgressMachine(m.machine));
-  const confPill = `<span class="conf-pill ${conf}"><span class="ring"></span>${esc(CONF_LABEL[conf]||conf)}</span>`;
-  const src = `<div class="srcline">${confPill}<br><br>Position source: ${esc(m.source||'not available')}</div>`;
+  const f = nmFreshness();
+  const worked = (!shifted && m.block && (!m.stabledAt || String(m.block).toUpperCase().indexOf(String(m.stabledAt).toUpperCase()) === -1))
+    ? `<span>Worked at</span><b>${esc(m.block)}${(m.kmFrom||m.kmTo) ? ' km '+esc(m.kmFrom||'')+(m.kmTo?' &rarr; '+esc(m.kmTo):'') : ''}</b>` : '';
+  const loc = `<div class="nm-sec">Location on this map</div><div class="nm-kv">
+    <span>Plotted at</span><b>${esc(code)}${stationName(st) && st.kind!=='depot' ? ' ('+esc(stationName(st))+')' : ''} &mdash; stabling station from the Daily Progress remark</b>
+    ${worked}
+    <span>Precision</span><b><span class="conf-pill ${conf}"><span class="ring"></span>${esc(CONF_LABEL[conf]||conf)}</span></b>
+    <span>Reported for</span><b>${esc((NMDATA.kpi||{}).asOf||'')} <span class="nm-fresh-tag" style="color:${f.c}">${esc(f.l)}</span></b>
+    <span>Source</span><b style="font-weight:400">${esc(m.source||'not available')}</b></div>`;
   const gotoBtn = `<button class="nm-gotoprogress" data-gotomachine="${esc(m.machine)}">View this machine's full-year Progress vs Target &rarr;</button>`;
-  openDrawer(esc(m.machine), `Section: ${(!shifted && m.block) ? esc(m.block) : '&mdash;'} &bull; Daily Progress as of ${esc(NMDATA.kpi.asOf||'')}`, back+gotoBtn+stats+bullets+bar+lossHtml+workDone+lastTeamHtml+src);
-  const backBtn = document.querySelector('#nmDBody [data-backto]');
+  const progSec = (bar || mtd) ? `<div class="nm-sec">Progress against target</div>${bar}${mtd}` : '';
+  openDrawer(esc(m.machine), `Section: ${(!shifted && m.block) ? esc(m.block) : '&mdash;'} &bull; Daily Progress as of ${esc(NMDATA.kpi.asOf||'')}`,
+    nav + gotoBtn + stats + glance + util + lossHtml + progSec + `<div class="nm-sec">Working details</div>` + bullets + workDone + lastTeamHtml + loc);
+  const B = document.getElementById('nmDBody');
+  const backBtn = B.querySelector('[data-backto]');
   if (backBtn) backBtn.addEventListener('click', ()=> openStationDrawer(backBtn.dataset.backto));
-  const gBtn = document.querySelector('#nmDBody [data-gotomachine]');
+  B.querySelectorAll('[data-mstep]').forEach(b=> b.addEventListener('click', ()=> openMachineDrawer(code, idx + parseInt(b.dataset.mstep,10))));
+  const gBtn = B.querySelector('[data-gotomachine]');
   if (gBtn) gBtn.addEventListener('click', ()=>{
     const hit = findProgressMachine(gBtn.dataset.gotomachine);
     if (hit && typeof window.openMachineDetailDrawer === 'function'){
       closeDrawer();
+      if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});
       const progBtn = document.querySelector('#tabNav button[data-mod="progress"]');
       const alreadyActive = progBtn && progBtn.classList.contains('active');
       if (progBtn && !alreadyActive) progBtn.click();
@@ -12697,8 +13243,11 @@ function initAll(){
   renderTypeFilter();
   renderSrdenJump();
   renderLegend();
+  renderFresh();
+  renderFsSide();
   renderUnplaced();
   wireSearch();
+  wireLayersMenu();
   wireFullscreen();
 }
 

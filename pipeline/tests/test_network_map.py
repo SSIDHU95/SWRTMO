@@ -442,3 +442,23 @@ class TestSrDenJoin(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestAllStationsLayer(unittest.TestCase):
+    """21-Dec-2026: the map shows every RDPS station when zoomed in, not only
+    stations where a machine is stabled -- built_network_map() must list them
+    all under `allStations`, with name, division and the RDPS position."""
+
+    def setUp(self):
+        self.result = network_map.build_network_map(
+            synthetic_rdps_rows(), synthetic_positions_payload())
+
+    def test_every_rdps_station_listed_even_without_machines(self):
+        codes = {s['code'] for s in self.result['allStations']}
+        survey = set(network_map.build_survey_layers(synthetic_rdps_rows())['stations'])
+        self.assertEqual(codes, survey)
+
+    def test_entries_carry_position_division_and_no_depots(self):
+        for s in self.result['allStations']:
+            self.assertIn('lat', s); self.assertIn('lon', s); self.assertIn('div', s)
+        self.assertFalse({s['code'] for s in self.result['allStations']} & set(network_map.SUPPLEMENT_STATIONS if hasattr(network_map, 'SUPPLEMENT_STATIONS') else []))
