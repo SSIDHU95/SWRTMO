@@ -19,8 +19,8 @@ test_network_map.py). Covers:
     only applying when RDPS genuinely has no point for that code,
   - map vs. unmapped split (available/sanctioned -> map; proposed-only
     and geo-missing -> left off the map, still counted),
-  - KPI figures come from the static supplement (corrected), not the
-    live (confirmed-buggy) masterSummary, when a supplement is given,
+  - KPI figures come from the live masterSummary when it is complete,
+    otherwise from the supplement's standby copy (never a mix),
   - division-level sanctioned-execution stage rollup,
   - sanctioned-depot geo resolution,
   - honest degradation: payload=None -> None; supplement=None -> still
@@ -288,11 +288,36 @@ class TestBuildInfraMap(unittest.TestCase):
         # falls back to the live (possibly wrong) masterSummary rather than crashing
         self.assertEqual(result['kpi']['stationsCovered'], 343)
 
-    def test_kpi_uses_corrected_supplement_not_live_master_summary(self):
+    def test_kpi_uses_standby_when_live_master_summary_incomplete(self):
         # live masterSummary.restHouse.swr is an empty dict in the fixture
-        # (standing in for the confirmed-buggy live figure); the
-        # supplement's corrected value must be what's actually used.
         self.assertEqual(self.result['kpi']['restHouse']['available'], 63)
+
+    @staticmethod
+    def _live_summary(rest_house_ubl=None):
+        row = dict(stations=10, required=9, available='4+1', sanctioned=2, proposed=1)
+        block = lambda: dict(byDivision=[dict(row, division=d) for d in ('UBL', 'SBC', 'MYS')],
+                             swr=dict(stations=30, required=27, available='12+3', sanctioned=6, proposed=3))
+        ms = dict(asOf='14.12.2026', siding=block(), restHouse=block())
+        ms['restHouse']['byDivision'][0].update(rest_house_ubl or {})
+        return ms
+
+    def _build(self, ms):
+        return infra_map.build_infra_map(dict(synthetic_payload(), masterSummary=ms),
+                                         synthetic_rdps_by_div(), synthetic_supplement())
+
+    def test_complete_live_master_summary_is_used(self):
+        r = self._build(self._live_summary())
+        self.assertEqual(r['asOf'], '14.12.2026')
+        self.assertEqual(r['kpi']['restHouse']['available'], '12+3')
+        self.assertEqual(len(r['summaryByDivision']['restHouse']), 3)
+
+    def test_row_shifted_live_master_summary_is_not_used(self):
+        # the earlier Apps Script put the headings in Hubballi's row
+        for bad in (dict(required='Required', available='Available'), dict(available=''), dict(proposed=None)):
+            r = self._build(self._live_summary(bad))
+            self.assertEqual(r['asOf'], '24.11.2026')
+            self.assertEqual(r['kpi']['siding']['available'], 98)
+            self.assertEqual(r['kpi']['restHouse']['available'], 63)
 
     def test_rb_targets_surfaced(self):
         self.assertEqual(self.result['kpi']['sidingTargetRB']['target'], 15)

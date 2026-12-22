@@ -34,17 +34,12 @@ Combines THREE things:
 
 3. A static supplement file (pipeline/data/infra_supplement.json),
    genuinely necessary for 4 things with no live equivalent:
-     - The Master Summary siding/restHouse KPI block. The live Apps
-       Script's own computation of this (payload['masterSummary']) is
-       confirmed WRONG for the restHouse half: every row is shifted down
-       by one against the real sheet (its "swr" total is actually
-       Mysuru's own row; the real SWR total was never read at all).
-       Confirmed directly: live swr={available:17,...} vs. the real
-       sheet value {available:63,...}. Until the Apps Script itself is
-       fixed (not possible from this session -- it runs on the user's
-       Google account), this module trusts the static supplement's
-       from-the-workbook figures for this one KPI block instead of the
-       live (wrong) masterSummary.
+     - A standby copy of the Master Summary siding/restHouse figures.
+       Since 22-Dec-2026 the live payload['masterSummary'] is used
+       whenever its figures are complete (see _master_summary()). The
+       standby copy is used only if they are not, e.g. while the earlier
+       Apps Script, which read the restHouse table one row too high, is
+       still installed.
      - Strikethrough formatting (11→9 stations marking a withdrawn/"not
        feasible" proposal as of the 26-Nov-2026 workbook) -- cell
        formatting isn't carried by the live sync's getValues() call at
@@ -63,9 +58,7 @@ Combines THREE things:
 HONEST DEGRADATION: if `payload` is falsy, returns None (same convention
 as sidings_rest_house.extract_sidings_rest_houses). If `supplement` is
 None (file missing/unreadable), the function still returns a result built
-entirely from live data -- the KPI block's siding/restHouse figures fall
-back to the live (confirmed-buggy for restHouse) masterSummary rather than
-crashing, strikeouts/depot/RB-target sections are simply omitted, and this
+entirely from live data -- strikeouts/depot/RB-target sections are simply omitted, and this
 is logged by the caller, not raised here (this module is a pure function,
 same convention as network_map.build_network_map).
 """
@@ -323,6 +316,41 @@ def _feature_status(avail, sanc, prop):
     return None
 
 
+_FIGURE_RE = re.compile(r'\d+(\.\d+)?(\s*\+\s*\d+(\.\d+)?)*')
+
+
+def _is_figure(v):
+    """True for 35, 35.0, '35' and '46+3'; False for blanks and headings."""
+    if isinstance(v, bool) or v is None:
+        return False
+    return isinstance(v, (int, float)) or bool(_FIGURE_RE.fullmatch(str(v).strip()))
+
+
+def _master_summary_complete(ms):
+    """Every division row and the SWR row of BOTH tables holds real figures."""
+    fields = ('stations', 'required', 'available', 'sanctioned', 'proposed')
+    for kind in ('siding', 'restHouse'):
+        block = (ms or {}).get(kind) or {}
+        rows = block.get('byDivision') or []
+        if [r.get('division') for r in rows] != ['UBL', 'SBC', 'MYS']:
+            return False
+        if not all(_is_figure(r.get(f)) for r in rows + [block.get('swr') or {}] for f in fields):
+            return False
+    return True
+
+
+def _master_summary(payload, supplement):
+    """The live Master Summary if complete, else the standby copy. Never a
+    mix of the two, because they are of different dates."""
+    live = payload.get('masterSummary') or {}
+    standby = supplement.get('masterSummaryCorrected')
+    if standby and not _master_summary_complete(live):
+        print(f"WARN: live Master Summary of sidings and rest houses is incomplete - "
+              f"the standby copy of {standby.get('asOf')} is used.")
+        return standby
+    return live
+
+
 def build_infra_map(payload, rdps_by_div, supplement, layers=None):
     """`layers` (added 19-Dec-2026): survey stations and track lines from
     network_map.build_survey_layers() -- today's download or the saved
@@ -390,7 +418,7 @@ def build_infra_map(payload, rdps_by_div, supplement, layers=None):
             rhExecution=dict(total=len(rh_rows), byStage=dict(rh_stage)),
         )
 
-    ms = supplement.get('masterSummaryCorrected') or payload.get('masterSummary') or {}
+    ms = _master_summary(payload, supplement)
     rb = supplement.get('rbTargets') or {}
 
     depots = []
@@ -419,11 +447,8 @@ def build_infra_map(payload, rdps_by_div, supplement, layers=None):
         srdenBreakdown=srden_breakdown,
         divisionRollup=division_rollup,
         divLabel=DIV_LABEL,
-        # Per-division Master Summary rows (same corrected source as the
-        # KPI tiles above) for the "By Division" cards -- added 28-Nov-2026:
-        # those cards read the live masterSummary, whose restHouse block is
-        # row-shifted (Hubballi showed the column headers "Available" /
-        # "Required" as its values).
+        # Per-division Master Summary rows (same source as the KPI tiles
+        # above) for the "By Division" cards.
         summaryByDivision=dict(
             siding=(ms.get('siding') or {}).get('byDivision') or [],
             restHouse=(ms.get('restHouse') or {}).get('byDivision') or [],
