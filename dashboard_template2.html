@@ -2192,6 +2192,35 @@ details.dv{background:#fff; border:1px solid var(--border); border-radius:6px; m
 
 @media (max-width:560px){ .dct-r small{overflow-wrap:normal; word-break:normal;} #ipAuthSelect{font-size:11.5px !important; letter-spacing:-.25px;} }
 
+/* ---- Motion and finish (22-Dec-2026). Content is never hidden, figures are always the true ones, and nothing plays under reduced motion. ---- */
+.card:not(.sec-h),.kpi{box-shadow:0 1px 2px rgba(16,24,40,.04),0 6px 18px -8px rgba(16,24,40,.10) !important;}
+.card,.kpi{border-radius:10px !important;}
+.kpi{position:relative; overflow:hidden; transition:transform 180ms var(--ease-out),box-shadow 180ms ease-out,border-color 180ms ease-out,background-color 150ms ease-out !important;}
+.kpi::after{content:''; position:absolute; left:0; right:0; top:0; height:3px; background:linear-gradient(90deg,#17365D 0 72%,#F59E0B 72%); transform:scaleX(0); transform-origin:left; transition:transform 260ms var(--ease-out); pointer-events:none;}
+@media (hover:hover){
+  .kpi:not([style*="cursor:default"]):hover{transform:translateY(-3px); box-shadow:0 2px 4px rgba(16,24,40,.05),0 14px 28px -10px rgba(23,54,93,.28) !important; border-color:#C5D2E3 !important; background:#fff !important;}
+  .kpi:not([style*="cursor:default"]):hover::after{transform:none;}
+  .clickcard:hover{transform:translateY(-2px); box-shadow:0 12px 24px -12px rgba(23,54,93,.28) !important;}
+  #tabNav button svg{transition:transform 180ms var(--ease-out);} #tabNav button:hover svg{transform:translateX(2px);}
+}
+.kpi:active,.clickcard:active,.btn:active,.dchip:active{transform:scale(.985) !important;}
+.clickcard{transition:transform 180ms var(--ease-out),box-shadow 180ms ease-out,border-color 180ms ease-out !important;}
+@keyframes moRise{from{opacity:.72; transform:translateY(16px);}}
+@keyframes moNum{from{opacity:.15; transform:translateY(.5em);}}
+@keyframes moGrow{from{transform:scaleX(0);}}
+@keyframes moTitle{from{opacity:.55; transform:translateY(6px);}}
+@media (prefers-reduced-motion:no-preference){
+  .mo .mo-i{animation:moRise 420ms var(--ease-out) backwards; animation-delay:calc(var(--mi,0)*40ms);}
+  .mo .kpi.mo-i .val{animation:moNum 480ms var(--ease-out) backwards; animation-delay:calc(var(--mi,0)*40ms + 40ms);}
+  .mo .svgchart svg rect:not([transform]):not([fill="transparent"]){transform-box:fill-box; transform-origin:left center; animation:moGrow 640ms var(--ease-out) 60ms backwards;}
+  .mo .svgchart svg.mo-st rect:not([transform]){transform-box:view-box !important; transform-origin:var(--ox) 0 !important;}
+  #ptitle.mo-t{animation:moTitle 260ms var(--ease-out);}
+  .drawer.open .drawer-body > *,.nm-drawer.open #nmDBody .nm-tiles > div{animation:moRise 320ms var(--ease-out) backwards;}
+  .drawer.open .drawer-body > :nth-child(2){animation-delay:40ms;} .drawer.open .drawer-body > :nth-child(3){animation-delay:80ms;} .drawer.open .drawer-body > :nth-child(n+4){animation-delay:120ms;}
+  .nm-drawer.open #nmDBody .nm-tiles > :nth-child(2){animation-delay:50ms;} .nm-drawer.open #nmDBody .nm-tiles > :nth-child(3){animation-delay:100ms;}
+  .nm-drawer.open #nmDBody .nm-ubar i{transform-origin:left; animation:moGrow 520ms var(--ease-out) 100ms backwards;}
+}
+
 </style>
 <header class="top">
   <div class="hdr-bar">
@@ -15167,7 +15196,7 @@ document.getElementById('tabNav').addEventListener('click', ()=>{ if (document.f
   const bar = document.querySelector('header.top .hdr-bar');
   if (bar){ bar.insertAdjacentHTML('afterbegin', '<button id="sbtoggle" type="button" aria-label="Menu"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#20252B" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div id="ptitle"></div>');
     document.getElementById('sbtoggle').onclick = ()=> document.body.classList.toggle('sb-open'); }
-  const setT = ()=>{ const a = nav.querySelector('button.active'); const t = document.getElementById('ptitle'); if (!a || !t) return; let g = a.previousElementSibling; while (g && !g.classList.contains('sb-grp')) g = g.previousElementSibling; t.textContent = a.querySelector('.lab').textContent.trim(); };
+  const setT = ()=>{ const on = document.querySelector('section.module.active'); const a = (on && nav.querySelector('button[data-mod="' + on.id.slice(4) + '"]')) || nav.querySelector('button.active'); const t = document.getElementById('ptitle'); if (!a || !t) return; let g = a.previousElementSibling; while (g && !g.classList.contains('sb-grp')) g = g.previousElementSibling; t.textContent = a.querySelector('.lab').textContent.trim(); };
   nav.addEventListener('click', ()=> { setT(); document.body.classList.remove('sb-open'); }); setT();
 })();
 (function(){
@@ -15221,6 +15250,38 @@ document.getElementById('tabNav').addEventListener('click', ()=>{ if (document.f
         const p = id.split(/[._\-]+/).filter(Boolean); av.textContent = ((p[0]||'')[0] + ((p[1]||p[0]||'')[p[1]?0:1]||'')).toUpperCase(); };
       new MutationObserver(fill).observe(em, {childList:true, characterData:true, subtree:true}); fill(); }
   }
+})();
+
+</script>
+<script id="samarth-motion-js">
+// Tab entrance: cards rise in order, KPI figures rise, chart bars grow. Runs
+// after the page is complete, so nothing appears late and no figure ever shows
+// a value other than its own. Maps are left still.
+(function(){
+  const nav = document.getElementById('tabNav'); if (!nav) return;
+  const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
+  // Stacked bars grow from one common edge, so their parts never separate.
+  const stacked = svg=>{
+    const R = [...svg.querySelectorAll('rect:not([transform])')].map(e=> ['x', 'y', 'width'].map(k=> +e.getAttribute(k) || 0));
+    if (R.some(([x, y])=> R.some(([x2, y2, w2])=> y2 === y && w2 > 0 && Math.abs(x2 + w2 - x) < .5))){ svg.classList.add('mo-st'); svg.style.setProperty('--ox', Math.min(...R.map(r=> r[0])) + 'px'); }
+  };
+  let t = 0;
+  function play(){
+    const sec = document.querySelector('section.module.active'); if (!sec || (still && still.matches)) return;
+    clearTimeout(t); document.querySelectorAll('section.module.mo').forEach(s=> s.classList.remove('mo'));
+    let i = 0;
+    sec.querySelectorAll('.kpi, .card').forEach(el=>{
+      if (!el.offsetParent || el.querySelector('.leaflet-container') || el.parentElement.closest('.card')) { el.classList.remove('mo-i'); return; }
+      el.classList.add('mo-i'); el.style.setProperty('--mi', Math.min(i++, 10));
+    });
+    sec.querySelectorAll('.svgchart svg').forEach(stacked);
+    void sec.offsetWidth; sec.classList.add('mo');
+    t = setTimeout(()=> sec.classList.remove('mo'), 1400);
+    const h = document.getElementById('ptitle'); if (h){ h.classList.remove('mo-t'); void h.offsetWidth; h.classList.add('mo-t'); }
+  }
+  let last = document.querySelector('section.module.active');
+  nav.addEventListener('click', ()=>{ const s = document.querySelector('section.module.active'); if (s === last) return; last = s; play(); });
+  window.dcPlay = play;
 })();
 
 </script>
