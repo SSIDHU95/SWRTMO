@@ -84,6 +84,17 @@ class TestExtractPositionsKeying(unittest.TestCase):
         self.assertEqual(entry['actualTotal'], 0.7)
         self.assertEqual(entry['remarks'], "Night: 700 mtrs tamped.")
 
+    def test_blocks_list_is_passed_through(self):
+        # 22-Dec-2026: a machine with two blocks showed only the first
+        # block's minutes. The sync now sends every block and the totals.
+        blocks = [{"blockSection": "AAA-BBB", "durationMinutes": 55, "effBlockMinutes": 25},
+                  {"blockSection": "BBB-CCC", "durationMinutes": 62, "effBlockMinutes": 20}]
+        payload = {"machines": [{"machine": "RBMV 99", "div": "SBC", "stabledAt": "AAA",
+                                 "durationMinutes": 117, "effBlockMinutes": 45, "blocks": blocks}]}
+        entry = list(daily_positions.extract_positions(payload)['positions'].values())[0]
+        self.assertEqual(entry['blocks'], blocks)
+        self.assertEqual(entry['durationMinutes'], sum(b['durationMinutes'] for b in blocks))
+
     def test_missing_detail_fields_are_simply_absent_not_fabricated(self):
         # A machine from a section where daily_progress_sync.gs could not
         # locate the Stabled At column has no detail fields pushed at

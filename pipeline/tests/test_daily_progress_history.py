@@ -23,6 +23,11 @@ class History(unittest.TestCase):
         self.assertEqual(recs[0]['actualTotal'], 0.7)
         self.assertNotIn('actualTotal', h['machines']['MPT 002'][0])                # missing stays missing
 
+    def test_every_block_of_a_day_is_kept(self):
+        b = [dict(blockSection='AAA-BBB', durationMinutes=85), dict(blockSection='BBB', durationMinutes=75)]
+        rows = [day('2026-12-20', '20.12.2026', [dict(div='UBL', machine='BCM 001', durationMinutes=160, blocks=b)])]
+        self.assertEqual(H.build_history(rows)['machines']['BCM 001'][0]['blocks'], b)
+
     def test_at_most_15_records(self):
         rows = [day(f'2026-11-{d:02d}', f'{d:02d}.11.2026', [dict(div='UBL', machine='BCM 001')]) for d in range(1, 21)]
         self.assertEqual(len(H.build_history(rows)['machines']['BCM 001']), H.MAX_RECORDS)

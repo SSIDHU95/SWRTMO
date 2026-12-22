@@ -2359,6 +2359,7 @@ details.dv{background:#fff; border:1px solid var(--border); border-radius:6px; m
   .nm-drawer.open #nmDBody .nm-tiles > :nth-child(2){animation-delay:50ms;} .nm-drawer.open #nmDBody .nm-tiles > :nth-child(3){animation-delay:100ms;}
   .nm-drawer.open #nmDBody .nm-ubar i{transform-origin:left; animation:moGrow 520ms var(--ease-out) 100ms backwards;}
 }
+.nm-blk{border:1px solid var(--border); border-radius:8px; padding:8px 11px; margin-bottom:7px; font-size:12.5px; line-height:1.45;} .nm-blk .h{display:flex; justify-content:space-between; gap:12px; align-items:baseline;} .nm-blk .h span{white-space:nowrap; font-weight:600; font-variant-numeric:tabular-nums;} .nm-blk .h i{font-style:normal; font-weight:400; color:var(--muted); margin-left:6px;} .nm-blk .d{color:var(--muted); font-variant-numeric:tabular-nums;}
 
 </style>
 </head>
@@ -13486,11 +13487,34 @@ function rowLooksShifted(m){
 
 // skipBlockMinutes: the machine drawer now shows the block minutes in its
 // own "Block utilisation" section, so they are not repeated here.
-function detailBulletsHtml(m, skipBlockMinutes){
+// Every block of the day, as entered (22-Dec-2026). A row without its own time
+// is a further km stretch of the block above it.
+function dayBlocks(m){
+  const out = [];
+  (m.blocks||[]).forEach(b=>{
+    const timed = b.blockAvailedFrom != null || b.durationMinutes != null;
+    if (timed || !out.length) out.push(Object.assign({more: []}, b)); else out[out.length-1].more.push(b);
+  });
+  return out;
+}
+function dayBlocksHtml(m){
+  const B = dayBlocks(m); if (!B.length) return '';
+  const km = b=> (b.locationFrom != null || b.locationTo != null) ? `Km ${[b.locationFrom, b.locationTo].filter(v=> v != null).map(esc).join(' &rarr; ')}` : '';
+  const done = b=> b.actualPerSpell != null ? `progress ${esc(b.actualPerSpell)}` : '';
+  const line = a=> a.filter(Boolean).join(' &middot; ');
+  return `<div class="nm-sec">Blocks worked (${B.length})</div>` + B.map((b, i)=>{
+    const t = [b.blockAvailedFrom, b.blockAvailedTo].filter(v=> v != null).map(fmtHHMM).map(esc).join(' &ndash; ');
+    const mins = b.durationMinutes != null ? `${esc(b.durationMinutes)} min${b.effBlockMinutes != null ? `<i>${esc(b.effBlockMinutes)} effective</i>` : ''}` : '';
+    return `<div class="nm-blk"><div class="h"><b>${i+1}. ${b.blockSection ? esc(b.blockSection) : 'Section not filled'}</b><span>${mins}</span></div>
+      <div class="d">${line([t ? t + ' hrs' : '', km(b), done(b)])}</div>${b.more.map(x=> `<div class="d">${line([x.blockSection ? esc(x.blockSection) : '', km(x), done(x)])}</div>`).join('')}</div>`;
+  }).join('');
+}
+function detailBulletsHtml(m, skipBlockMinutes, skipBlock){
   const rows = [];
-  if (m.block) rows.push(['Block worked', esc(m.block) + (m.line ? ' <span style="color:var(--faint)">('+esc(m.line)+' line)</span>' : '')]);
-  if (m.kmFrom || m.kmTo) rows.push(['Worked at km', `<span class="num">${(m.kmFrom && m.kmTo) ? esc(m.kmFrom)+' &rarr; '+esc(m.kmTo) : esc(m.kmFrom||m.kmTo)}</span>`]);
-  if (m.timeFrom || m.timeTo) rows.push(['Block timing', `<span class="num">${(m.timeFrom && m.timeTo) ? esc(m.timeFrom)+' &ndash; '+esc(m.timeTo) : esc(m.timeFrom||m.timeTo)} hrs</span>`]);
+  if (skipBlock){ if (m.line) rows.push(['Major section', esc(m.line)]); }
+  else if (m.block) rows.push(['Block worked', esc(m.block) + (m.line ? ' <span style="color:var(--faint)">('+esc(m.line)+' line)</span>' : '')]);
+  if (!skipBlock && (m.kmFrom || m.kmTo)) rows.push(['Worked at km', `<span class="num">${(m.kmFrom && m.kmTo) ? esc(m.kmFrom)+' &rarr; '+esc(m.kmTo) : esc(m.kmFrom||m.kmTo)}</span>`]);
+  if (!skipBlock && (m.timeFrom || m.timeTo)) rows.push(['Block timing', `<span class="num">${(m.timeFrom && m.timeTo) ? esc(m.timeFrom)+' &ndash; '+esc(m.timeTo) : esc(m.timeFrom||m.timeTo)} hrs</span>`]);
   if (m.corridorTiming) rows.push(['Corridor block sanctioned', `<span class="num">${esc(m.corridorTiming)}</span>`]);
   if (m.srDen) rows.push(['Section (Sr. DEN)', esc(m.div||'')+' Sr.DEN/'+esc(m.srDen)]);
   if (m.dutyStart || m.dutyEnd) rows.push(['Duty hours', `<span class="num">${(m.dutyStart && m.dutyEnd) ? esc(m.dutyStart)+' &ndash; '+esc(m.dutyEnd) : esc(m.dutyStart||m.dutyEnd)} hrs</span>`]);
@@ -13636,7 +13660,7 @@ function openMachineDrawer(code, idx, date){
     <div class="nm-dstat"><div class="l">${D0.historical ? "That day" : "Today"}</div><div class="v" style="font-size:12.5px;"><span class="nm-stdot" style="background:${ms.c}"></span>${esc(ms.l)}</div></div>
     ${statusStatRow}
   </div>`;
-  const shifted = rowLooksShifted(m);
+  const shifted = rowLooksShifted(m), nBlk = shifted ? 0 : dayBlocks(m).length;
   const dash = '&mdash;';
   let glance = '', util = '', mtd = '';
   if (!shifted){
@@ -13670,13 +13694,13 @@ function openMachineDrawer(code, idx, date){
       + ((m.cumBlockAvailedTotal!=null || m.cumBlockAvailedEffective!=null) ? `<span>Block availed this month</span><b>${esc(m.cumBlockAvailedTotal!=null?m.cumBlockAvailedTotal:'—')} total, ${esc(m.cumBlockAvailedEffective!=null?m.cumBlockAvailedEffective:'—')} effective</b>` : '');
     if (mtdRows) mtd = `<div class="nm-kv" style="margin-top:8px">${mtdRows}</div><div class="nm-note">Month-to-date figures are shown as recorded in the Daily Progress sheet.</div>`;
   }
-  const bullets = shifted ? `<div class="remarktext" style="border-left:3px solid #F59E0B;">Today's block details could not be read correctly from the Daily Progress sheet (its columns appear to have moved), so they are not shown. Work done is shown below as written in the sheet.</div>` : detailBulletsHtml(m, true);
+  const bullets = shifted ? `<div class="remarktext" style="border-left:3px solid #F59E0B;">Today's block details could not be read correctly from the Daily Progress sheet (its columns appear to have moved), so they are not shown. Work done is shown below as written in the sheet.</div>` : detailBulletsHtml(m, true, nBlk > 0);
   const bar = shifted ? '' : progressBarHtml(m);
   const workDone = m.workDone ? `<div class="remarktext"><b>Work done today:</b><br>${esc(m.workDone)}</div>` : '';
   const lastTeamHtml = lastTeamProgressHtml(findProgressMachine(m.machine));
   const f = nmFreshness();
   const worked = (!shifted && m.block && (!m.stabledAt || String(m.block).toUpperCase().indexOf(String(m.stabledAt).toUpperCase()) === -1))
-    ? `<span>Worked at</span><b>${esc(m.block)}${(m.kmFrom||m.kmTo) ? ' km '+esc(m.kmFrom||'')+(m.kmTo?' &rarr; '+esc(m.kmTo):'') : ''}</b>` : '';
+    ? `<span>Worked at</span><b>${esc(m.block)}${(m.kmFrom||m.kmTo) ? ' km '+esc(m.kmFrom||'')+(m.kmTo?' &rarr; '+esc(m.kmTo):'') : ''}${nBlk > 1 ? ` and ${nBlk-1} more (see Blocks worked)` : ''}</b>` : '';
   const loc = `<div class="nm-sec">Location on this map</div><div class="nm-kv">
     ${D0.historical ? `<span>Stabled that day</span><b>${esc(m.stabledAt || 'not recorded')}</b><span>Plotted now at</span><b>${esc(code)} (latest report, ${esc(latestDate)})</b>` : `<span>Plotted at</span><b>${esc(code)}${stationName(st) && st.kind!=='depot' ? ' ('+esc(stationName(st))+')' : ''} &mdash; stabling station from the Daily Progress remark</b>`}
     ${worked}
@@ -13691,8 +13715,8 @@ function openMachineDrawer(code, idx, date){
   else if (NM_SHOW_WORK && w && w.kind === 'yard') workSec = `<div class="nm-sec">Work on the map</div><div class="nm-note" style="margin:0 0 6px">Yard work at ${esc(w.station)}: shown at station level (yard lines and point numbers are not available).</div><button type="button" class="nm-workbtn" data-showwork="1">Show at station on map &rarr;</button>`;
   else if (w && w.reason) workSec = `<div class="nm-sec">Work on the map</div><div class="nm-note" style="margin:0">Not shown: ${esc(w.reason)}.</div>`;
   const progSec = shifted ? '' : `<div class="nm-sec">Progress against target</div>${(bar || mtd) ? bar + mtd : '<div class="nm-note" style="margin-top:0">Progress and target not filled in today\'s Daily Progress for this machine.</div>'}`;
-  openDrawer(esc(m.machine), `Section: ${(!shifted && m.block) ? esc(m.block) : '&mdash;'} &bull; Daily Progress of ${esc(D0.date||'')}${D0.historical ? ' (earlier day)' : ''}`,
-    nav + gotoBtn + stats + glance + util + workSec + progSec + `<div class="nm-sec">Working details</div>` + bullets + workDone + lastTeamHtml + loc);
+  openDrawer(esc(m.machine), `Section: ${(!shifted && m.block) ? esc(m.block) + (nBlk > 1 ? ` and ${nBlk-1} more` : '') : '&mdash;'} &bull; Daily Progress of ${esc(D0.date||'')}${D0.historical ? ' (earlier day)' : ''}`,
+    nav + gotoBtn + stats + glance + util + (shifted ? '' : dayBlocksHtml(m)) + workSec + progSec + `<div class="nm-sec">Working details</div>` + bullets + workDone + lastTeamHtml + loc);
   const B = document.getElementById('nmDBody');
   const backBtn = B.querySelector('[data-backto]');
   if (backBtn) backBtn.addEventListener('click', ()=> openStationDrawer(backBtn.dataset.backto));

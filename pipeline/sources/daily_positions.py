@@ -59,6 +59,10 @@ DETAIL_FIELDS = [
     # daily_progress_sync.gs as [{label, minutes}] (non-zero only). The
     # website already shows these as "Reasons the block was ineffective".
     'lossReasons',
+    # Added 22-Dec-2026: every block (or further km stretch) of a machine
+    # that has more than one row that day, as entered in the sheet. With it,
+    # durationMinutes and effBlockMinutes are the totals of all its blocks.
+    'blocks',
 ]
 
 
