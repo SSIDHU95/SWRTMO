@@ -48,6 +48,7 @@ PART_SPECS = [
     ("actionplan53", ["actionplan53"], None, {"actionPlan53": None}),
     ("unitcost", ["unitcost"], None, {"unitCost": None}),
     ("infra", ["infra"], None, {"infra": None, "infraMap": None}),
+    ("history", ["history"], None, {"failureHistory": None}),
     ("camping", ["camping"], None, {"campingCoaches": None}),
     ("tenders", ["tenders"], None, {"tendersContracts": None}),
     ("indent", ["indent"], None, {"indentPosition": None}),

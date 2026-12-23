@@ -2152,6 +2152,19 @@ td.num,th.num,.num{font-variant-numeric:tabular-nums;}
 body.sb-col #sbar .sb-col-btn{font-size:0;} body.sb-col #sbar .sb-col-btn::after{content:'»'; font-size:13px;}
 body.sb-col #sbar nav.tabs button{justify-content:center !important;}
 @media (max-width:900px){ #sbar .sb-col-btn{display:none;} }
+/* ---- Failure History ---- */
+.fh-two{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:start;} @media (max-width:1100px){.fh-two{grid-template-columns:minmax(0,1fr); gap:0;}}
+.fh-t{width:100%;} .fh-t .n{text-align:right; font-variant-numeric:tabular-nums;} .fh-t tr.is-click{cursor:pointer;} .fh-t .muted{color:var(--muted); font-size:12px;} #fhMore,.drawer .fh-go{margin-top:12px;} .fh-go{margin:0 0 12px !important;}
+.fh-c{display:block !important; cursor:default !important; font-size:13px; line-height:1.5;} .fh-h{display:flex; justify-content:space-between; gap:10px;} .fh-h i{font-style:normal; font-weight:500; color:var(--muted); margin-left:6px;} .fh-h span{font-size:12px; font-weight:600; color:#2455A4; white-space:nowrap;}
+.fh-f{display:flex; flex-wrap:wrap; gap:2px 14px; margin-top:4px; font-size:12px; color:var(--muted); overflow-wrap:anywhere;} .fh-f:empty{display:none;} .fh-f b{color:#1F2937; font-weight:600;} .fh-f b.bad{color:#B42318;} .fh-f b.warn{color:#B45309;} .fh-w{font-size:12px; color:#B45309; margin-top:4px;}
+.fh-x summary{color:#2455A4;} .fh-x summary span{color:var(--ink,#1F2937); font-weight:400; font-size:13px;} .fh-x summary::marker{content:"";} .fh-x[open] summary span{display:none;} .muted .fh-x summary span{color:var(--muted);}
+.fh-t td,.fh-c,.drawer .dct-r > div{overflow-wrap:anywhere;} .fh-more summary{cursor:pointer; color:#2455A4; font-size:12px; font-weight:600;} .fh-chips{display:flex; flex-wrap:wrap; gap:6px;} .fh-chips span{border:1px solid var(--border); border-radius:6px; padding:3px 8px; font-size:12px;}
+.fh-reg .dct .dct-h,.fh-reg .dct .dct-r{grid-template-columns:minmax(0,1.05fr) minmax(0,1.15fr) minmax(0,1fr) !important;} .drawer .fh-w{margin:0 0 10px;}
+.fh-sel{display:flex; flex-wrap:wrap; gap:8px;} .fh-yoy{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2.3fr); gap:18px; align-items:center;} .fh-yoy .fh-t th,.fh-yoy .fh-t td{padding-left:8px !important; padding-right:8px !important;} @media (max-width:1100px){.fh-yoy{grid-template-columns:minmax(0,1fr);}}
+.fh-n{font-size:12px; color:var(--muted); margin-top:6px;}
+.fh-n + .fh-go{margin-top:12px !important;}
+.fh-parts{margin:0 0 12px;} .fh-parts > summary{padding:8px 0;} 
+.fh-p td,.fh-p th{white-space:normal !important;}
 /* ---- Camping Coaches ---- */
 #ccMap{height:58vh; min-height:440px; width:100%; background:#E2E8F0;} #ccMapWrap:fullscreen{background:var(--bg); padding:12px 16px; overflow:hidden;} #ccMapWrap:fullscreen #ccMap{height:calc(100vh - 78px);}
 .cc-mk{position:relative; width:30px; height:30px; border-radius:8px; background:#fff; border:2.5px solid; display:grid; place-items:center; box-shadow:0 1px 4px rgba(15,23,42,.35);} .cc-mk svg{width:19px; height:19px;}
@@ -2527,6 +2540,7 @@ details.dv{background:#fff; border:1px solid var(--border); border-radius:6px; m
   <button data-mod="doubleshift">Double-Shift Roster</button>
   <button data-mod="fleet">Fleet Health</button>
   <button data-mod="actionplan53">53-Point Action Plan</button>
+  <button data-mod="history">Failure History</button>
   <button data-mod="unitcost">Unit Cost</button>
   <button data-mod="infra">Infrastructure Planning</button>
   <button data-mod="camping">Camping Coaches</button>
@@ -2964,6 +2978,28 @@ details.dv{background:#fff; border:1px solid var(--border); border-radius:6px; m
     </div>
   </section>
 
+  <!-- ============ FAILURE HISTORY ============ -->
+  <section class="module" id="mod-history">
+    <div class="card" id="fhEmpty" style="display:none;"><div class="emptynote">Failure records have not been received yet.</div></div>
+    <div id="fhBody">
+      <div class="kpirow" id="fhKpiRow"></div>
+      <div class="fh-two">
+        <div class="card" id="fhSysCard"><div class="cardhead"><div><h3>Failures by System</h3></div></div><div class="chartwrap" style="height:225px"><div id="fhSysChart"></div></div></div>
+        <div class="card" id="fhHisCard"><div class="cardhead"><div><h3>Failures by Year</h3></div></div><div class="chartwrap" style="height:225px"><div id="fhHisChart"></div></div></div>
+      </div>
+      <div class="card" id="fhListCard">
+        <div class="cardhead"><div><h3>Machines</h3></div><button type="button" class="btn" id="fhCsv">Download CSV</button></div>
+        <div class="searchbar"><input type="text" id="fhQ" aria-label="Search machine, failure or part number" placeholder="Search machine, failure or part number"><select id="fhShow" aria-label="Show failures or a part"></select><select id="fhT" aria-label="Machine type"></select><select id="fhD" aria-label="Division"></select><select id="fhF" aria-label="History"><option value="">All machines</option><option value="yes">History filled</option><option value="no">Not filled</option></select></div>
+        <div id="fhTable"></div>
+        <button type="button" class="btn" id="fhMore" hidden></button>
+      </div>
+      <div class="card" id="fhTmcCard">
+        <div class="cardhead"><div><h3>Year on Year, TMC Record</h3></div><div class="fh-sel"><select class="nm-select" id="fhYType" aria-label="Machine type"></select><select class="nm-select" id="fhPeriod" aria-label="Period"><option value="same">Same period</option><option value="full">Full years</option></select></div></div>
+        <div class="fh-yoy"><div class="chartwrap" style="height:225px"><div id="fhYearChart"></div></div><div id="fhYears"></div></div>
+      </div>
+    </div>
+  </section>
+
   <!-- ============ CAMPING COACHES ============ -->
   <section class="module" id="mod-camping">
     <div class="card" id="ccEmpty" style="display:none;"><div class="emptynote">Camping coach records have not been received yet.</div></div>
@@ -3164,13 +3200,6 @@ details.dv{background:#fff; border:1px solid var(--border); border-radius:6px; m
         <div><h3>Live Data Sources</h3><div class="cap">Six Supabase-synced Google Sheets that the live pipeline now fetches but that don't yet have a purpose-built dashboard view of their own &mdash; this tab gives each one an honest first look exactly as the pipeline hands it over, ahead of a future dedicated redesign for any of them</div></div>
       </div>
       <div id="ldsStatusNote"></div>
-    </div>
-
-    <div class="card">
-      <div class="cardhead">
-        <div><h3>Cumulative Failures for TMC Record</h3><div class="cap">Year-by-year cumulative failure data from the &ldquo;CUMULATIVE FAILURES FOR TMC RECORD&rdquo; Google Sheet, one entry per financial year</div></div>
-      </div>
-      <div id="ldsCumulativeFailure"></div>
     </div>
 
     <div class="card">
@@ -4834,7 +4863,9 @@ function openMachineDetailDrawer(machineName, back){
     exceptions: [['issues',1],['last15',1],['month',0],['shortfall',0],['ioh',0]],
     fleet:      [['ioh',1],['issues',0],['month',0],['shortfall',0],['last15',0]],
   };
-  const order = ORDER[ctx] || ORDER.overview;
+  const order = (ORDER[ctx] || ORDER.overview).slice();
+  const fhS = fhDrawerSection(m, back);
+  if (fhS){ SEC.fail = fhS; order.splice(order.findIndex(x=> x[0] === 'issues') + 1, 0, ['fail', ctx === 'history' ? 1 : 0]); }
   let html = attn + machineServiceHtml(m) + kpiHtml;
   order.forEach(([k, open])=>{
     const sct = SEC[k];
@@ -9955,6 +9986,150 @@ function drawCampingCharts(){
   safe('wireCamping', wireCamping); safe('renderCampingKpis', renderCampingKpis); safe('renderCampingOverhaul', renderCampingOverhaul); safe('renderCampingMonths', renderCampingMonths); safe('renderCampingTable', renderCampingTable); safe('renderCampingMap', renderCampingMap);
 }
 
+// ---------------------------------------------------------------------
+// FAILURE HISTORY (23-Dec-2026). Source: DATA.failureHistory
+// (pipeline/sources/machine_history.py). The machine-wise history is the main
+// record. The older TMC record is used for the year-on-year comparison, and for a
+// machine until its history is filled. The two are never added together.
+// ---------------------------------------------------------------------
+let fhAll = false, fhWired = false;
+function fhData(){ return DATA.failureHistory || null; }
+function fhFilled(){ return fhData().machines.filter(m=> m.filled); }
+function fhTmc(y){ return fhData().tmc.filter(r=> !y || r.year === y); }
+function fhNum(v){ return Number.isInteger(v) ? String(v) : (Math.round(v * 10) / 10).toString(); }
+function fhHours(min){ return `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, '0')} min`; }
+function fhCount(rows, f){ const o = {}; rows.forEach(r=>{ const k = f(r) || 'Not stated'; o[k] = (o[k] || 0) + 1; }); return Object.entries(o).sort((a, b)=> b[1] - a[1]); }
+function fhMRow(m, sub, right, fn){ return `<div class="dmachine-card mrow" id="${clickLater(fn, 'fh')}" role="button" tabindex="0"><div class="mr-l"><div class="dmtop"><span class="dmname">${esc(m.machine)}</span><span class="mr-ty">${esc(m.div || '')}</span></div>${sub ? `<div class="dmmeta">${sub}</div>` : ''}</div><div class="mr-r"><b>${right}</b></div></div>`; }
+function fhLong(t){ t = String(t || ''); return t.length <= 170 ? esc(t) : `<details class="fh-more fh-x"><summary><span>${esc(t.slice(0, 150))}&hellip; </span>More</summary>${esc(t)}</details>`; }
+function fhTmcCard(r, name){
+  return `<div class="dmachine-card fh-c"><div class="fh-h"><b>${esc(r.date)}${name ? ` <i>${esc(r.machine)}</i>` : ''}</b><span>${esc(r.cat || 'Not stated')}</span></div><div>${fhLong(r.what)}</div>${r.action ? `<div class="muted">${fhLong(r.action)}</div>` : ''}<div class="fh-f">${[r.mins ? `Block time lost <b>${fhNum(r.mins)} min</b>` : '', r.days ? `Down <b>${fhNum(r.days)} day${r.days === 1 ? '' : 's'}</b>` : '', r.place ? `At <b>${esc(r.place)}</b>` : '', r.supplier ? esc(r.supplier) : ''].filter(Boolean).map(x=> `<span>${x}</span>`).join('')}</div></div>`;
+}
+function fhFailCard(f, name){
+  const t = f.tmc != null ? fhData().tmc[f.tmc] : null;
+  return `<div class="dmachine-card fh-c"><div class="fh-h"><b>${esc(f.date || 'Date not filled')}${name ? ` <i>${esc(name)}</i>` : ''}</b><span>${esc(f.group)}</span></div><div>${fhLong(f.what || 'Not described')}</div>${f.action ? `<div class="muted">${fhLong(f.action)}</div>` : ''}<div class="fh-f">${[f.days ? `Down <b>${fhNum(f.days)} day${f.days === 1 ? '' : 's'}</b>` : '', f.block === 'yes' ? '<b class="bad">In block</b>' : '', f.repeat ? '<b class="warn">Repeat</b>' : '', f.part ? `Part <b>${fhLong(f.part)}</b>` : '', t && t.mins ? `Block time lost <b>${fhNum(t.mins)} min</b>` : '', t ? 'Also in TMC record' : ''].filter(Boolean).map(x=> `<span>${x}</span>`).join('')}</div>${f.check ? `<div class="fh-w">${esc(f.check)}</div>` : ''}</div>`;
+}
+// Long lists: 15 at first, the rest on request.
+function fhList(id, cards){ setTimeout(()=>{ const b = document.getElementById(id + 'B'); if (b) b.addEventListener('click', ()=>{ document.getElementById(id).innerHTML = cards.join(''); b.remove(); }); }, 0); return `<div id="${id}">${cards.slice(0, 15).join('') || '<div class="emptynote">No failure matches.</div>'}</div>${cards.length > 15 ? `<button type="button" class="btn" id="${id}B">Show all ${cards.length}</button>` : ''}`; }
+
+function openFailureHistoryDrawer(key, back, sys){
+  const d = fhData(), m = d.machines.find(x=> x.key === key); if (!m) return;
+  const self = ()=> openFailureHistoryDrawer(key, back, sys), F = m.failures || [], c = m.count, tm = m.tmc.map(i=> d.tmc[i]).reverse(), used = new Set(F.map(f=> f.tmc)), only = m.tmc.filter(i=> !used.has(i)).map(i=> d.tmc[i]).reverse();
+  let go = null; try { go = m.fleetName && DATA.progress ? openKnownMachine(m.fleetName, ['Back to failure history', self]) : null; } catch(e){}
+  const sy = fhCount(F, f=> f.group), pick = sys ? F.filter(f=> f.group === sys) : F, reg = (m.register || []).filter(r=> r.entries.length);
+  const html = (back ? backBtn(back[0], back[1]) : '') + (m.filled ? statRow([{l:'Failures', v: c.all}, {l:'In block', v: c.block}, {l:'Repeat', v: c.repeat}, {l:'Down days', v: fhNum(c.days)}]) : statRow([{l:'TMC record', v: tm.length}, {l:'Block time lost', v: fhLost(tm)}])) +
+    (go ? `<button type="button" class="btn fh-go" id="${clickLater(go, 'fg')}">Open ${esc(m.machine)}</button>` : '') +
+    (m.filled ? '' : '<div class="fh-w">History of this machine is not filled in the sheet yet.</div>') +
+    (reg.length ? dsec('fhReg', 'Parts and Servicing', `${reg.length} items`, fhRegHtml(reg), !sys) : '') +
+    (F.length ? dsec('fhFail', 'Failures', `${F.length} since ${Math.min(...F.filter(f=> f.year).map(f=> f.year))}`, `<div class="dsub-nav">${[['', F.length], ...sy].map(([k, n])=> `<button type="button" class="dchip${(sys || '') === k ? ' active' : ''}" id="${clickLater(()=> openFailureHistoryDrawer(key, back, k), 'fs')}">${esc(k || 'All')} ${n}</button>`).join('')}</div>` + fhList('fhL1', pick.map(f=> fhFailCard(f))), true) : '') +
+    (tm.length ? dsec('fhYoy', 'Year on Year', '', fhMachineYears(tm), !F.length) : '') +
+    (only.length ? dsec('fhTmc', F.length ? 'In TMC Record, not in history' : 'TMC Record', `${only.length} since ${d.years[0]}`, fhList('fhL2', only.map(r=> fhTmcCard(r))), !F.length) : '');
+  openDrawer(m.machine, [m.type, m.div, m.commissioned ? 'commissioned ' + m.commissioned.slice(3) : ''].filter(Boolean).map(esc).join(' &bull; '), html || '<div class="emptynote">No failure recorded.</div>');
+}
+// The tab's own permission also decides the machine drawer: a login that cannot open
+// Failure History sees nothing of it anywhere else.
+function fhAllowed(){ return !!fhData() && (typeof tabAllowed !== 'function' || tabAllowed('history')) && (typeof widgetAllowed !== 'function' || widgetAllowed('history', 'machines')); }
+function fhLost(r){ return !r.length ? '—' : r.some(x=> x.mins != null) ? fhHours(r.reduce((a, x)=> a + (x.mins || 0), 0)) : 'Not filled'; }
+function fhMachineYears(rows){
+  const cut = fhCutoff(), R = fhData().years.map(y=> [y, rows.filter(r=>{ const d = fhDay(r); return r.year === y && (!d || d[0] !== y || d[1] <= cut); })]).reverse();
+  return `<div class="tblwrap"><table class="fh-t"><thead><tr><th>TMC record</th><th class="n">Failures</th><th class="n">Block time lost</th></tr></thead><tbody>${R.map(([y, r])=> `<tr><td><b>${esc(y)}</b></td><td class="n">${r.length}</td><td class="n">${fhLost(r)}</td></tr>`).join('')}</tbody></table></div><div class="fh-n">1 Jan to ${fhMonthDay(cut)} of each year</div>`;
+}
+// Parts and servicing: last date and engine hours of each item, earlier ones on request.
+function fhRegHtml(reg){
+  return '<div class="fh-reg">' + dcTable([{h:'Item', w:'minmax(0,1.05fr)'}, {h:'Last done', w:'minmax(0,1.15fr)'}, {h:'Engine hours', w:'minmax(0,1fr)'}], reg.map(r=> [[`<b>${esc(r.item)}</b>`, esc(r.entries[0][0] || '—') + (r.entries.length > 1 ? `<details class="fh-more"><summary>${r.entries.length - 1} earlier</summary>${r.entries.slice(1).map(e=> `<div>${esc(e[0] || '—')}${e[1] ? `<small>${esc(e[1])}</small>` : ''}</div>`).join('')}</details>` : ''), esc(r.entries[0][1] || '—')]])) + '</div>';
+}
+// Section of the common machine drawer.
+function fhDrawerSection(m, back){
+  if (!fhAllowed()) return null;
+  const d = fhData(), h = d.machines.find(x=> x.fleetName === m.machine); if (!h || !(h.filled || h.tmc.length)) return null;
+  const c = h.count, T = h.tmc.map(i=> d.tmc[i]), reg = (h.register || []).filter(r=> r.entries.length), ys = h.filled ? h.failures.filter(f=> f.year).map(f=> f.year) : [];
+  return {title:'Failure History', sum: h.filled ? `${c.all}${ys.length ? ' since ' + Math.min(...ys) : ''}` : `${T.length} since ${d.years[0]}`,
+    html: (h.filled ? statRow([{l:'Failures', v: c.all}, {l:'In block', v: c.block}, {l:'Repeat', v: c.repeat}, {l:'Down days', v: fhNum(c.days)}]) + h.failures.slice(0, 2).map(f=> fhFailCard(f)).join('') : T.slice(-2).reverse().map(r=> fhTmcCard(r)).join('')) + (reg.length ? `<details class="fh-more fh-parts"><summary>Parts and servicing (${reg.length})</summary>${fhRegHtml(reg)}</details>` : '') + (T.length ? fhMachineYears(T) : '') +
+      `<button type="button" class="btn fh-go" id="${clickLater(()=> openFailureHistoryDrawer(h.key, ['Back to ' + m.machine, ()=> openMachineDetailDrawer(m.machine, back)]), 'fd')}">Full failure history</button>`};
+}
+function openFhFailuresDrawer(title, test, by){
+  const v = f=> by ? f.reduce((a, x)=> a + by(x), 0) : f.length;
+  const list = fhFilled().map(m=> [m, m.failures.filter(test)]).filter(x=> x[1].length).sort((a, b)=> v(b[1]) - v(a[1])), self = ()=> openFhFailuresDrawer(title, test, by);
+  openDrawer(title, `${list.reduce((a, x)=> a + x[1].length, 0)} failures on ${list.length} machines`, list.map(([m, f])=> fhMRow(m, fhCount(f, x=> x.group).map(([k, n])=> `${esc(k)} ${n}`).join(' &bull; '), fhNum(v(f)), ()=> openDrawer(`${title}, ${m.machine}`, `${f.length} failures`, backBtn('Back to ' + title, self) + fhList('fhL3', f.map(x=> fhFailCard(x)))))).join('') || '<div class="emptynote">None recorded.</div>');
+}
+function openFhTmcDrawer(y, rows){
+  const t = `TMC Record, ${y}`, self = ()=> openFhTmcDrawer(y, rows), ix = fhIndex(), by = new Map();
+  rows.forEach(r=>{ const m = ix.get(r); if (!by.has(m)) by.set(m, []); by.get(m).push(r); });
+  openDrawer(t, `${rows.length} failures`, [...by].sort((a, b)=> b[1].length - a[1].length).map(([m, a])=>{ const min = a.reduce((s, r)=> s + (r.mins || 0), 0); return fhMRow(m, fhCount(a, r=> r.cat).map(([k, n])=> `${esc(k)} ${n}`).join(' &bull; ') + (min ? ` &bull; ${fhHours(min)} lost` : ''), a.length, ()=> openDrawer(`${m.machine}, ${y}`, `${a.length} in the TMC record`, backBtn('Back to ' + t, self) + breakRow('Full failure history', '', '', null, ()=> openFailureHistoryDrawer(m.key, ['Back to ' + t, self])) + fhList('fhL4', a.slice().reverse().map(r=> fhTmcCard(r))))); }).join('') || '<div class="emptynote">No failure recorded.</div>');
+}
+function openFhFilledDrawer(){
+  const d = fhData(), a = fhFilled(), b = d.machines.filter(m=> !m.filled && m.fleetName), self = openFhFilledDrawer;
+  openDrawer('Machine Histories', `${a.length} of ${a.length + b.length} machines filled`, a.map(m=> fhMRow(m, `${m.register.filter(r=> r.entries.length).length} register items`, m.count.all, ()=> openFailureHistoryDrawer(m.key, ['Back to machine histories', self]))).join('') + dsec('fhNot', 'Not filled yet', String(b.length), `<div class="fh-chips">${b.map(m=> `<span>${esc(m.machine)}</span>`).join('')}</div>`, false));
+}
+function renderFhKpis(){
+  const d = fhData(), A = fhFilled(), s = f=> A.reduce((a, m)=> a + m.count[f], 0), t = 'Failures Recorded', k = [];
+  if (A.length) k.push(['Machine Histories', `${A.length}<span class="of"> of ${d.machines.filter(m=> m.fleetName).length}</span>`, openFhFilledDrawer], [t, s('all'), ()=> openFhFailuresDrawer(t, ()=> true)], ['In Block', s('block'), ()=> openFhFailuresDrawer('In Block', f=> f.block === 'yes')], ['Repeat Failures', s('repeat'), ()=> openFhFailuresDrawer('Repeat Failures', f=> f.repeat)], ['Down Days', fhNum(s('days')), ()=> openFhFailuresDrawer('Down Days', f=> f.days > 0, f=> f.days)]);
+  const r = document.getElementById('fhKpiRow'); r.innerHTML = k.map(x=> `<div class="kpi" role="button" tabindex="0"><div class="lbl">${x[0]}</div><div class="val">${x[1]}</div></div>`).join('');
+  Array.from(r.children).forEach((e, i)=> e.addEventListener('click', k[i][2]));
+}
+// Year on year, from the TMC record. The current year is not over, so by default every
+// year is counted only up to the same day as the last entry of the current year.
+const FH_YCOL = ['Mechanical','Electrical','Hydraulic','Pneumatic'];
+function fhDay(r){ const m = /^(\d\d)\.(\d\d)\.(\d{4})$/.exec(r.date); return m ? [m[3], m[2] + m[1]] : null; }
+function fhCutoff(){ const y = fhData().years.slice(-1)[0]; return fhTmc(y).map(fhDay).filter(x=> x && x[0] === y).map(x=> x[1]).sort().pop() || '1231'; }
+function fhYearRows(y){
+  const cut = document.getElementById('fhPeriod').value === 'same' ? fhCutoff() : '1231', ty = document.getElementById('fhYType').value, ix = fhIndex();
+  return fhTmc(y).filter(r=>{ const d = fhDay(r); return (!d || d[0] !== y || d[1] <= cut) && (!ty || (ix.get(r) || {}).type === ty); });
+}
+function fhIndex(){ if (!fhIndex.m){ fhIndex.m = new Map(); const d = fhData(); d.machines.forEach(m=> m.tmc.forEach(i=> fhIndex.m.set(d.tmc[i], m))); } return fhIndex.m; }
+function fhMonthDay(c){ return +c.slice(2) + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+c.slice(0, 2) - 1]; }
+function renderFhYears(){
+  const d = fhData(), card = document.getElementById('fhTmcCard'), h = document.getElementById('fhYears'); card.style.display = d.years.length ? '' : 'none'; if (!d.years.length) return;
+  const p = document.getElementById('fhPeriod'); p.options[0].textContent = `1 Jan to ${fhMonthDay(fhCutoff())}, each year`;
+  const R = d.years.map(y=>{ const r = fhYearRows(y), c = FH_YCOL.map(k=> r.filter(x=> x.cat === k)); return {y, r, c, o: r.filter(x=> !FH_YCOL.includes(x.cat)), min: r.reduce((a, x)=> a + (x.mins || 0), 0)}; });
+  const chg = (a, b)=>{ if (b == null) return '—'; if (!b) return a ? 'new' : '0%'; const v = Math.round((a - b) / b * 100); return `<b class="${v > 0 ? 'bad' : v < 0 ? 'good' : ''}">${v > 0 ? '+' : v < 0 ? '&minus;' : ''}${Math.abs(v)}%</b>`; };
+  svgBar(document.getElementById('fhYearChart'), {labels: R.map(x=> x.y), horizontal: true, showValues: true, series: [{label:'Failures', data: R.map(x=> x.r.length), color: cssVar('--ch-actual') || '#2455A4'}], onBarClick: i=> openFhTmcDrawer(R[i].y, R[i].r)});
+  h.innerHTML = `<div class="tblwrap"><table class="fh-t"><thead><tr><th>Year</th><th class="n">Failures</th><th class="n">Change</th>${FH_YCOL.map(k=> `<th class="n">${k}</th>`).join('')}<th class="n">Other</th><th class="n">Block time lost</th><th class="n">Change</th></tr></thead><tbody>` + R.map((x, i)=> ({x, i, b: R[i - 1]})).reverse().map(({x, i, b})=> `<tr class="is-click" tabindex="0" role="button" data-i="${i}"><td><b>${esc(x.y)}</b></td><td class="n"><b>${x.r.length}</b></td><td class="n">${chg(x.r.length, b && b.r.length)}</td>${x.c.map(c=> `<td class="n">${c.length}</td>`).join('')}<td class="n">${x.o.length}</td><td class="n">${fhLost(x.r)}</td><td class="n">${chg(x.min, b && b.min)}</td></tr>`).join('') + '</tbody></table></div>';
+  h.querySelectorAll('tr.is-click').forEach(e=> e.addEventListener('click', ()=> openFhTmcDrawer(R[+e.dataset.i].y, R[+e.dataset.i].r)));
+}
+function renderFhCharts(){
+  const F = fhFilled().flatMap(m=> m.failures), g = fhCount(F, f=> f.group), Y = {}; F.forEach(f=>{ if (f.year) Y[f.year] = (Y[f.year] || 0) + 1; });
+  const col = cssVar('--ch-actual') || '#2455A4', ys = Object.keys(Y).sort().slice(-10);
+  ['fhSysCard','fhHisCard'].forEach(i=> document.getElementById(i).style.display = F.length ? '' : 'none'); if (!F.length) return;
+  svgBar(document.getElementById('fhSysChart'), {labels: g.map(x=> x[0]), horizontal: true, showValues: true, series: [{label:'Failures', data: g.map(x=> x[1]), color: col}], onBarClick: i=> openFhFailuresDrawer(g[i][0] + ' Failures', f=> f.group === g[i][0])});
+  svgBar(document.getElementById('fhHisChart'), {labels: ys, horizontal: true, showValues: true, series: [{label:'Failures', data: ys.map(y=> Y[y]), color: col}], onBarClick: i=> openFhFailuresDrawer('Failures in ' + ys[i], f=> f.year === +ys[i])});
+}
+function fhRows(){
+  const v = i=> document.getElementById(i).value, q = v('fhQ').trim().toLowerCase();
+  return fhData().machines.filter(m=> (!v('fhT') || m.type === v('fhT')) && (!v('fhD') || m.div === v('fhD')) && (!v('fhF') || (v('fhF') === 'yes') === m.filled) && (!q || [m.machine, m.type, ...(m.failures || []).map(f=> f.what + ' ' + f.action + ' ' + f.part), ...(m.register || []).flatMap(r=> r.entries.flat()), ...(m.filled ? [] : m.tmc.map(i=> fhData().tmc[i].what))].join(' ').toLowerCase().includes(q)))
+    .sort((a, b)=> (b.filled - a.filled) || ((b.count || {}).all || 0) - ((a.count || {}).all || 0)).map(m=> ({m}));
+}
+function fhPartRows(item){ return fhRows().map(({m})=> [m, (m.register || []).find(r=> r.item === item)]).filter(x=> x[1]); }
+function renderFhPart(item){
+  const rows = fhPartRows(item), show = fhAll ? rows : rows.slice(0, 12), h = document.getElementById('fhTable'), e = (r, i)=> r.entries[i] || [];
+  h.innerHTML = `<div class="tblwrap"><table class="fh-t fh-p"><thead><tr><th>Machine</th><th>Type</th><th>Division</th><th>${esc(item)}, last done</th><th>Engine hours</th><th>Before that</th></tr></thead><tbody>${show.map(([m, r], i)=> `<tr class="is-click" tabindex="0" role="button" data-i="${i}"><td><b>${esc(m.machine)}</b></td><td>${esc(m.type || '—')}</td><td>${esc(m.div || '—')}</td><td>${esc(e(r, 0)[0] || 'Not filled')}</td><td>${esc(e(r, 0)[1] || '—')}</td><td>${esc(e(r, 1)[0] || '—')}</td></tr>`).join('')}</tbody></table></div>${rows.length ? '' : '<div class="emptynote">No machine matches this filter.</div>'}`;
+  h.querySelectorAll('tr.is-click').forEach(x=> x.addEventListener('click', ()=> openFailureHistoryDrawer(show[+x.dataset.i][0].key)));
+  const b = document.getElementById('fhMore'); b.hidden = rows.length <= 12; b.textContent = fhAll ? 'Show fewer' : `Show all ${rows.length}`;
+}
+function renderFhTable(){
+  const item = document.getElementById('fhShow').value; if (item) return renderFhPart(item);
+  const rows = fhRows(), show = fhAll ? rows : rows.slice(0, 12), n = x=> x == null ? '—' : fhNum(x), h = document.getElementById('fhTable');
+  h.innerHTML = `<div class="tblwrap"><table class="fh-t"><thead><tr><th>Machine</th><th>Type</th><th>Division</th><th class="n">Failures</th><th class="n">In block</th><th class="n">Repeat</th><th class="n">Down days</th><th>Last failure</th></tr></thead><tbody>${show.map(({m}, i)=>{ const c = m.count || {}; return `<tr class="is-click" tabindex="0" role="button" data-i="${i}"><td><b>${esc(m.machine)}</b></td><td>${esc(m.type || '—')}</td><td>${esc(m.div || '—')}</td><td class="n">${m.filled ? c.all : '<span class="muted">Not filled</span>'}</td><td class="n">${n(c.block)}</td><td class="n">${n(c.repeat)}</td><td class="n">${n(c.days)}</td><td>${esc(m.last || '—')}</td></tr>`; }).join('')}</tbody></table></div>${rows.length ? '' : '<div class="emptynote">No machine matches this filter.</div>'}`;
+  h.querySelectorAll('tr.is-click').forEach(e=> e.addEventListener('click', ()=> openFailureHistoryDrawer(show[+e.dataset.i].m.key)));
+  const b = document.getElementById('fhMore'); b.hidden = rows.length <= 12; b.textContent = fhAll ? 'Show fewer' : `Show all ${rows.length}`;
+}
+function drawFailureHistory(){
+  const d = fhData(), has = !!(d && d.machines && (d.tmc.length || fhFilled().length));
+  document.getElementById('fhEmpty').style.display = has ? 'none' : ''; document.getElementById('fhBody').style.display = has ? '' : 'none'; if (!has) return;
+  if (!fhWired){ fhWired = true;
+    const o = (id, all, v)=> document.getElementById(id).innerHTML = `<option value="">${all}</option>` + v.map(x=> `<option value="${esc(x)}">${esc(DIV_LABEL[x] || x)}</option>`).join('');
+    o('fhT', 'All types', [...new Set(d.machines.map(m=> m.type).filter(Boolean))].sort()); o('fhD', 'All divisions', ['MYS','SBC','UBL']);
+    { const it = [...new Set(fhFilled().flatMap(m=> m.register.map(r=> r.item)))].filter(x=> !/second entry/.test(x)), g = document.getElementById('fhShow'); g.innerHTML = '<option value="">Show: Failures</option>' + it.map(x=> `<option value="${esc(x)}">Show: ${esc(x)}</option>`).join(''); g.style.display = it.length ? '' : 'none'; }
+    ['fhShow','fhQ','fhT','fhD','fhF'].forEach(i=> document.getElementById(i).addEventListener('input', ()=>{ fhAll = false; renderFhTable(); }));
+    document.getElementById('fhMore').addEventListener('click', ()=>{ fhAll = !fhAll; renderFhTable(); });
+    o('fhYType', 'All machine types', [...new Set(d.tmc.map(r=> (fhIndex().get(r) || {}).type).filter(Boolean))].sort()); ['fhPeriod','fhYType'].forEach(i=> document.getElementById(i).addEventListener('change', renderFhYears));
+    document.getElementById('fhCsv').addEventListener('click', e=>{ const b = e.currentTarget, item = document.getElementById('fhShow').value;
+      if (item){ saveBlob('machine-parts-and-servicing.csv', new Blob([tableToCsv(['Machine','Type','Division','Item','Date','Engine hours'], fhPartRows(item).flatMap(([m, r])=> (r.entries.length ? r.entries : [['', '']]).map(x=> [m.machine, m.type, m.div, item, x[0], x[1]])))], {type:'text/csv'})).then(r=>{ if (!r.ok) flashNear(b, 'download unavailable here'); }); return; }
+      const R = fhRows().filter(x=> x.m.filled).flatMap(({m})=> m.failures.map(f=> [m.machine, m.div, f.group, f.date, f.fixed, f.days ?? '', f.block, f.what, f.action, f.part, f.repeat ? 'Yes' : 'No', f.tmc != null ? 'Yes' : '', f.check || '']));
+      saveBlob('machine-failure-history.csv', new Blob([tableToCsv(['Machine','Division','System','Date of failure','Date of rectification','Down days','In block','Failure','Action taken','Part number','Repeat','Also in TMC record','Date to be checked'], R)], {type:'text/csv'})).then(r=>{ if (!r.ok) flashNear(b, 'download unavailable here'); }); });
+  }
+  safe('renderFhKpis', renderFhKpis); safe('renderFhCharts', renderFhCharts); safe('renderFhYears', renderFhYears); safe('renderFhTable', renderFhTable);
+}
+
 function drawInfraCharts(){
   renderSrdenBannerInto('infra', {
     heading: 'Sr.DEN Alert — Sidings &amp; Rest Houses',
@@ -11496,49 +11671,6 @@ const LDS_CF_COLS = [
   {keys:['Duration'], label:'Duration', num:true},
   {keys:['Place of Attended'], label:'Place of Attended', num:false},
 ];
-let ldsCfYear = null;
-function ldsSectionCumulativeFailure(raw){
-  const host = document.getElementById('ldsCumulativeFailure');
-  if (!host) return;
-  const years = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? Object.keys(raw).filter(y=>Array.isArray(raw[y])) : [];
-  if (!years.length){ host.innerHTML = ldsWaitingNote('Cumulative Failures for TMC Record'); return; }
-  const sortedYears = years.slice().sort((a,b)=>{
-    const an = parseInt(a,10), bn = parseInt(b,10);
-    if (!isNaN(an) && !isNaN(bn)) return bn-an;
-    if (!isNaN(an)) return -1;
-    if (!isNaN(bn)) return 1;
-    return String(b).localeCompare(String(a));
-  });
-  if (!sortedYears.includes(ldsCfYear)) ldsCfYear = sortedYears[0];
-  host.innerHTML = `
-    ${subNavHtml('ldsCfYearNav', sortedYears, sortedYears.indexOf(ldsCfYear))}
-    <div class="dstat-row" style="margin-bottom:12px;" id="ldsCfStats"></div>
-    <div class="searchbar"><select id="ldsCfCatFilter"><option value="">All categories</option></select></div>
-    <div id="ldsCfTableHost"></div>
-  `;
-  const statsEl = document.getElementById('ldsCfStats');
-  const catSel = document.getElementById('ldsCfCatFilter');
-  const catCol = {get:r=>ldsPick(r,['Broad Category'])};
-  function renderTable(){
-    const rows = Array.isArray(raw[ldsCfYear]) ? raw[ldsCfYear] : [];
-    const catVal = catSel.value;
-    const filtered = catVal ? rows.filter(r=> ldsCellText(catCol.get(r))===catVal) : rows;
-    const cols = ldsColumnsFromDefs(LDS_CF_COLS);
-    ldsRenderTable('ldsCfTableHost', cols, filtered, {placeholder:'Search supplier, machine, details...', emptyText:'No failure records match your search.', maxHeight:'55vh'});
-  }
-  function paint(){
-    const rows = Array.isArray(raw[ldsCfYear]) ? raw[ldsCfYear] : [];
-    statsEl.innerHTML = `<div class="dstat"><div class="l">Year</div><div class="v">${esc(ldsCfYear)}</div></div><div class="dstat"><div class="l">Failure records</div><div class="v">${rows.length}</div></div>`;
-    const cats = Array.from(new Set(rows.map(r=>ldsCellText(catCol.get(r))).filter(Boolean))).sort();
-    const prevVal = catSel.value;
-    catSel.innerHTML = `<option value="">All categories</option>` + cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
-    catSel.value = cats.includes(prevVal) ? prevVal : '';
-    renderTable();
-  }
-  catSel.addEventListener('change', renderTable);
-  wireSubNav('ldsCfYearNav', idx=>{ ldsCfYear = sortedYears[idx]; paint(); });
-  paint();
-}
 function ldsSectionDailyPositions(dp){
   const host = document.getElementById('ldsDailyPositions');
   if (!host) return;
@@ -11901,7 +12033,6 @@ function drawLiveSourcesCharts(){
       ? '<div class="cap">Live feed from Supabase &mdash; each card below reflects whatever the pipeline last pushed.</div>'
       : '<div class="emptynote">The new live-pipeline sources are not connected on this deployment yet. Every card below will switch from this placeholder to real data automatically the first time the pipeline runs successfully against live Supabase credentials &mdash; no further changes will be needed here.</div>';
   }
-  safe('lds:cumulativeFailure', ()=>ldsSectionCumulativeFailure(raw && raw.cumulativeFailure));
   safe('lds:dailyPositions', ()=>ldsSectionDailyPositions(raw && raw.dailyPositions));
   safe('lds:hqSummary', ()=>ldsSectionHqSummary(raw && raw.hqSummary));
   safe('lds:monthlyMachine', ()=>ldsSectionMonthlyMachine(raw && raw.monthlyMachine));
@@ -11937,6 +12068,7 @@ const chartDrawers = {
   unitcost: drawUcCharts,
   infra: drawInfraCharts,
   camping: drawCampingCharts,
+  history: drawFailureHistory,
   tenders: drawTcCharts,
   indent: drawIpCharts,
   livesources: drawLiveSourcesCharts,
@@ -12273,6 +12405,13 @@ const WIDGET_ELEMENT_IDS = {
     sidingTarget: ['infraSidingTargetChart'],
     responsibility: ['infraRespChart'],
   },
+  history: {
+    kpis: ['fhKpiRow'],
+    bySystem: ['fhSysCard'],
+    byYear: ['fhHisCard'],
+    fleetRecord: ['fhTmcCard'],
+    machines: ['fhListCard'],
+  },
   camping: {
     kpis: ['ccKpiRow'],
     map: ['ccMapCard'],
@@ -12290,7 +12429,6 @@ const WIDGET_ELEMENT_IDS = {
     stages: ['ipStageGrid'],
   },
   livesources: {
-    cumulativeFailure: ['ldsCumulativeFailure'],
     dailyPositions: ['ldsDailyPositions'],
     hqSummary: ['ldsHqSummary'],
     monthlyMachine: ['ldsMonthlyMachine'],
@@ -12565,7 +12703,7 @@ let DATA_PARTS = null;   // Set of part names received; null = old full payload 
 const TAB_PARTS = {
   overview:'ops', progress:'ops', shortfall:'ops', exceptions:'ops', fleet:'ops',
   doubleshift:'doubleshift', actionplan53:'actionplan53', unitcost:'unitcost',
-  infra:'infra', camping:'camping', tenders:'tenders', indent:'indent', livesources:'raw_other',
+  infra:'infra', camping:'camping', history:'history', tenders:'tenders', indent:'indent', livesources:'raw_other',
 };
 function mergeDataParts(rows){
   const out = {};
@@ -14231,6 +14369,7 @@ window.NM = { closeDrawer, initMap, focusStation, setData: function(d){
     {mod:'actionplan53', label:'53-Point Action Plan', names:['53 point action plan','53-point action plan','action plan 53','action plan']},
     {mod:'unitcost', label:'Unit Cost', names:['unit cost','daily cost']},
     {mod:'infra', label:'Infrastructure Planning', names:['infrastructure planning','infrastructure','infra','sidings','rest house']},
+    {mod:'history', label:'Failure History', names:['failure history','machine history','history register','failures']},
     {mod:'camping', label:'Camping Coaches', names:['camping coaches','camping coach','coaches']},
     {mod:'tenders', label:'Tenders & Contracts', names:['tenders and contracts','tenders','contracts','tender']},
     {mod:'indent', label:'Indent Position', names:['indent position','indent']},
@@ -15742,9 +15881,9 @@ window.SAMDECK = (function(){
   function excRows(ctx){ return ((DATA.exceptions||{}).latest||[]).filter(e=> rowIn(ctx, e.Machine, e.Division, e.SrDEN)); }
   function fleetEvents(ctx){ const cy = ((DATA.fleet||{}).iohPohSchedule||{}).currentYear; return cy ? (cy.events||[]).filter(x=> rowIn(ctx, x.machine, x.division, x.srden)) : []; }
   function failures(ctx){
-    const cf = ((DATA.rawSources||{}).cumulativeFailure)||{};
-    const yrs = Object.keys(cf).sort(); const y = yrs[yrs.length-1]; if (!y) return [];
-    return (cf[y]||[]).filter(r=> r && r.Machine && rowIn(ctx, r.Machine, null, null));
+    const h = DATA.failureHistory; if (!h || !h.years || !h.years.length) return [];
+    const y = h.years[h.years.length-1];
+    return h.tmc.filter(r=> r.year === y).map(r=> ({Machine: r.machine, 'Broad Category': r.cat, 'No of Days': r.days, 'Date of Failure': r.date})).filter(r=> r && r.Machine && rowIn(ctx, r.Machine, null, null));
   }
 
   // ------------------------------------------------------------ topics
@@ -16172,12 +16311,12 @@ window.SAMDECK = (function(){
       return out; },
   });
 
-  SECTIONS.push({id:'livesources', tab:'livesources', kind:'machine', label:'Machine failures (Live Data Sources)', options:[['cats','Failures by category (chart)',true],['top','Machines with most failure days (table)',true],['improve','How it can be improved',true]],
+  SECTIONS.push({id:'livesources', tab:'history', kind:'machine', label:'Machine failures (Failure History)', options:[['cats','Failures by category (chart)',true],['top','Machines with most failure days (table)',true],['improve','How it can be improved',true]],
     plan(ctx, o){ const f = failures(ctx); if (!f.length) return []; const out = [];
       if (o.cats) out.push({title:'Machine failures by category', make:(p,c)=>{
         const by = {}; f.forEach(r=>{ const k = r['Broad Category'] || 'Other'; by[k] = by[k] || {n:0, d:0}; by[k].n++; by[k].d += Number(r['No of Days'])||0; });
         const rows = Object.entries(by).sort((a,b)=>b[1].d-a[1].d);
-        slideChart(p, c, 'Machine failures this year, by category', rows.map(r=>r[0]), [{name:'Days lost', values: rows.map(r=>r[1].d), color:'475569'}], {horizontal:true, fmt:'0', side: rows.map(r=>`${r[0]}: ${r[1].n} failure(s)`).join('\n'), note:'From the Cumulative Failure sheet (Live Data Sources).'});
+        slideChart(p, c, 'Machine failures this year, by category', rows.map(r=>r[0]), [{name:'Days lost', values: rows.map(r=>r[1].d), color:'475569'}], {horizontal:true, fmt:'0', side: rows.map(r=>`${r[0]}: ${r[1].n} failure(s)`).join('\n'), note:'From the TMC failure record (Failure History).'});
       }});
       if (o.top) out.push({title:'Machines with most failure days', make:(p,c)=>{
         const by = {}; f.forEach(r=>{ const k = r.Machine; by[k] = by[k] || {n:0, d:0, last:''}; by[k].n++; by[k].d += Number(r['No of Days'])||0; by[k].last = r['Date of Failure'] || by[k].last; });
@@ -16201,7 +16340,7 @@ window.SAMDECK = (function(){
     if (allowed('fleet')){ const ev = fleetEvents(ctx), od = ev.filter(z=>z.status==='Overdue for Release'); if (od.length) pts.push([`IOH/POH overdue for release: ${od.map(z=>z.machine).join(', ')}.`, '2F6F6A']); }
     if (allowed('doubleshift')){ const D = (DATA.fleet||{}).doubleShift; if (D){ const o = (D.over12hRecords||[]).filter(z=>rowIn(ctx, z.machine, z.div, z.srdenKey, z.machineType)); if (o.length) pts.push([`Double shift: ${o.length} shift(s) longer than 12 hours.`, 'A07A4A']); } }
     if (allowed('infra') && ctx.srden && typeof infraAlertStatsForSrden==='function'){ const st = infraAlertStatsForSrden(ctx.srden); if (st.count) pts.push([`Sidings / rest houses: ${st.proposedCount} proposal(s) awaiting sanction, ${st.sanctionedCount} sanctioned work(s) in progress.`, '7F96B8']); }
-    if (allowed('livesources')){ const f = failures(ctx); if (f.length) pts.push([`Failures this year: ${f.length}, ${n(f.reduce((s,r)=>s+(Number(r['No of Days'])||0),0),0)} days lost.`, '475569']); }
+    if (allowed('history')){ const f = failures(ctx); if (f.length) pts.push([`Failures this year: ${f.length}, ${n(f.reduce((s,r)=>s+(Number(r['No of Days'])||0),0),0)} days lost.`, '475569']); }
     return pts;
   }
   SECTIONS.push({id:'discussion', tab:null, kind:'machine', label:'Points for discussion & way forward', options:[['points','Points for discussion (all tabs)',true],['ideas','How things can be improved (all tabs)',true]],
@@ -16389,7 +16528,7 @@ document.getElementById('tabNav').addEventListener('click', ()=>{ if (document.f
     shortfall:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>', exceptions:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6l4 2"/>',
     doubleshift:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', fleet:'<rect x="3" y="8" width="14" height="8" rx="1.5"/><circle cx="7" cy="18" r="1.6"/><circle cx="13" cy="18" r="1.6"/><path d="M17 11h4v5h-4"/>',
     actionplan53:'<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>', unitcost:'<path d="M6 4h12M6 9h12M9 4c5 0 5 5 0 5H6l8 11"/>',
-    camping:'<rect x="2.5" y="6" width="19" height="10.5" rx="2"/><path d="M6 9.5h3v3H6zM10.5 9.5h3v3h-3zM15 9.5h3v3h-3z"/><circle cx="7" cy="19" r="1.3"/><circle cx="17" cy="19" r="1.3"/>', infra:'<path d="M3 21V9l9-6 9 6v12M9 21v-6h6v6"/>', tenders:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>', indent:'<path d="M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10"/>',
+    history:'<path d="M12 7v5l3.5 2"/><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5"/>', camping:'<rect x="2.5" y="6" width="19" height="10.5" rx="2"/><path d="M6 9.5h3v3H6zM10.5 9.5h3v3h-3zM15 9.5h3v3h-3z"/><circle cx="7" cy="19" r="1.3"/><circle cx="17" cy="19" r="1.3"/>', infra:'<path d="M3 21V9l9-6 9 6v12M9 21v-6h6v6"/>', tenders:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>', indent:'<path d="M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10"/>',
     livesources:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>', assistant:'<path d="M4 5h16v11H9l-5 4z"/>'};
   const G = {};
   const nav = document.getElementById('tabNav'); if (!nav) return;
@@ -16397,7 +16536,7 @@ document.getElementById('tabNav').addEventListener('click', ()=>{ if (document.f
   sb.innerHTML = '<div class="sb-brand"><div class="sb-name"><b>SAMARTH<i lang="hi">(समर्थ)</i></b><span>Track Machine Organisation · SWR</span></div><button type="button" id="sbcol" aria-label="Toggle sidebar" data-tip="Toggle sidebar  Ctrl+Shift+S"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg></button></div>';
   document.body.prepend(sb); sb.appendChild(nav);
   // order: operations, assets, planning, system
-  const order = ['overview','progress','shortfall','exceptions','doubleshift','fleet','unitcost','camping','infra','actionplan53','tenders','indent','livesources'];
+  const order = ['overview','progress','shortfall','exceptions','doubleshift','fleet','history','unitcost','camping','infra','actionplan53','tenders','indent','livesources'];
   order.forEach(k=>{ const b = nav.querySelector(`button[data-mod="${k}"]`); if (!b) return;
     if (G[k]){ const g = document.createElement('div'); g.className='sb-grp'; g.textContent=G[k]; nav.appendChild(g); }
     if (!b.querySelector('svg.ic')){ const t=b.childNodes; const lab=document.createElement('span'); lab.className='lab';

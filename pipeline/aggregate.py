@@ -85,7 +85,7 @@ from sources import (
     exception_reports, indent_position, ioh_poh_planning, monthly_machine,
     shortfall_reasons, sidings_rest_house, tenders_contracts, unit_cost,
     action_plan_53, cumulative_failure, rdps_points, network_map,
-    camping_coaches, daily_progress_srden, infra_map, assistant_pack, depot_locations, map_layers_cache,
+    camping_coaches, daily_progress_srden, infra_map, machine_history, assistant_pack, depot_locations, map_layers_cache,
 )
 # hq_summary is deliberately NOT imported/fetched here - see the module
 # docstring above (01-Nov-2026, the user's explicit request; never consumed
@@ -792,6 +792,27 @@ def extract_network_map():
 
 
 _INFRA_SUPPLEMENT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'infra_supplement.json')
+
+
+def extract_failure_history(fleet):
+    """Failure History tab: the TMC failure record of the fleet, beside the machine
+    histories. Either one alone still shows; None only if neither can be read."""
+    history = years = None
+    try:
+        history = _cached_payload(machine_history)
+    except Exception as e:
+        log(f"WARN: machine_history fetch failed ({type(e).__name__}) - failure tab shows the TMC record only.")
+    try:
+        years = cumulative_failure.extract_cumulative_failure(_cached_payload(cumulative_failure))
+    except Exception as e:
+        log(f"WARN: cumulative_failure not available for the failure tab ({type(e).__name__}).")
+    if not history and not years:
+        return None
+    try:
+        return machine_history.build(history, years, fleet)
+    except Exception as e:
+        log(f"WARN: machine_history.build() failed ({type(e).__name__}: {e}) - 'failureHistory' omitted from payload.")
+        return None
 
 
 def extract_camping_coaches(network_map_payload):
@@ -2299,6 +2320,14 @@ def run(outdir, as_of=None):
     except Exception as e:
         log(f"WARN: shortfall sheet checks failed ({e}).")
         _sf_checks = []
+    failure_history = extract_failure_history(p['progress']['machines'])
+    if failure_history:
+        p['failureHistory'] = failure_history
+        # The TMC failures travel only with the Failure History tab.
+        (p.get('rawSources') or {}).pop('cumulativeFailure', None)
+        filled = [m for m in failure_history['machines'] if m['filled']]
+        log(f"failureHistory added to payload ({len(filled)} machine(s) with history, {sum(m['count']['all'] for m in filled if m.get('count'))} failure(s), "
+            f"{len(failure_history['tmc'])} in the TMC record, {failure_history['linked']} linked, {len(failure_history['issues'])} date(s) to check).")
     p['sheetChecks'] = dict(asOf=as_of.strftime('%d-%b-%Y'), progress=_progress_sheet_checks, shortfall=_sf_checks)
     log(f"Sheet checks for admins: {len(_progress_sheet_checks)} progress, {len(_sf_checks)} shortfall.")
 
