@@ -2152,6 +2152,23 @@ td.num,th.num,.num{font-variant-numeric:tabular-nums;}
 body.sb-col #sbar .sb-col-btn{font-size:0;} body.sb-col #sbar .sb-col-btn::after{content:'»'; font-size:13px;}
 body.sb-col #sbar nav.tabs button{justify-content:center !important;}
 @media (max-width:900px){ #sbar .sb-col-btn{display:none;} }
+/* ---- Camping Coaches ---- */
+#ccMap{height:58vh; min-height:440px; width:100%; background:#E2E8F0;} #ccMapWrap:fullscreen{background:var(--bg); padding:12px 16px; overflow:hidden;} #ccMapWrap:fullscreen #ccMap{height:calc(100vh - 78px);}
+.cc-mk{position:relative; width:30px; height:30px; border-radius:8px; background:#fff; border:2.5px solid; display:grid; place-items:center; box-shadow:0 1px 4px rgba(15,23,42,.35);} .cc-mk svg{width:19px; height:19px;}
+.cc-mk b{position:absolute; top:-8px; right:-8px; min-width:17px; height:17px; padding:0 3px; border-radius:9px; background:#203B5B; color:#fff; font-size:10.5px; line-height:17px; text-align:center;}
+.cc-leg{left:12px; bottom:12px; display:flex; flex-wrap:wrap; gap:4px 14px; padding:7px 11px; border-radius:8px; font-size:12px; max-width:calc(100% - 90px);} .cc-pos{display:inline-flex; align-items:center; gap:6px; white-space:nowrap;} .cc-pos i{width:9px; height:9px; border-radius:50%; flex:none;}
+.cc-un{margin-top:8px;} .cc-un:empty{display:none;}
+.cc-two{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:start;} @media (max-width:1100px){.cc-two{grid-template-columns:minmax(0,1fr); gap:0;}}
+.cc-t{width:100%;} .cc-t .n{text-align:right; font-variant-numeric:tabular-nums;} .cc-t .cc-h td{font-weight:700; color:#203B5B; background:#F4F7FB;} .cc-t tr.is-click{cursor:pointer;} .cc-t small{display:block; margin-top:2px;} .cc-t .st,.cc-m .st{font-size:11.5px;}
+.cc-n{border:0; background:none; font:inherit; font-weight:700; color:#2455A4; cursor:pointer; padding:5px 8px; margin:-5px -8px; border-radius:5px;} .cc-n:hover{background:#EAF1FB;} .cc-n.bad{color:#B42318;}
+#ccMonDiv{margin-bottom:12px; display:inline-flex; max-width:100%; overflow-x:auto;} #ccMore{margin-top:12px;} .cc-mbtn{margin:0 0 12px;}
+.cc-m{padding:10px 0; border-top:1px solid var(--border); font-size:13px; line-height:1.5;} .cc-m:first-child{border-top:0; padding-top:2px;} .cc-mh{display:flex; justify-content:space-between; gap:10px; margin-bottom:2px;} .cc-im{display:flex; flex-wrap:wrap; gap:2px 14px; margin-top:4px; font-size:12.5px; color:var(--muted);} .cc-im b{font-weight:600; color:var(--text,#1F2937);}
+.cc-q{padding-top:10px; border-top:1px solid var(--border); font-size:12.5px; line-height:1.8;} .cc-q:first-child{border-top:0; padding-top:0;} .cc-q span{display:inline-block; min-width:104px; color:var(--muted);} .cc-old summary{cursor:pointer; padding:10px 0; border-top:1px solid var(--border); font-size:12.5px; font-weight:600; color:#2455A4;}
+.cc-card .cc-m{padding:0;} .cc-card .cc-mh i{font-style:normal; font-weight:500; font-size:12px; color:var(--muted); margin-left:6px;} .cc-card.is-flat{cursor:default;} .cc-seg{margin-bottom:12px; display:inline-flex; max-width:100%; overflow-x:auto;} .cc-top{margin-top:16px;}
+.cc-r{font-size:13px; line-height:1.5; padding:3px 0;} .cc-note{font-size:12.5px; color:var(--muted); margin:10px 0;}
+.cc-leg:empty{display:none;} .cc-ason{font-size:12.5px; font-weight:600; color:var(--muted); white-space:nowrap;}
+.cc-t .st.bad,.cc-m .st.bad{color:#B42318;} .cc-t .st.warn,.cc-m .st.warn{color:#B45309;} .cc-t .st.good,.cc-m .st.good{color:#1E7B4F;} .cc-t .st.accent,.cc-m .st.accent{color:#2455A4;} .cc-m .st{font-weight:600;}
+.cc-two .cc-t th,.cc-two .cc-t td{padding-left:8px !important; padding-right:8px !important;} .cc-two .cc-t th{white-space:normal; vertical-align:bottom;}
 /* ---- v2 (design review 22-Dec) ---- */
 :root{--faint:#6B7280;}
 #appShell .btn.primary,#appShell button.primary,.drawer .btn.primary,.nm-drawer .btn.primary{color:#fff !important;}
@@ -2512,6 +2529,7 @@ details.dv{background:#fff; border:1px solid var(--border); border-radius:6px; m
   <button data-mod="actionplan53">53-Point Action Plan</button>
   <button data-mod="unitcost">Unit Cost</button>
   <button data-mod="infra">Infrastructure Planning</button>
+  <button data-mod="camping">Camping Coaches</button>
   <button data-mod="tenders">Tenders &amp; Contracts</button>
   <button data-mod="indent">Indent Position</button>
   <button data-mod="livesources">Live Data Sources</button>
@@ -2942,6 +2960,40 @@ details.dv{background:#fff; border:1px solid var(--border); border-radius:6px; m
           </tr></thead>
           <tbody></tbody>
         </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CAMPING COACHES ============ -->
+  <section class="module" id="mod-camping">
+    <div class="card" id="ccEmpty" style="display:none;"><div class="emptynote">Camping coach records have not been received yet.</div></div>
+    <div id="ccBody">
+      <div class="kpirow" id="ccKpiRow"></div>
+      <div class="card" id="ccMapCard">
+        <div class="cardhead"><div><h3>Coach Locations</h3></div><span class="cc-ason" id="ccAsOf"></span></div>
+        <div id="ccMapWrap">
+          <div class="nm-toolbar">
+            <div class="nm-seg" id="ccMapDiv"></div>
+            <select class="nm-select" id="ccMapP" aria-label="Position of coach"></select>
+            <input class="nm-searchbox" id="ccMapQ" aria-label="Search coach, machine or station" placeholder="Search coach, machine or station">
+          </div>
+          <div class="infra-map-frame">
+            <div id="ccMap"></div>
+            <div class="nm-mapfloat cc-leg" id="ccMapLegend"></div>
+            <div class="map-ctl"><div class="nm-layers"><button class="nm-fsbtn" id="ccLayersBtn" type="button" aria-label="Map layers" title="Map layers"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"/></svg></button><div class="nm-layers-menu" id="ccLayersMenu"></div></div><button class="nm-fsbtn" id="ccFsBtn" type="button" aria-label="Fullscreen map" title="Fullscreen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 5V1h4M15 5V1h-4M1 11v4h4M15 11v4h-4"/></svg></button></div>
+          </div>
+        </div>
+        <div class="cc-un" id="ccUnplaced"></div>
+      </div>
+      <div class="cc-two">
+        <div class="card" id="ccOverhaulCard"><div class="cardhead"><div><h3>IOH and POH Position</h3></div></div><div id="ccOverhaul"></div><div id="ccReq"></div><div id="ccCond"></div></div>
+        <div class="card" id="ccMonthsCard"><div class="cardhead"><div><h3>Monthly Inspections</h3></div></div><div class="nm-seg" id="ccMonDiv"></div><div id="ccMonths"></div></div>
+      </div>
+      <div class="card" id="ccListCard">
+        <div class="cardhead"><div><h3>All Coaches</h3></div><button type="button" class="btn" id="ccCsv">Download CSV</button></div>
+        <div class="searchbar"><input type="text" id="ccQ" aria-label="Search coaches" placeholder="Search coach, machine, station or remark"><select id="ccD" aria-label="Division"></select><select id="ccP" aria-label="Position"></select><select id="ccO" aria-label="Pending work"><option value="">All coaches</option><option value="txr">TXR not recorded</option><option value="ioh">IOH overdue</option><option value="poh">POH overdue</option><option value="def">With deficiency</option><option value="imp">Imprest pending</option></select></div>
+        <div id="ccTable"></div>
+        <button type="button" class="btn" id="ccMore" hidden></button>
       </div>
     </div>
   </section>
@@ -9711,6 +9763,198 @@ function drawCpohPlanning(){
 function infraSrdenKeys(){
   return [...new Set(((DATA.infra && DATA.infra.stationRows) || []).map(r=>r.srdenKey).filter(Boolean))].sort();
 }
+// ---------------------------------------------------------------------
+// CAMPING COACHES (23-Dec-2026). Source: DATA.campingCoaches
+// (pipeline/sources/camping_coaches.py). Position of every coach, its TXR /
+// IOH / POH, its place on a map of its own, and the monthly inspections.
+// ---------------------------------------------------------------------
+const CC_POS = {machine:['With machine','#1E7B4F'], spare:['Spare or released','#2455A4'], workshop:['Under IOH / POH','#B45309'], condemn:['To be condemned','#B42318'], unknown:['Location not filled','#64748B']};
+const CC_STATE = {overdue:['Overdue','bad'], soon:['Due in 3 months','warn'], ok:['Not due','good'], check:['Date to be checked','warn'], none:['Not recorded','']};
+const CC_RES = {yes:['Resolved','good'], partly:['Partly resolved','warn'], no:['Not attended','bad'], blank:['Attention not filled',''], planned:['To be attended','warn'], attended:['Attention given','accent']};
+const CC_DIVS = ['MYS','SBC','UBL'], CC_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="10.5" rx="2"/><path d="M6 9.5h3v3H6zM10.5 9.5h3v3h-3zM15 9.5h3v3h-3z"/><circle cx="7" cy="19" r="1.3"/><circle cx="17" cy="19" r="1.3"/></svg>';
+let ccMap = null, ccTracks = {}, ccLayer = null, ccBase = [], ccBaseKey = 'satellite', ccDiv = 'ALL', ccPos = '', ccMonDiv = 'ALL', ccWired = false, ccAll = false;
+try { const v = localStorage.getItem('samarth.mapStyle2'); if (INFRA_BASE[v]) ccBaseKey = v; } catch(e){}
+function ccData(){ return DATA.campingCoaches || null; }
+function ccTag(p){ return `<span class="st ${p[1]}">${esc(p[0])}</span>`; }
+function ccPosTag(c){ const p = CC_POS[c.position] || CC_POS.unknown; return `<span class="cc-pos"><i style="background:${p[1]}"></i>${p[0]}</span>`; }
+function ccWhere(c){ return c.station ? (c.stationName || c.station) + (c.stationName ? ` (${c.station})` : '') : (c.place || ''); }
+function ccOwner(c){ return c.machine || (c.oldMachine ? 'Earlier with ' + c.oldMachine : 'No machine'); }
+function ccBackTo(title, fn){ return ['Back to ' + title, fn]; }
+function ccRow(c, right, back){
+  const id = clickLater(()=> openCampingCoachDrawer(c, back), 'cc');
+  return `<div class="dmachine-card mrow" id="${id}" role="button" tabindex="0"><div class="mr-l"><div class="dmtop"><span class="dmname">${esc(c.coach)}</span><span class="mr-ty">${esc(ccOwner(c))}</span></div><div class="dmmeta">${[c.div, (CC_POS[c.position]||CC_POS.unknown)[0], ccWhere(c)].filter(Boolean).map(esc).join(' &bull; ')}</div></div>${right ? `<div class="mr-r">${right}</div>` : ''}</div>`;
+}
+function openCampingListDrawer(title, rows, right, extra){
+  const self = ()=> openCampingListDrawer(title, rows, right, extra), back = ccBackTo(title, self);
+  openDrawer(title, `${rows.length} coach${rows.length === 1 ? '' : 'es'}`, (extra || '') + (CC_DIVS.map(d=>{ const r = rows.filter(c=> c.div === d); return r.length ? `<div class="tg-h"><b>${esc(DIV_LABEL[d] || d)}</b><span>${r.length}</span></div>` + r.map(c=> ccRow(c, right ? right(c) : '', back)).join('') : ''; }).join('') || '<div class="emptynote">No coach in this list.</div>'));
+}
+function openCampingOverhaulDrawer(k){
+  const d = ccData(), K = k.toUpperCase(), list = d.coaches.filter(c=> c[k].state === 'overdue').sort((a, b)=> (b[k].months||0) - (a[k].months||0));
+  const sh = d.sheetSummary.map(s=>{ const t = s.rows.find(r=> r.division === 'TOTAL'); return t && t[k].balance != null ? `${esc(s.tab)}: <b>${t[k].balance}</b>` : ''; }).filter(Boolean).join(' &bull; ');
+  const rest = ['soon','check','none'].map(s=>[s, d.coaches.filter(c=> c[k].state === s)]).filter(x=> x[1].length && k !== 'txr');
+  const title = k === 'txr' ? 'TXR Date Not Recorded' : `${K} Overdue`, right = c=> k === 'txr' ? '' : `<b class="${c[k].state === 'overdue' ? 'bad' : ''}">${esc(c[k].due || c[k].done || '—')}</b>`;
+  const more = rest.map(([s, r])=> breakRow(CC_STATE[s][0], '', r.length, null, ()=> openCampingListDrawer(`${K}: ${CC_STATE[s][0]}`, r, right, backBtn(`Back to ${title}`, ()=> openCampingOverhaulDrawer(k))))).join('');
+  openCampingListDrawer(title, list, right, more + (sh ? `<div class="cc-note">Balance written in the summary tabs: ${sh}</div>` : ''));
+}
+const CC_YN = {yes:['Yes','good'], no:['No','bad'], blank:['Not filled',''], partly:['Partly','warn'], partial:['Partly','warn']};
+function ccImprestHtml(x){ return x.imprest ? `<div class="cc-im"><b>Imprest</b>${x.imprest === 'blank' ? '<span>Not filled</span>' : `<span>Recouped ${ccTag(CC_YN[x.recouped])}</span><span>Distributed ${ccTag(CC_YN[x.distributed])}</span>`}</div>` : ''; }
+function ccEntryHtml(m, x){
+  const st = x.kind === 'found' ? CC_RES[x.resolved] || CC_RES.attended : x.kind === 'none' ? ['No deficiency','good'] : x.kind === 'work' ? CC_RES.attended : [x.kind === 'notinsp' ? 'Not inspected' : 'Coach away',''];
+  return `<div class="cc-m"><div class="cc-mh"><b>${m}</b>${ccTag(st)}</div>${/found|away/.test(x.kind) ? `<div>${esc(x.found)}</div>` : ''}${x.attention && !/^(nil|not (inspected|attended)|no def.*)\.?$/i.test(x.attention) ? `<div class="muted">${esc(x.attention)}</div>` : ''}${ccImprestHtml(x)}</div>`;
+}
+// Months with something to read; the rest in one line. Older ones open on request.
+function ccHistoryHtml(h, months){
+  const seen = months.slice().reverse().filter(m=> h[m] && h[m].kind !== 'blank'), full = seen.filter(m=> /found|work/.test(h[m].kind) || h[m].imprest), quiet = [['No deficiency','none'], ['Not inspected','notinsp'], ['Coach away','away']].map(([l, k])=>{ const r = seen.filter(m=> h[m].kind === k && !full.includes(m)).reverse(); return r.length ? `<div><span>${l}</span>${r.join(', ')}</div>` : ''; }).join('');
+  if (!seen.length) return '<div class="emptynote">No inspection entry.</div>';
+  const e = m=> ccEntryHtml(m, h[m]);
+  return full.slice(0, 2).map(e).join('') + (full.length > 2 ? `<details class="cc-old"><summary>Earlier months (${full.length - 2})</summary>${full.slice(2).map(e).join('')}</details>` : '') + (quiet ? `<div class="cc-q">${quiet}</div>` : '');
+}
+function openCampingImprestDrawer(div){
+  const d = ccData(), v = div || 'ALL', t = 'Imprest', back = ccBackTo(t, ()=> openCampingImprestDrawer(v)), inD = x=> v === 'ALL' || x === v;
+  const sum = k=> d.monthly.filter(x=> inD(x.div)).reduce((a, x)=> a + x.imprest[k], 0), rows = d.coaches.filter(c=> c.imprestPending.length && inD(c.inspDiv)).sort((a, b)=> b.imprestPending.length - a.imprestPending.length);
+  const extra = d.inspectionOnly.filter(u=> inD(u.div) && Object.values(u.history).some(x=> x.imprest === 'pending'));
+  openDrawer(t, 'Entries month by month', `<div class="nm-seg cc-seg" id="ccImpDiv"></div>` + statRow([{l:'Pending', v: sum('pending'), cls:'bad'}, {l:'Completed', v: sum('done'), cls:'good'}, {l:'Not filled', v: sum('blank')}]) +
+    dcTable([{h:'Month', w:'1fr'}, {h:'Pending', cls:'n'}, {h:'Completed', cls:'n'}, {h:'Not filled', cls:'n'}], d.months.slice().reverse().map(m=>{ const r = d.monthly.filter(x=> x.month === m && inD(x.div)), n = k=> r.reduce((a, x)=> a + x.imprest[k], 0); return [[`<b>${m}</b>`, n('pending'), n('done'), n('blank')]]; })) +
+    `<div class="tg-h cc-top"><b>Coaches with imprest pending</b><span>${rows.length + extra.length}</span></div>` + rows.map(c=>{ const id = clickLater(()=> openCampingCoachDrawer(c, back), 'ci'); return `<div class="dmachine-card mrow" id="${id}" role="button" tabindex="0"><div class="mr-l"><div class="dmtop"><span class="dmname">${esc(c.coach)}</span><span class="mr-ty">${esc(ccOwner(c))}</span></div><div class="dmmeta">${esc(c.imprestPending.join(', '))}</div></div><div class="mr-r"><b>${c.imprestPending.length}</b></div></div>`; }).join('') +
+    extra.map(u=>{ const p = d.months.filter(m=> u.history[m] && u.history[m].imprest === 'pending'); return `<div class="dmachine-card mrow"><div class="mr-l"><div class="dmtop"><span class="dmname">${esc(u.coach)}</span><span class="mr-ty">${esc(u.machine)}</span></div><div class="dmmeta">${esc(p.join(', '))} &bull; not in the coach list</div></div><div class="mr-r"><b>${p.length}</b></div></div>`; }).join(''));
+  ccDivSeg('ccImpDiv', v, x=> openCampingImprestDrawer(x));
+}
+function openCampingCoachDrawer(c, back){
+  const d = ccData(), self = ()=> openCampingCoachDrawer(c, back), row = (l, o)=> [[`<b>${l}</b>`, esc(o.done || '—'), esc(o.due || '—'), ccTag(CC_STATE[o.state]) + (o.why ? `<small>${esc(o.why)}</small>` : '')]];
+  let mach = null; try { mach = c.machine && DATA.progress ? openKnownMachine(c.machineOnMap || c.machine, ['Back to ' + c.coach, self]) : null; } catch(e){}
+  const facts = [['Division', DIV_LABEL[c.div] || c.div], ['Location', ccWhere(c) || 'Not filled'], ['Machine', ccOwner(c)], ['Year built', c.built || '—']];
+  openDrawer(c.coach, (CC_POS[c.position] || CC_POS.unknown)[0], (back ? backBtn(back[0], back[1]) : '') + statRow(facts.map(f=>({l: f[0], v: esc(f[1])}))) +
+    (mach ? `<button type="button" class="btn cc-mbtn" id="${clickLater(mach, 'cm')}">Open ${esc(c.machine)}</button>` : '') +
+    dcard('Overhaul', '', dcTable([{h:'', w:'44px'}, {h:'Done', w:'1fr'}, {h:'Next due', w:'1fr'}, {h:'Position', w:'1.5fr'}], [[[`<b>TXR</b>`, esc(c.txr.done || '—'), '—', c.txr.done ? ccTag(['Recorded','good']) : ccTag(['Not recorded',''])]], row('IOH', c.ioh), row('POH', c.poh)])) +
+    (c.notes.length ? dcard('Remarks', '', c.notes.map(n=> `<div class="cc-r">${esc(n)}</div>`).join('')) : '') +
+    (c.also.length ? dcard('Also written in', '', c.also.map(a=> `<div class="cc-r">${esc(a.div)} list, serial ${esc(a.slNo)}: ${esc(a.machine)}${a.poh ? ', POH due ' + esc(a.poh) : ''}${a.ioh ? ', IOH due ' + esc(a.ioh) : ''}</div>`).join('')) : '') +
+    dcard('Monthly Inspections', '', c.history ? ccHistoryHtml(c.history, d.months) + (c.otherHistory ? `<div class="cc-note">Also entered in another division's block</div>` + c.otherHistory.map(o=> ccHistoryHtml({[o.month]: o}, [o.month])).join('') : '') : '<div class="emptynote">This coach is not in the inspection sheet.</div>'));
+}
+function openCampingMonthDrawer(m){
+  const d = ccData(), pick = d.coaches.filter(c=> c.history && c.history[m] && c.history[m].kind === 'found' && (ccMonDiv === 'ALL' || c.inspDiv === ccMonDiv)), extra = d.inspectionOnly.filter(u=> u.history[m] && u.history[m].kind === 'found' && (ccMonDiv === 'ALL' || u.div === ccMonDiv)), t = `Deficiencies in ${m}`;
+  openDrawer(t, `${pick.length + extra.length} coaches${ccMonDiv === 'ALL' ? '' : ', ' + esc(DIV_LABEL[ccMonDiv] || ccMonDiv)}`, [...pick.map(c=> [c.coach, ccOwner(c), c.history[m], ()=> openCampingCoachDrawer(c, ccBackTo(t, ()=> openCampingMonthDrawer(m)))]), ...extra.map(u=> [u.coach, u.machine + ', not in the coach list', u.history[m], null])].map(([n, o, x, fn])=> `<div class="dmachine-card cc-card${fn ? '' : ' is-flat'}"${fn ? ` id="${clickLater(fn, 'cn')}" role="button" tabindex="0"` : ''}>${ccEntryHtml(`${esc(n)} <i>${esc(o)}</i>`, x)}</div>`).join('') || '<div class="emptynote">No deficiency recorded in this month.</div>');
+}
+function openCampingRequirementDrawer(){
+  const q = ccData().requirement; if (!q) return;
+  openDrawer('Coach Requirement', `As on ${esc(q.asOf || '—')}`, dcTable([{h:'Machine type', w:'1.4fr'}, {h:'Machines', cls:'n'}, {h:'Required', cls:'n'}, {h:'Provided', cls:'n'}, {h:'Shortfall', cls:'n'}], q.rows.map(r=> [[`<b>${esc(r.type)}</b>`, r.machines, r.required ?? '—', r.available ?? '—', r.shortfall ? `<b class="bad">${r.shortfall}</b>` : (r.shortfall ?? '—')]])));
+}
+function openCampingCondemnedDrawer(){
+  const q = ccData().condemned;
+  openDrawer('Condemnation List', `${q.rows.length} coaches, as on ${esc(q.asOf || '—')}`, dcTable([{h:'Coach', w:'1.3fr'}, {h:'Built', w:'52px'}, {h:'Declared', w:'1fr'}, {h:'Location', w:'1fr'}, {h:'Status', w:'1.3fr'}], q.rows.map(r=> [[`<b>${esc(r.coach)}</b><small>${esc(r.div)}</small>`, esc(r.built), esc(r.declared || '—'), esc(r.location || '—'), esc(r.status || '—')]])));
+}
+function renderCampingKpis(){
+  const row = document.getElementById('ccKpiRow'), d = ccData(), n = f=> d.coaches.filter(f).length;
+  const list = (t, f, r)=> ()=> openCampingListDrawer(t, d.coaches.filter(f), r), def = c=> c.deficient, shop = c=> c.position === 'workshop';
+  const k = [['Camping Coaches', d.coaches.length, list('Camping Coaches', ()=> true)], ['TXR Not Recorded', n(c=> c.txr.state !== 'ok'), ()=> openCampingOverhaulDrawer('txr')], ['IOH Overdue', n(c=> c.ioh.state === 'overdue'), ()=> openCampingOverhaulDrawer('ioh')], ['POH Overdue', n(c=> c.poh.state === 'overdue'), ()=> openCampingOverhaulDrawer('poh')],
+    ['Under IOH / POH', n(shop), list('Under IOH / POH', shop)], ['With Deficiency', n(def), list('With Deficiency', def, c=> `<b>${esc(c.lastInspected)}</b>`)], ['Imprest Pending', n(c=> c.imprestPending.length) + d.inspectionOnly.filter(u=> Object.values(u.history).some(x=> x.imprest === 'pending')).length, ()=> openCampingImprestDrawer('ALL')]];
+  row.innerHTML = k.map(x=> `<div class="kpi" role="button" tabindex="0"><div class="lbl">${x[0]}</div><div class="val">${x[1]}</div></div>`).join('');
+  Array.from(row.children).forEach((e, i)=> e.addEventListener('click', k[i][2]));
+}
+function ccDivSeg(id, cur, fn){
+  const b = document.getElementById(id), col = ccData().divColor || {};
+  b.innerHTML = ['ALL', ...CC_DIVS].map(x=> `<button type="button" data-div="${x}" class="${x === cur ? 'on' : ''}" aria-pressed="${x === cur}">${x === 'ALL' ? 'All SWR' : `<span class="dot" style="background:${col[x]}"></span>${esc(DIV_LABEL[x] || x)}`}</button>`).join('');
+  b.querySelectorAll('button').forEach(e=> e.addEventListener('click', ()=> fn(e.dataset.div)));
+}
+function renderCampingOverhaul(){
+  const d = ccData(), st = ['overdue','soon','ok','check','none'], h = document.getElementById('ccOverhaul');
+  h.innerHTML = `<div class="tblwrap"><table class="cc-t"><thead><tr><th></th>${st.map(s=> `<th class="n">${CC_STATE[s][0]}</th>`).join('')}</tr></thead><tbody>` + ['ioh','poh'].map(k=> `<tr class="cc-h"><td colspan="6">${k.toUpperCase()}</td></tr>` + CC_DIVS.map(v=> `<tr><td>${esc(DIV_LABEL[v] || v)}</td>${st.map(s=>{ const n = d.coaches.filter(c=> c.div === v && c[k].state === s).length; return `<td class="n">${n ? `<button type="button" class="cc-n ${s === 'overdue' ? 'bad' : ''}" data-k="${k}" data-v="${v}" data-s="${s}" aria-label="${n} coaches, ${k.toUpperCase()} ${CC_STATE[s][0]}, ${v}">${n}</button>` : '0'}</td>`; }).join('')}</tr>`).join('')).join('') + '</tbody></table></div>';
+  h.querySelectorAll('.cc-n').forEach(b=> b.addEventListener('click', ()=>{ const {k, v, s} = b.dataset; openCampingListDrawer(`${k.toUpperCase()}: ${CC_STATE[s][0]}, ${DIV_LABEL[v] || v}`, d.coaches.filter(c=> c.div === v && c[k].state === s), c=> `<b class="${s === 'overdue' ? 'bad' : ''}">${esc(c[k].due || c[k].done || '—')}</b>`); }));
+}
+function renderCampingMonths(){
+  ccDivSeg('ccMonDiv', ccMonDiv, v=>{ ccMonDiv = v; renderCampingMonths(); });
+  const d = ccData(), F = ['inspected','found','attended'], h = document.getElementById('ccMonths');
+  h.innerHTML = `<div class="tblwrap"><table class="cc-t"><thead><tr><th>Month</th><th class="n">Inspected</th><th class="n">With deficiency</th><th class="n">Attention given</th></tr></thead><tbody>` + d.months.map(m=>{ const r = d.monthly.filter(x=> x.month === m && (ccMonDiv === 'ALL' || x.div === ccMonDiv)), s = F.map(f=> r.reduce((a, x)=> a + x[f], 0)); return `<tr class="${s[1] ? 'is-click' : ''}" ${s[1] ? 'tabindex="0" role="button"' : ''} data-m="${m}"><td><b>${m}</b></td>${s.map(x=> `<td class="n">${x}</td>`).join('')}</tr>`; }).join('') + '</tbody></table></div>';
+  h.querySelectorAll('tr.is-click').forEach(e=> e.addEventListener('click', ()=> openCampingMonthDrawer(e.dataset.m)));
+}
+function ccFiltered(){
+  const v = id=> document.getElementById(id).value, q = v('ccQ').trim().toLowerCase(), o = v('ccO');
+  return ccData().coaches.filter(c=> (!v('ccD') || c.div === v('ccD')) && (!v('ccP') || c.position === v('ccP')) && (!o || (o === 'txr' ? c.txr.state !== 'ok' : o === 'def' ? c.deficient : o === 'imp' ? c.imprestPending.length > 0 : c[o].state === 'overdue')) && (!q || [c.coach, c.machine, c.oldMachine, c.place, c.station, c.stationName, ...c.notes].filter(Boolean).join(' ').toLowerCase().includes(q)));
+}
+function renderCampingTable(){
+  const rows = ccFiltered(), show = ccAll ? rows : rows.slice(0, 12), h = document.getElementById('ccTable'), o = x=> `${esc(x.due || '—')}${/overdue|soon|check/.test(x.state) ? `<small>${ccTag(CC_STATE[x.state])}</small>` : ''}`;
+  h.innerHTML = `<div class="tblwrap"><table class="cc-t cc-list"><thead><tr><th>Coach</th><th>Division</th><th>Machine</th><th>Position</th><th>Location</th><th>TXR done</th><th>IOH due</th><th>POH due</th><th>Last deficiency</th></tr></thead><tbody>` + show.map((c, i)=> `<tr class="is-click" tabindex="0" role="button" data-i="${i}"><td><b>${esc(c.coach)}</b></td><td>${esc(c.div)}</td><td>${esc(ccOwner(c))}</td><td>${ccPosTag(c)}</td><td>${esc(ccWhere(c) || '—')}</td><td>${esc(c.txr.done || '—')}</td><td>${o(c.ioh)}</td><td>${o(c.poh)}</td><td>${c.deficient ? esc(c.lastInspected) : '—'}</td></tr>`).join('') + `</tbody></table></div>${rows.length ? '' : '<div class="emptynote">No coach matches this filter.</div>'}`;
+  h.querySelectorAll('tr.is-click').forEach(e=> e.addEventListener('click', ()=> openCampingCoachDrawer(show[+e.dataset.i])));
+  const b = document.getElementById('ccMore'); b.hidden = rows.length <= 12; b.textContent = ccAll ? 'Show fewer' : `Show all ${rows.length}`;
+}
+function ccMatches(c){ return (ccDiv === 'ALL' || c.div === ccDiv) && (!ccPos || c.position === ccPos); }
+function setCampingBase(k){
+  ccBaseKey = k; ccBase.forEach(l=> ccMap.removeLayer(l));
+  ccBase = INFRA_BASE[k][1].map(t=> L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/' + t + '/MapServer/tile/{z}/{y}/{x}', {maxZoom: 17, attribution: 'Esri, Maxar, Earthstar Geographics, HERE, Garmin &copy; OpenStreetMap contributors'}).addTo(ccMap));
+}
+function drawCampingMarkers(){
+  const d = ccData(), q = document.getElementById('ccMapQ').value.trim().toLowerCase(), at = {};
+  ccLayer.clearLayers();
+  d.coaches.filter(c=> c.lat != null && ccMatches(c) && (!q || [c.coach, c.machine, c.oldMachine, c.station, c.stationName].filter(Boolean).join(' ').toLowerCase().includes(q))).forEach(c=> (at[c.station] = at[c.station] || []).push(c));
+  const groups = Object.values(at);
+  if (!q && ccMap.getZoom() <= 7){
+    const nudge = {MYS:[0,0], SBC:[0.25,0.35], UBL:[-0.35,0.15]};
+    CC_DIVS.forEach(v=>{ const cs = d.coaches.filter(c=> c.div === v && ccMatches(c)), seg = ccTrackData()[v] || []; if (!cs.length || !seg.length) return;
+      const m = L.latLngBounds(seg.flatMap(x=> x.pts)).getCenter(), mk = L.marker([m.lat + nudge[v][0], m.lng + nudge[v][1]], {icon: L.divIcon({className:'', iconSize:[190,92], iconAnchor:[95,32], html:`<div class="nm-divsum"><div class="c" style="border-color:${d.divColor[v]}"><b>${cs.length}</b><i>${v}</i></div><div class="s">With machine ${cs.filter(c=> c.position === 'machine').length}</div></div>`})});
+      mk.on('click', ()=>{ ccDiv = v; campingMapFilters(true); }); mk.addTo(ccLayer); });
+    return;
+  }
+  groups.forEach(cs=>{
+    const c = cs[0], col = d.divColor[c.div] || '#2455A4', p = CC_POS[c.position][1], same = cs.every(x=> x.position === c.position);
+    const mk = L.marker([c.lat, c.lon], {keyboard: true, title: `${cs.length} coach${cs.length > 1 ? 'es' : ''} at ${c.stationName || c.station}`, icon: L.divIcon({className:'', iconSize:[30,30], iconAnchor:[15,15], html:`<div class="cc-mk" style="border-color:${col};color:${same ? p : '#1F2937'}">${CC_ICON}${cs.length > 1 ? `<b>${cs.length}</b>` : ''}</div>`})});
+    mk.bindTooltip(`<b>${esc(c.stationName || c.station)}</b><span class="tip-src">${cs.map(x=> esc(x.coach) + ' &bull; ' + esc(ccOwner(x))).join('<br>')}</span>`, {className:'swr-tip', direction:'top', offset:[0,-14]});
+    mk.on('click', ()=> cs.length === 1 ? openCampingCoachDrawer(c) : openCampingListDrawer(`Coaches at ${c.stationName || c.station}`, cs)); mk.addTo(ccLayer);
+  });
+}
+function ccTrackData(){ const full = (DATA.networkMap || DATA.infraMap || {}).tracksByDiv; return full || ccData().tracksByDiv || {}; }
+function campingMapFilters(fly){
+  ccDivSeg('ccMapDiv', ccDiv, v=>{ ccDiv = v; campingMapFilters(true); });
+  if (!ccMap) return;
+  Object.keys(ccTracks).forEach(v=>{ const on = ccDiv === 'ALL' || ccDiv === v; if (on !== ccMap.hasLayer(ccTracks[v])) on ? ccTracks[v].addTo(ccMap) : ccMap.removeLayer(ccTracks[v]); });
+  if (fly){ const pts = Object.entries(ccTrackData()).filter(([v])=> ccDiv === 'ALL' || v === ccDiv).flatMap(x=> x[1].flatMap(s=> s.pts)); if (pts.length) ccMap.fitBounds(pts, {padding:[24,24], animate:false}); if (ccDiv === 'ALL' && ccMap.getZoom() < 7 && ccMap.getSize().x > 700) ccMap.setZoom(7, {animate:false}); }
+  drawCampingMarkers(); renderCampingUnplaced();
+}
+function renderCampingUnplaced(){
+  const r = ccData().coaches.filter(c=> c.lat == null && ccMatches(c)), h = document.getElementById('ccUnplaced');
+  h.innerHTML = r.length ? breakRow('Not on the map', '', r.length, null, ()=> openCampingListDrawer('Not on the Map', r)) : '';
+}
+function renderCampingMap(){
+  const el = document.getElementById('ccMap'); if (!el || typeof L === 'undefined') return;
+  if (ccMap){ setTimeout(()=>{ ccMap.invalidateSize(); }, 50); campingMapFilters(false); return; }
+  ccMap = L.map('ccMap', {scrollWheelZoom:true}).setView([14.6, 76.0], 7);
+  L.control.scale({imperial:false, position:'bottomright'}).addTo(ccMap); setCampingBase(ccBaseKey);
+  Object.entries(ccTrackData()).forEach(([v, segs])=>{ const g = L.layerGroup(); segs.forEach(s=>{ if (s.pts && s.pts.length > 1) L.polyline(s.pts, {color:'#fff', weight: s.dbl ? 8 : 6, opacity:.9, interactive:false}).addTo(g); }); segs.forEach(s=> addTrackSegment(ccMap, g, s, (ccData().divColor || {})[v] || '#334155')); ccTracks[v] = g.addTo(ccMap); });
+  redrawDoubleTracks(ccMap); ccLayer = L.layerGroup().addTo(ccMap);
+  let was = null; ccMap.on('zoomend', ()=>{ const now = ccMap.getZoom() <= 7; if (now !== was){ was = now; drawCampingMarkers(); } });
+  const b = document.getElementById('ccLayersBtn'), m = document.getElementById('ccLayersMenu'), f = document.getElementById('ccFsBtn'), w = document.getElementById('ccMapWrap');
+  m.innerHTML = '<div class="nm-lyr-h">Map style</div><div class="nm-lyr-styles">' + Object.entries(INFRA_BASE).map(([k, v])=> `<label class="nm-lyr"><input type="radio" name="ccStyle" value="${k}" ${k === ccBaseKey ? 'checked' : ''}> ${v[0]}</label>`).join('') + '</div>';
+  m.querySelectorAll('input').forEach(r=> r.addEventListener('change', ()=> setCampingBase(r.value)));
+  b.addEventListener('click', e=>{ e.stopPropagation(); m.classList.toggle('open'); }); m.addEventListener('click', e=> e.stopPropagation()); document.addEventListener('click', ()=> m.classList.remove('open'));
+  if (!document.fullscreenEnabled) f.style.display = 'none';
+  f.addEventListener('click', ()=> document.fullscreenElement ? document.exitFullscreen() : w.requestFullscreen());
+  document.addEventListener('fullscreenchange', ()=>{ const l = document.fullscreenElement === w ? 'Exit fullscreen' : 'Fullscreen'; f.title = l; f.setAttribute('aria-label', l + ' map'); setTimeout(()=> ccMap.invalidateSize(), 80); });
+  document.getElementById('ccMapQ').addEventListener('input', drawCampingMarkers);
+  document.getElementById('ccMapP').addEventListener('change', e=>{ ccPos = e.target.value; campingMapFilters(false); });
+  setTimeout(()=>{ ccMap.invalidateSize(); campingMapFilters(true); }, 60);
+  campingMapFilters(true);
+}
+function wireCamping(){
+  if (ccWired) return; ccWired = true;
+  const d = ccData(), pos = '<option value="">All positions</option>' + Object.entries(CC_POS).filter(([k])=> d.coaches.some(c=> c.position === k)).map(([k, v])=> `<option value="${k}">${v[0]}</option>`).join('');
+  document.getElementById('ccMapP').innerHTML = pos; document.getElementById('ccP').innerHTML = pos;
+  document.getElementById('ccD').innerHTML = '<option value="">All divisions</option>' + CC_DIVS.map(v=> `<option value="${v}">${esc(DIV_LABEL[v] || v)}</option>`).join('');
+  document.getElementById('ccMapLegend').innerHTML = Object.entries(CC_POS).filter(([k])=> d.coaches.some(c=> c.position === k && c.lat != null)).map(([, v])=> `<span class="cc-pos"><i style="background:${v[1]}"></i>${v[0]}</span>`).join('');
+  ['ccQ','ccD','ccP','ccO'].forEach(i=> document.getElementById(i).addEventListener('input', ()=>{ ccAll = false; renderCampingTable(); }));
+  document.getElementById('ccMore').addEventListener('click', ()=>{ ccAll = !ccAll; renderCampingTable(); });
+  document.getElementById('ccCsv').addEventListener('click', e=>{ const b = e.currentTarget, o = x=> [x.done, x.due, CC_STATE[x.state][0]];
+    const csv = tableToCsv(['Coach','Division','Machine','Earlier machine','Position','Location','TXR done','IOH done','IOH due','IOH position','POH done','POH due','POH position','Last inspected','Deficiency','Imprest pending for','Remarks'], ccFiltered().map(c=> [c.coach, c.div, c.machine || '', c.oldMachine || '', CC_POS[c.position][0], ccWhere(c), c.txr.done, ...o(c.ioh), ...o(c.poh), c.lastInspected || '', c.deficient ? c.history[c.lastInspected].found : '', c.imprestPending.join(', '), c.notes.join('; ')]));
+    saveBlob('camping-coaches.csv', new Blob([csv], {type:'text/csv'})).then(r=>{ if (!r.ok) flashNear(b, 'download unavailable here'); }); });
+  const q = d.requirement && d.requirement.rows.find(r=> /^total/i.test(r.type)), rb = document.getElementById('ccReq'), cb = document.getElementById('ccCond');
+  if (q){ rb.innerHTML = breakRow('Coach requirement by machine type', `${q.available} provided of ${q.required} required`, `Short ${q.shortfall}`, null, openCampingRequirementDrawer); }
+  if (d.condemned.rows.length) cb.innerHTML = breakRow('Condemnation list', `As on ${esc(d.condemned.asOf || '—')}`, d.condemned.rows.length, null, openCampingCondemnedDrawer);
+}
+function drawCampingCharts(){
+  const d = ccData(), has = !!(d && d.coaches && d.coaches.length);
+  document.getElementById('ccEmpty').style.display = has ? 'none' : ''; document.getElementById('ccBody').style.display = has ? '' : 'none';
+  if (!has) return;
+  document.getElementById('ccAsOf').textContent = 'As on ' + d.asOf;
+  safe('wireCamping', wireCamping); safe('renderCampingKpis', renderCampingKpis); safe('renderCampingOverhaul', renderCampingOverhaul); safe('renderCampingMonths', renderCampingMonths); safe('renderCampingTable', renderCampingTable); safe('renderCampingMap', renderCampingMap);
+}
+
 function drawInfraCharts(){
   renderSrdenBannerInto('infra', {
     heading: 'Sr.DEN Alert — Sidings &amp; Rest Houses',
@@ -11692,6 +11936,7 @@ const chartDrawers = {
   actionplan53: drawActionPlan53,
   unitcost: drawUcCharts,
   infra: drawInfraCharts,
+  camping: drawCampingCharts,
   tenders: drawTcCharts,
   indent: drawIpCharts,
   livesources: drawLiveSourcesCharts,
@@ -12028,6 +12273,13 @@ const WIDGET_ELEMENT_IDS = {
     sidingTarget: ['infraSidingTargetChart'],
     responsibility: ['infraRespChart'],
   },
+  camping: {
+    kpis: ['ccKpiRow'],
+    map: ['ccMapCard'],
+    overhaul: ['ccOverhaulCard'],
+    inspections: ['ccMonthsCard'],
+    list: ['ccListCard'],
+  },
   tenders: {
     kpis: ['tcKpiRow'],
     runway: ['tcRunwayChart'],
@@ -12313,7 +12565,7 @@ let DATA_PARTS = null;   // Set of part names received; null = old full payload 
 const TAB_PARTS = {
   overview:'ops', progress:'ops', shortfall:'ops', exceptions:'ops', fleet:'ops',
   doubleshift:'doubleshift', actionplan53:'actionplan53', unitcost:'unitcost',
-  infra:'infra', tenders:'tenders', indent:'indent', livesources:'raw_other',
+  infra:'infra', camping:'camping', tenders:'tenders', indent:'indent', livesources:'raw_other',
 };
 function mergeDataParts(rows){
   const out = {};
@@ -13979,6 +14231,7 @@ window.NM = { closeDrawer, initMap, focusStation, setData: function(d){
     {mod:'actionplan53', label:'53-Point Action Plan', names:['53 point action plan','53-point action plan','action plan 53','action plan']},
     {mod:'unitcost', label:'Unit Cost', names:['unit cost','daily cost']},
     {mod:'infra', label:'Infrastructure Planning', names:['infrastructure planning','infrastructure','infra','sidings','rest house']},
+    {mod:'camping', label:'Camping Coaches', names:['camping coaches','camping coach','coaches']},
     {mod:'tenders', label:'Tenders & Contracts', names:['tenders and contracts','tenders','contracts','tender']},
     {mod:'indent', label:'Indent Position', names:['indent position','indent']},
     {mod:'livesources', label:'Live Data Sources', names:['live data sources','live data','raw sources','additional live feeds']},
@@ -16136,7 +16389,7 @@ document.getElementById('tabNav').addEventListener('click', ()=>{ if (document.f
     shortfall:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>', exceptions:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6l4 2"/>',
     doubleshift:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', fleet:'<rect x="3" y="8" width="14" height="8" rx="1.5"/><circle cx="7" cy="18" r="1.6"/><circle cx="13" cy="18" r="1.6"/><path d="M17 11h4v5h-4"/>',
     actionplan53:'<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>', unitcost:'<path d="M6 4h12M6 9h12M9 4c5 0 5 5 0 5H6l8 11"/>',
-    infra:'<path d="M3 21V9l9-6 9 6v12M9 21v-6h6v6"/>', tenders:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>', indent:'<path d="M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10"/>',
+    camping:'<rect x="2.5" y="6" width="19" height="10.5" rx="2"/><path d="M6 9.5h3v3H6zM10.5 9.5h3v3h-3zM15 9.5h3v3h-3z"/><circle cx="7" cy="19" r="1.3"/><circle cx="17" cy="19" r="1.3"/>', infra:'<path d="M3 21V9l9-6 9 6v12M9 21v-6h6v6"/>', tenders:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>', indent:'<path d="M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10"/>',
     livesources:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>', assistant:'<path d="M4 5h16v11H9l-5 4z"/>'};
   const G = {};
   const nav = document.getElementById('tabNav'); if (!nav) return;
@@ -16144,7 +16397,7 @@ document.getElementById('tabNav').addEventListener('click', ()=>{ if (document.f
   sb.innerHTML = '<div class="sb-brand"><div class="sb-name"><b>SAMARTH<i lang="hi">(समर्थ)</i></b><span>Track Machine Organisation · SWR</span></div><button type="button" id="sbcol" aria-label="Toggle sidebar" data-tip="Toggle sidebar  Ctrl+Shift+S"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg></button></div>';
   document.body.prepend(sb); sb.appendChild(nav);
   // order: operations, assets, planning, system
-  const order = ['overview','progress','shortfall','exceptions','doubleshift','fleet','unitcost','infra','actionplan53','tenders','indent','livesources'];
+  const order = ['overview','progress','shortfall','exceptions','doubleshift','fleet','unitcost','camping','infra','actionplan53','tenders','indent','livesources'];
   order.forEach(k=>{ const b = nav.querySelector(`button[data-mod="${k}"]`); if (!b) return;
     if (G[k]){ const g = document.createElement('div'); g.className='sb-grp'; g.textContent=G[k]; nav.appendChild(g); }
     if (!b.querySelector('svg.ic')){ const t=b.childNodes; const lab=document.createElement('span'); lab.className='lab';

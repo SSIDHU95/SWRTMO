@@ -85,7 +85,7 @@ from sources import (
     exception_reports, indent_position, ioh_poh_planning, monthly_machine,
     shortfall_reasons, sidings_rest_house, tenders_contracts, unit_cost,
     action_plan_53, cumulative_failure, rdps_points, network_map,
-    daily_progress_srden, infra_map, assistant_pack, depot_locations, map_layers_cache,
+    camping_coaches, daily_progress_srden, infra_map, assistant_pack, depot_locations, map_layers_cache,
 )
 # hq_summary is deliberately NOT imported/fetched here - see the module
 # docstring above (01-Nov-2026, the user's explicit request; never consumed
@@ -794,6 +794,28 @@ def extract_network_map():
 _INFRA_SUPPLEMENT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'infra_supplement.json')
 
 
+def extract_camping_coaches(network_map_payload):
+    """Camping Coaches tab. None (tab shows "not received yet") if its tables are
+    missing or unreadable; a missing inspections table alone only empties that part."""
+    try:
+        coaches = _cached_payload(camping_coaches)
+    except Exception as e:
+        log(f"WARN: camping_coaches fetch failed ({type(e).__name__}) - 'campingCoaches' omitted from payload.")
+        return None
+    inspections = None
+    try:
+        inspections, updated_at = supabase_client.fetch_latest_payload(camping_coaches.INSPECTION_TABLE)
+        _note_source_time(camping_coaches.INSPECTION_TABLE, updated_at)
+    except Exception as e:
+        _note_source_failed(camping_coaches.INSPECTION_TABLE, e)
+        log(f"WARN: camping_inspections fetch failed ({type(e).__name__}) - coaches shown without inspections.")
+    try:
+        return camping_coaches.build(coaches, inspections, network_map_payload)
+    except Exception as e:
+        log(f"WARN: camping_coaches.build() failed ({type(e).__name__}: {e}) - 'campingCoaches' omitted from payload.")
+        return None
+
+
 def extract_infra_map():
     """Added 26-Nov-2026 per the user's request for a new Infra tab map +
     Sr.DEN breakdown (see docs/project-status.md section 3 and
@@ -1105,6 +1127,12 @@ def run(outdir, as_of=None):
             f"{len(infra_map_payload['depots'])} sanctioned depot(s)).")
     else:
         log("WARN: 'infraMap' key omitted from payload (see extract_infra_map()'s own WARN above).")
+
+    camping = extract_camping_coaches(network_map_payload)
+    if camping:
+        p['campingCoaches'] = camping
+        log(f"campingCoaches added to payload ({len(camping['coaches'])} coach(es), "
+            f"{sum('lat' in c for c in camping['coaches'])} on the map, {len(camping['issues'])} point(s) to check in the sheets).")
 
     # ---- Sr.DEN rollups (build_srden_and_fixes.py equivalent) ----
     MONTH_ORDER = MONTH_NUM

@@ -498,6 +498,8 @@ SOURCES = [
     ('unit_cost', 'Unit Cost', 1),
     ('swr_machine_details', 'SWR Machine Details', 1),
     ('depot_locations', 'Depots', 1),
+    ('camping_coaches', 'Camping Coaches (TXR, IOH, POH)', 1),
+    ('camping_inspections', 'Camping Coaches (monthly inspections)', 1),
 ]
 
 
