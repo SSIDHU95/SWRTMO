@@ -2401,6 +2401,15 @@ details.dv{background:#fff; border:1px solid var(--border); border-radius:6px; m
 .nm-blk{border:1px solid var(--border); border-radius:8px; padding:8px 11px; margin-bottom:7px; font-size:12.5px; line-height:1.45;} .nm-blk .h{display:flex; justify-content:space-between; gap:12px; align-items:baseline;} .nm-blk .h span{white-space:nowrap; font-weight:600; font-variant-numeric:tabular-nums;} .nm-blk .h i{font-style:normal; font-weight:400; color:var(--muted); margin-left:6px;} .nm-blk .d{color:var(--muted); font-variant-numeric:tabular-nums;}
 
 </style>
+<script>
+/* If this browser may still be signed in, the sign-in page is not drawn before that is checked. */
+(function(){ var h = document.documentElement; try{ if (location.hash !== '#reset' && Object.keys(localStorage).some(function(k){ return /^sb-.*-auth-token$/.test(k); })){ h.classList.add('sb-wait'); setTimeout(function(){ if (!document.getElementById('dcSkel')) h.classList.remove('sb-wait'); }, 10000); } }catch(e){} })();
+</script>
+<style>
+.sb-wait #loginScreen,.sb-blocked #loginScreen,.sb-blocked #appShell,.sb-blocked #app,.sb-blocked #samBtn,.sb-blocked #samPanel,.sb-blocked #dcSkel,.sb-blocked .drawer,.sb-blocked .nm-drawer{display:none !important;} html.sb-wait,html.sb-wait body,html.sb-blocked,html.sb-blocked body{background:#F5F6F8 !important;}
+#usedElsewhere{position:fixed; inset:0; z-index:100000; display:grid; place-items:center; padding:20px; background:#F5F6F8; font-family:'Noto Sans',system-ui,sans-serif; color:#20252B;} #usedElsewhere > div{max-width:440px; padding:26px 28px; background:#fff; border:1px solid #D9DEE5; border-radius:8px; box-shadow:0 10px 30px rgba(15,23,42,.10);}
+#usedElsewhere h2{margin:0 0 8px; font-size:19px; color:#14283F;} #usedElsewhere p{margin:0 0 18px; font-size:14px; line-height:1.55; color:#4B5563;} #usedElsewhere .ue-err{color:#B34646;} .ue-b{display:flex; gap:10px;} .ue-b button{min-height:42px; padding:0 18px; border-radius:6px; border:1px solid #CBD3DD; background:#fff; color:#20252B; font:600 14px 'Noto Sans',system-ui,sans-serif; cursor:pointer;} .ue-b .ue-1{background:#203B5B; border-color:#203B5B; color:#fff;} .ue-b button:focus-visible{outline:3px solid #F59E0B; outline-offset:2px;} .ue-b button:disabled{opacity:.6;}
+</style>
 </head>
 <body>
 <div class="login-screen" id="loginScreen">
@@ -12385,6 +12394,81 @@ const SUPABASE_URL = 'https://efssxxtgerkijenfyzlk.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmc3N4eHRnZXJraWplbmZ5emxrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE0ODAxNTQsImV4cCI6MjEwNzA1NjE1NH0.lkL7lPtxRFjkaQpA7TJqZi4g_0d-zE_YXoSpVx4G88Q';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+// ---------------------------------------------------------------------
+// SIGN-IN RULES (29-Dec-2026). The same block is used in index.html and admin.html.
+//  1. A sign-in lasts while at least one SAMARTH tab is open in this browser. A refresh
+//     keeps it and a new tab shares it. When the last tab is closed, it ends.
+//  2. One login is used in one place at a time. The latest sign-in is the one in use; the
+//     earlier place shows "Use here". The place in use is noted in the login's own details.
+// ---------------------------------------------------------------------
+const SIGNIN = (()=>{
+  const TAB = 'samarth.tab', SEEN = 'samarth.seen', LOCK = 'samarth-open', GAP = 60000;
+  let held = false, blocked = false, timer = 0, last = 0;
+  const stamp = ()=>{ try{ localStorage.setItem(SEEN, String(Date.now())); }catch(e){} };
+  function forget(){ try{ sessionStorage.removeItem(TAB); Object.keys(localStorage).forEach(k=>{ if (/^sb-.*-auth-token/.test(k)) localStorage.removeItem(k); }); }catch(e){} }
+  function showLogin(){ document.documentElement.classList.remove('sb-wait'); }
+  function placeOf(session){
+    try{ return JSON.parse(atob(session.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).session_id || null; }catch(e){ return null; }
+  }
+  async function here(){ const { data } = await sb.auth.getSession(); return data && data.session ? placeOf(data.session) : null; }
+  // May the sign-in remembered by this browser still be used?
+  async function mayContinue(){
+    try{
+      if (!navigator.locks) return true;
+      if ((await navigator.locks.query()).held.some(l=> l.name === LOCK)) return true;   // another SAMARTH tab is open
+      return sessionStorage.getItem(TAB) === '1' && performance.timeOrigin - Number(localStorage.getItem(SEEN) || 0) < GAP;   // this tab was refreshed
+    }catch(e){ return true; }
+  }
+  async function end(){ try{ await sb.auth.signOut({ scope: 'local' }); }catch(e){} forget(); }
+  // This tab is signed in.
+  function hold(){
+    if (held) return; held = true;
+    try{ sessionStorage.setItem(TAB, '1'); }catch(e){}
+    stamp(); setInterval(stamp, 15000); window.addEventListener('pagehide', ()=>{ if (sessionStorage.getItem(TAB) === '1') stamp(); });
+    if (navigator.locks) navigator.locks.request(LOCK, { mode: 'shared' }, ()=> new Promise(()=>{})).catch(()=>{});
+    timer = setInterval(watch, 60000); document.addEventListener('visibilitychange', watch);
+  }
+  // Make this the place in use.
+  async function claim(){
+    const id = await here(); if (!id) return false;
+    const { error } = await sb.auth.updateUser({ data: { samarth_place: id } });
+    return !error;
+  }
+  // true: this place may show the data. A connection fault never blocks anyone.
+  async function check(){
+    if (blocked) return false;
+    last = Date.now();
+    try{
+      const { data, error } = await sb.auth.getUser();
+      if (error){
+        if (error.status === 401 || error.status === 403 || error.name === 'AuthSessionMissingError'){ await end(); location.reload(); return false; }
+        return true;
+      }
+      const inUse = ((data.user || {}).user_metadata || {}).samarth_place, id = await here();
+      if (!id) return true;
+      if (!inUse){ await claim(); return true; }
+      if (inUse === id) return true;
+      block(); return false;
+    }catch(e){ return true; }
+  }
+  function watch(){ if (document.visibilityState === 'visible' && !blocked && Date.now() - last > 10000) check(); }
+  function block(){
+    blocked = true; clearInterval(timer); document.documentElement.classList.remove('sb-wait'); document.documentElement.classList.add('sb-blocked');
+    const d = document.createElement('div'); d.id = 'usedElsewhere'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'ueH');
+    d.innerHTML = '<div><h2 id="ueH">SAMARTH is open in another place</h2><p>This login is now in use on another computer or browser. Click &ldquo;Use here&rdquo; to continue on this one.</p><p class="ue-err" hidden>Could not switch. Please check the connection and try again.</p><div class="ue-b"><button type="button" class="ue-1">Use here</button><button type="button" class="ue-2">Sign out</button></div></div>';
+    document.body.appendChild(d);
+    const [use, out] = d.querySelectorAll('button'); use.focus();
+    use.addEventListener('click', async ()=>{ use.disabled = true; use.textContent = 'Please wait…';
+      let ok = false; try{ ok = await claim(); }catch(e){}
+      if (ok) return location.reload();
+      if (!(await here())){ await end(); return location.reload(); }
+      use.disabled = false; use.textContent = 'Use here'; d.querySelector('.ue-err').hidden = false; });
+    out.addEventListener('click', async ()=>{ out.disabled = true; await end(); location.reload(); });   // only this place is signed out
+  }
+  return { mayContinue, end, hold, claim, check, showLogin };
+})();
+
+
 // =====================================================================
 // Per-login access control (admin portal), added 27-Nov-2026 per
 // The user's request. MY_PERMS is this signed-in person's own permission
@@ -12732,6 +12816,7 @@ function hideLoginError(){ loginError.style.display = 'none'; }
       const { error: e2 } = await sb.auth.updateUser({ password: p1 });
       if (e2) throw e2;
       msg(rOk, 'Password updated. Opening the dashboard…');
+      await SIGNIN.claim();
       verified = false;
       await revealDashboard();
     }catch(err){
@@ -12824,7 +12909,11 @@ async function revealDashboard(){
   loginLoading.textContent = 'Loading dashboard data…';
   dcSkeleton(true);
   try{
-    DATA = await loadDashboardData();
+    SIGNIN.hold();
+    const [own, got] = await Promise.all([SIGNIN.check(), loadDashboardData().then(d=> [d], e=> [null, e])]);
+    if (!own) return;   // the login is in use in another place
+    if (got[1]) throw got[1];
+    DATA = got[0];
     await loadMyPermissions();
     logMyLogin();
     loginScreen.style.display = 'none';
@@ -12837,7 +12926,7 @@ async function revealDashboard(){
   }catch(err){
     loginLoading.style.display = 'none';
     showLoginError('Signed in, but could not load dashboard data: ' + (err && err.message ? err.message : err));
-  }finally{ dcSkeleton(false); if (window.dcPlay) window.dcPlay(); }
+  }finally{ SIGNIN.showLogin(); dcSkeleton(false); if (window.dcPlay) window.dcPlay(); }
 }
 
 loginForm.addEventListener('submit', async (e)=>{
@@ -12850,6 +12939,7 @@ loginForm.addEventListener('submit', async (e)=>{
   try{
     const { error } = await sb.auth.signInWithPassword({ email, password });
     if (error) throw error;
+    await SIGNIN.claim();
     await revealDashboard();
   }catch(err){
     showLoginError(err && err.message ? err.message : 'Sign-in failed. Check your email and password.');
@@ -12915,6 +13005,7 @@ async function fillUserMenu(){
       // confirm the current password before changing it
       const r1 = await sb.auth.signInWithPassword({ email: user.email, password: cur });
       if (r1.error) throw Object.assign(new Error('The current password is incorrect.'), { code: 'bad_current' });
+      await SIGNIN.claim();   // the check above starts a new session
       const r2 = await sb.auth.updateUser({ password: n1 });
       if (r2.error) throw r2.error;
       show(ok, 'Password updated.'); form.reset();
@@ -12931,20 +13022,22 @@ async function fillUserMenu(){
   });
 })();
 
-// On page load: if there's already a valid Supabase session (e.g. the
-// user signed in earlier and the browser remembered it), skip straight
-// to the dashboard instead of asking them to log in again.
+// On page load: a refresh or a new tab continues with the present sign-in. After the
+// last SAMARTH tab was closed, the remembered sign-in is ended and the sign-in page shows.
 (async function initAuth(){
   loginLoading.style.display = 'block';
   loginLoading.textContent = 'Checking your session…';
   try{
     const { data } = await sb.auth.getSession();
-    if (data && data.session){
+    if (data && data.session && await SIGNIN.mayContinue()){
       await revealDashboard();
     }else{
+      if (data && data.session) await SIGNIN.end();
+      SIGNIN.showLogin();
       loginLoading.style.display = 'none';
     }
   }catch(err){
+    SIGNIN.showLogin();
     loginLoading.style.display = 'none';
   }
 })();
