@@ -575,6 +575,7 @@
   /* =====================================================================
      Indent Position module (added 08-Oct-2026)
      ===================================================================== */
+  #ipqList.ipq-on{max-height:460px; overflow-y:auto; margin-top:10px;} .ipq-n{font-size:12.5px; color:var(--muted,#4B5563);} #ipqList .dbsub{overflow-wrap:anywhere;}
   .ip-stage-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px;}
   .ip-stage-card{background:var(--surface); border:1px solid var(--border); border-left:4px solid var(--steel-2); border-radius:10px; padding:12px 14px; cursor:pointer; transition:border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-spring);}
   .ip-stage-card:active{transform:scale(.98);}
@@ -2026,6 +2027,16 @@ body.sb-col #sbar nav.tabs button{justify-content:center !important;}
 .fh-n + .fh-go{margin-top:12px !important;}
 .fh-parts{margin:0 0 12px;} .fh-parts > summary{padding:8px 0;} 
 .fh-p td,.fh-p th{white-space:normal !important;}
+/* ---- 29-Dec-2026 (2): map station labels, age of fleet, TMC year comparison ---- */
+.map-lb{position:absolute; left:50%; top:100%; transform:translateX(-50%); margin-top:3px; text-align:center;} .map-lb .nm-mklabel{display:inline-block; margin:0; line-height:1.4;} .map-at{position:relative;}
+.kpirow[data-n="9"]{--kc:5;} @media (max-width:640px){ .kpirow[data-n="9"]{--kc:2;} }
+#flKpiRow:has(> .fl-age){--kc:5;} .fl-age{grid-column:1 / -1;} .fl-age .fa-in{display:flex; align-items:flex-end; gap:18px;} .fl-age .fa-b{flex:1; display:grid; grid-template-columns:repeat(var(--n,5),minmax(0,1fr)); gap:8px; padding-left:16px; border-left:1px solid var(--border);}
+.fl-age .fa-b span{display:block; font-size:11.5px; line-height:1.3; color:var(--muted);} .fl-age .fa-b b{display:block; font-size:16px; font-weight:600; color:var(--text); font-variant-numeric:tabular-nums;}
+@media (max-width:640px){ #flKpiRow:has(> .fl-age){--kc:2;} .fl-age .fa-in{gap:10px;} .fl-age .fa-b{gap:4px; padding-left:10px;} .fl-age .fa-b span{font-size:10.5px;} }
+.fa-dot rect{cursor:pointer;} .fa-dot rect:hover,.fa-dot rect:focus{stroke:#F59E0B; stroke-width:2; outline:none;} .fa-row{display:grid; grid-template-columns:12px minmax(0,1fr) auto 14px; gap:10px; align-items:center; width:100%; padding:11px 2px; border:0; border-bottom:1px solid var(--border); background:none; font:inherit; font-size:13.5px; color:var(--text); text-align:left; cursor:pointer;} .fa-row:last-child{border-bottom:0;} #fhTmcCard .fh-sel{padding-right:40px;} .fa-row:hover{background:#F8FAFC;} .fa-row i{width:12px; height:12px; border-radius:3px;} .fa-row b{font-variant-numeric:tabular-nums;} .fa-row em{font-style:normal; color:var(--faint);}
+.fy-y{display:grid; grid-template-columns:repeat(var(--n,4),minmax(0,1fr)); gap:12px; margin-bottom:18px;} .fy-y button{text-align:left; font:inherit; background:#fff; border:1px solid var(--border); border-radius:8px; padding:12px 14px; cursor:pointer; color:var(--text);} .fy-y button:hover{border-color:#94A3B8;} .fy-y button.now{background:#F3F6FB; border-color:#B9C8DF;}
+.fy-y .y{font-size:12.5px; color:var(--muted);} .fy-y .v{display:flex; align-items:baseline; gap:10px; font-size:26px; font-weight:600; line-height:1.25; font-variant-numeric:tabular-nums;} .fy-y .v small{font-size:13px; font-weight:600;} .fy-y .v .good{color:var(--ch-good,#15803D);} .fy-y .v .bad{color:var(--ch-bad,#C03939);} .fy-y .t{font-size:12px; color:var(--muted);} .fy-c{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:8px;} .fy-c .ch-seg{margin:0;}
+@media (max-width:760px){ .fy-y{grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;} .fy-y .v{font-size:22px; gap:6px;} }
 /* ---- Infrastructure Planning: status choice and station details (29-Dec-2026) ---- */
 .im-ms{position:relative;} .im-ms > button{display:flex; align-items:center; gap:8px; max-width:290px; background:var(--surface); color:var(--text); text-align:left; cursor:pointer; background-image:none; padding-right:12px;} .im-ms > button span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1;} .im-ms > button svg{flex:none; width:12px; height:12px;}
 .im-ms > div{position:absolute; top:calc(100% + 4px); left:0; z-index:30; min-width:210px; padding:6px; background:#fff; border:1px solid var(--border); border-radius:6px; box-shadow:0 8px 24px rgba(15,23,42,.16);} .im-ms > div[hidden]{display:none;} .im-ms label{display:flex; align-items:center; gap:10px; min-height:36px; padding:4px 8px; border-radius:4px; font-size:13px; cursor:pointer;} .im-ms label:hover{background:#F3F5F8;} .im-ms input{width:16px; height:16px; margin:0; accent-color:#203B5B;} .im-ms label b{margin-left:auto; font-weight:600; color:#4B5563; font-variant-numeric:tabular-nums;}
@@ -2586,7 +2597,7 @@ details.dv{background:#fff; border:1px solid var(--border); border-radius:6px; m
       </div>
       <div id="dsOver12List"></div>
     </div>
-    <div class="card">
+    <div class="card dc-off">
       <h3>Full Shift Log</h3>
       <div class="cap" id="dsLogCap"></div>
       <div class="searchbar">
@@ -2620,6 +2631,7 @@ details.dv{background:#fff; border:1px solid var(--border); border-radius:6px; m
       <h3>53-Point Track Machine Action Plan &mdash; 15-Day Review</h3>
       <div class="cap" id="apHeaderCap">A standing, board-level action plan across Safety, Reliability, Quality, Availability, Expenditure, Staff Welfare, Skill Development and Miscellaneous &bull; refreshed with a new review column roughly every 15 days</div>
     </div>
+    <div class="kpirow" id="apKpiRow"></div>
     <div class="card">
       <div class="cardhead">
         <div><h3>Points by Category</h3></div><span class="ap-rev" id="apRev"></span><button type="button" class="btn" id="apAllBtn">All 53 points</button>
@@ -2742,7 +2754,9 @@ details.dv{background:#fff; border:1px solid var(--border); border-radius:6px; m
       </div>
       <div class="card" id="fhTmcCard">
         <div class="cardhead"><div><h3>Year on Year, TMC Record</h3></div><div class="fh-sel"><select class="nm-select" id="fhYType" aria-label="Machine type"></select><select class="nm-select" id="fhPeriod" aria-label="Period"><option value="same">Same period</option><option value="full">Full years</option></select></div></div>
-        <div class="fh-yoy"><div class="chartwrap" style="height:225px"><div id="fhYearChart"></div></div><div id="fhYears"></div></div>
+        <div class="fy-y" id="fhYears"></div>
+        <div class="fy-c" id="fhYCtl"><div class="ch-seg" id="fhYSeg"><button type="button" data-v="sys">By system</button><button type="button" data-v="type">By machine type</button></div><select class="nm-select" id="fhYPair" aria-label="Years to compare"></select></div>
+        <div class="chartwrap" style="height:260px"><div id="fhYearChart" class="svgchart"></div></div>
       </div>
     </div>
   </section>
@@ -2772,7 +2786,7 @@ details.dv{background:#fff; border:1px solid var(--border); border-radius:6px; m
         <div class="card" id="ccOverhaulCard"><div class="cardhead"><div><h3>IOH and POH Position</h3></div></div><div id="ccOverhaul"></div><div id="ccReq"></div><div id="ccCond"></div></div>
         <div class="card" id="ccMonthsCard"><div class="cardhead"><div><h3>Monthly Inspections</h3></div></div><div class="nm-seg" id="ccMonDiv"></div><div id="ccMonths"></div></div>
       </div>
-      <div class="card" id="ccListCard">
+      <div class="card dc-off" id="ccListCard">
         <div class="cardhead"><div><h3>All Coaches</h3></div><button type="button" class="btn" id="ccCsv">Download CSV</button></div>
         <div class="searchbar"><input type="text" id="ccQ" aria-label="Search coaches" placeholder="Search coach, machine, station or remark"><select id="ccD" aria-label="Division"></select><select id="ccP" aria-label="Position"></select><select id="ccO" aria-label="Pending work"><option value="">All coaches</option><option value="txr">TXR not recorded</option><option value="ioh">IOH overdue</option><option value="poh">POH overdue</option><option value="def">With deficiency</option><option value="imp">Imprest pending</option></select></div>
         <div id="ccTable"></div>
@@ -2847,12 +2861,12 @@ details.dv{background:#fff; border:1px solid var(--border); border-radius:6px; m
     </div>
 
 
-    <div class="card">
+    <div class="card dc-off">
       <h3 id="infraSidingTargetH">FY Siding Target &mdash; by Division</h3>
       <div class="cap" id="infraSidingTargetCap">Click a bar for the division's target detail</div>
       <div class="chartwrap" style="height:140px"><div id="infraSidingTargetChart" class="svgchart"></div></div>
     </div>
-    <div class="card">
+    <div class="card dc-off">
       <div class="cardhead">
         <div><h3>Pending &mdash; Responsibility / Status</h3><div class="cap">Who the pending cases sit with: Construction Organisation (CN), Division (IRPSM), Gati Shakti, or Not Feasible &bull; click a slice for the stations</div></div>
       </div>
@@ -2932,6 +2946,11 @@ details.dv{background:#fff; border:1px solid var(--border); border-radius:6px; m
 
 
 
+    <div class="card" id="ipSearchCard" style="display:none;">
+      <div class="cardhead"><div><h3>Search Indents</h3><div class="ipq-n" id="ipqCount" role="status"></div></div></div>
+      <div class="searchbar"><input type="text" id="ipqText" autocomplete="off" aria-label="Search indents" placeholder="Search item, indent no., PO or tender no., firm, machine"><select id="ipqStage" aria-label="Stage"></select><button type="button" class="btn" id="ipqClear" hidden>Clear</button></div>
+      <div id="ipqList"></div>
+    </div>
     <div class="card">
       <div class="cardhead">
         <div><h3>By Pipeline Stage</h3><div class="cap" id="ipStageCap">Click a stage for its list of indents</div></div>
@@ -3837,8 +3856,8 @@ function svgBulletRows(el, {rows, onRowClick, labels}){
 // rows: [{label, prior, current, pct, unit, state, flag?}]
 //   state: 'ok' | 'noprior' | 'none' | 'gone'
 // ---------------------------------------------------------------------
-function svgPctChangeRows(el, {rows, onRowClick, machineLevel}){
-  const k = chKit();
+function svgPctChangeRows(el, {rows, onRowClick, machineLevel, lowerIsGood, year}){
+  const k = chKit(), up = lowerIsGood ? k.bad : k.good, down = lowerIsGood ? k.good : k.bad, than = year || 'last year';
   if (!rows || !rows.length){ el.innerHTML = '<div class="emptynote">No data</div>'; return; }
   const wrap = el.parentElement;
   const w0 = Math.max(Math.round(el.getBoundingClientRect().width), 240);
@@ -3855,7 +3874,7 @@ function svgPctChangeRows(el, {rows, onRowClick, machineLevel}){
   const pctW = narrow ? 0 : 80, qtyW = narrow ? 0 : Math.min(Math.round(w * 0.24), 200);
   const bx = narrow ? 2 : labW + 8, bw = narrow ? w - 6 : Math.max(w - labW - pctW - qtyW - 24, 80);
   const mid = bx + bw / 2;
-  chText(svg, bx, 11, '◂ lower than last year', {'font-size': 9.5, fill: k.muted});
+  chText(svg, bx, 11, `◂ lower than ${than}`, {'font-size': 9.5, fill: k.muted});
   chText(svg, bx + bw, 11, 'higher ▸', {'font-size': 9.5, fill: k.muted, 'text-anchor': 'end'});
   const stateTxt = {noprior: machineLevel ? 'no last-year figure found under this name' : 'nothing recorded for this type last year', none: 'no progress recorded in either period', gone: "not in this year's roster"};
   rows.forEach((r, i) => {
@@ -3866,8 +3885,8 @@ function svgPctChangeRows(el, {rows, onRowClick, machineLevel}){
     g.appendChild(svgEl('line', {x1: 0, x2: w, y1: y0 + rowH - 0.5, y2: y0 + rowH - 0.5, stroke: k.grid}));
     const ok = r.state === 'ok';
     const pc = ok ? r.pct : null;
-    const qty = `${chFmt(r.prior)} → ${chFmt(r.current)} ${r.unit||''}`.trim();
-    const col = pc == null ? k.muted : (pc > 0 ? k.good : (pc < 0 ? k.bad : k.muted));
+    const qty = r.qty || `${chFmt(r.prior)} → ${chFmt(r.current)} ${r.unit||''}`.trim();
+    const col = pc == null ? k.muted : (pc > 0 ? up : (pc < 0 ? down : k.muted));
     const pctTxt = pc == null ? '—' : `${pc > 0 ? '+' : (pc < 0 ? '−' : '')}${Math.abs(pc)}%`;
     const barY = narrow ? y0 + 20 : y0 + (rowH - 12) / 2;
     const lbl = r.label + (r.flag ? '  ⚑' : '');
@@ -3899,7 +3918,7 @@ function svgPctChangeRows(el, {rows, onRowClick, machineLevel}){
   const ay = headH + rows.length * rowH + 13;
   [-lim, -lim/2, 0, lim/2, lim].forEach(v => chText(svg, mid + v / lim * (bw / 2), ay, v === 0 ? '0' : `${v > 0 ? '+' : '−'}${Math.abs(v)}%`, {'font-size': 9.5, fill: k.muted, 'text-anchor': 'middle'}));
   el.appendChild(svg);
-  const leg = [{sw: k.good, label: 'Higher than last year'}, {sw: k.bad, label: 'Lower'},
+  const leg = lowerIsGood ? [{sw: down, label: `Fewer than ${than}`}, {sw: up, label: 'More'}] : [{sw: k.good, label: 'Higher than last year'}, {sw: k.bad, label: 'Lower'},
     {label: `one scale for every row (&plusmn;${lim}%), steps &plusmn;25 / 50 / 100% to fit; a rise above +${lim}% is drawn to the edge with a break mark and printed`}];
   if (rows.some(r => r.flag)) leg.push({label: '⚑ = this year’s figure from the month cells differs from the sheet’s cumulative column (being verified)'});
   chLegend(el, leg);
@@ -4085,19 +4104,39 @@ function flScheduleTable(evs, back, noSr){
         e.totalDays != null ? `<b class="${over ? 'bad' : ''}">${e.totalDays}</b><small>of ${e.stipulatedDays ?? '—'}</small>` : (e.stipulatedDays != null ? `&mdash;<small>of ${e.stipulatedDays}</small>` : '&mdash;')], openKnownMachine(e.machine, back)];
     }));
 }
-// Fleet age, opened from the Total Fleet card (was a separate chart card).
+// Total Fleet card: the age of the fleet is written on the card itself.
+const FL_AGE = [['0-10 yrs','0\u201310 years','#A9C0E4'], ['11-20 yrs','11\u201320 years','#6489C7'], ['21-30 yrs','21\u201330 years','#2F5C9E'], ['30+ yrs','Over 30 years','#14283F'], [null,'Not recorded','#C3C9D1']];
+function flAgeShown(){ return typeof widgetAllowed !== 'function' || widgetAllowed('fleet', 'ageDistribution'); }
+function flAgeOf(k){ return DATA.progress.machines.filter(m=> (m.ageBucket || null) === k); }
+function flAgeCardHtml(total){
+  const r = FL_AGE.map(([k, l])=> [l, flAgeOf(k).length]).filter(x=> x[1]);
+  return `<div class="kpi fl-age"><div class="lbl">Total Fleet, by age</div><div class="fa-in"><div class="val">${total}</div><div class="fa-b" style="--n:${r.length}">${r.map(([l, n])=> `<div><b>${n}</b><span>${l}</span></div>`).join('')}</div></div></div>`;
+}
+// Fleet age, opened from the Total Fleet card: one square for each machine, placed at its age.
 function openFleetAgeDrawer(){
-  const order = ['0-10 yrs', '11-20 yrs', '21-30 yrs', '30+ yrs'], ms = DATA.progress.machines;
-  const n = k=> ms.filter(m=> (m.ageBucket || null) === k).length;
-  const showChart = typeof widgetAllowed !== 'function' || widgetAllowed('fleet', 'ageDistribution');
-  const none = n(null), back = ['Back to Total Fleet', openFleetAgeDrawer];
-  const open = k=> ()=>{ const rows = ms.filter(m=> (m.ageBucket || null) === k).sort((a, b)=> (machineAgeMonths(a) ?? 9999) - (machineAgeMonths(b) ?? 9999));
+  const ms = DATA.progress.machines, back = ['Back to Total Fleet', openFleetAgeDrawer];
+  if (!flAgeShown()) return openFleetSizeDrawer();
+  const open = k=> ()=>{ const rows = flAgeOf(k).sort((a, b)=> (machineAgeMonths(a) ?? 9999) - (machineAgeMonths(b) ?? 9999));
     openDrawer(k ? `Age ${k.replace('yrs', 'years')}` : 'Commissioning date not recorded', `${rows.length} machines${k ? ', newest first' : ''}`, backBtn(back[0], back[1]) + rows.map(m=> machineRow2(m, {right: k ? 'age' : '', showType: true, back: ['Back to list', open(k)]})).join('')); };
-  if (!showChart) return openFleetSizeDrawer();
-  openDrawer('Total Fleet', `${ms.length} machines by age`, `<div class="dcard has-dl"><button type="button" class="dlbtn corner" id="flAgeDl" aria-label="Download chart as PNG" title="Download chart as PNG">${DL_SVG}</button><div class="chartwrap" style="height:210px"><div id="flAgeDrawerChart" class="svgchart"></div></div></div>` +
-    (none ? breakRow('Commissioning date not recorded', '', none, null, open(null)) : ''));
-  svgBar(document.getElementById('flAgeDrawerChart'), {labels: order, horizontal: true, showValues: true, series: [{label: 'Machines', data: order.map(n), color: cssVar('--ch-actual') || '#2455A4'}], onBarClick: i=> open(order[i])()});
+  openDrawer('Total Fleet', `${ms.length} machines by age`, `<div class="dcard has-dl"><button type="button" class="dlbtn corner" id="flAgeDl" aria-label="Download chart as PNG" title="Download chart as PNG">${DL_SVG}</button><h4>Age of each machine</h4><div class="fa-dot" id="flAgeDrawerChart"></div></div>` +
+    '<div class="dcard">' + FL_AGE.map(([k, l, c])=>{ const n = flAgeOf(k).length; return n ? `<button type="button" class="fa-row" id="${clickLater(open(k), 'fa')}"><i style="background:${c}"></i><span>${k ? l : 'Commissioning date not recorded'}</span><b>${n}</b><em>&rsaquo;</em></button>` : ''; }).join('') + '</div>');
+  flAgeDots(document.getElementById('flAgeDrawerChart'), ms.filter(m=> m.ageBucket && m.age != null), back);
   document.getElementById('flAgeDl').addEventListener('click', e=>{ const s = document.querySelector('#flAgeDrawerChart svg'); if (s) downloadSvgAsPng(s, 'fleet-age-distribution.png', e.currentTarget); });
+}
+function flAgeDots(el, ms, back){
+  const at = {}; ms.slice().sort((a, b)=> a.type < b.type ? -1 : a.type > b.type ? 1 : 0).forEach(m=> (at[m.age] = at[m.age] || []).push(m));
+  const last = Math.ceil((Math.max(...ms.map(m=> m.age)) + 1) / 5) * 5, high = Math.max(...Object.values(at).map(a=> a.length));
+  const w = Math.max(Math.round(el.getBoundingClientRect().width), 260), step = (w - 4) / (last + 1), s = Math.max(4, step - 2), h = high * step + 40, y0 = h - 34, k = chKit();
+  const svg = svgEl('svg', {viewBox: `0 0 ${w} ${h}`, width: '100%', height: h, role: 'group', 'aria-label': 'Machines by age in years'});
+  Object.entries(at).forEach(([a, list])=> list.forEach((m, i)=>{
+    const r = svgEl('rect', {x: 2 + a * step, y: y0 - (i + 1) * step + 2, width: s, height: s, rx: 2, fill: FL_AGE.find(b=> b[0] === m.ageBucket)[2], tabindex: 0, role: 'button', 'aria-label': `${m.machine}, ${m.age} years`});
+    const t = svgEl('title', {}); t.textContent = `${m.machine}, ${ymText(machineAgeMonths(m) ?? m.age * 12)}`; r.appendChild(t);
+    const go = ()=> openMachineDetailDrawer(m.machine, back); r.addEventListener('click', go); r.addEventListener('keydown', e=>{ if (e.key === 'Enter') go(); }); svg.appendChild(r);
+  }));
+  svg.appendChild(svgEl('line', {x1: 0, x2: w, y1: y0 + 1.5, y2: y0 + 1.5, stroke: '#CBD3DD'}));
+  for (let a = 0; a <= last; a += w < 340 ? 10 : 5) chText(svg, 2 + a * step + s / 2, y0 + 16, String(a), {'font-size': 11, fill: k.muted, 'text-anchor': a === last ? 'end' : a ? 'middle' : 'start'});
+  chText(svg, w / 2, h - 3, 'Years in service', {'font-size': 11, fill: k.muted, 'text-anchor': 'middle'});
+  el.appendChild(svg);
 }
 // All action points with the search and filters that used to sit on the page.
 function openApAllDrawer(cat){
@@ -5699,22 +5738,24 @@ function openShortfallSrdenDrawer(key){
   });
 }
 
-// Exceptions tab KPI cards (19-Dec-2026): the total, then one card per type
-// in the Exception Sheet's own order; each opens a drawer with that type's
-// machines (the scrolling list card is no longer shown). Block and line
-// clear are separate cards; "Other" takes anything not in a named type, so
-// the cards always add up to the total.
+// Exceptions tab KPI cards (29-Dec-2026): the total, then one card for each category of the
+// Exception Sheet, always shown even when it is zero. A category outside this list gets its
+// own card on the day it occurs, so the cards always add up to the total.
+const excLab = e=> e.CategoryLabel || e.Category || '';
 const EXC_KPI_TYPES = [
-  {k:'failure', l:'Failure / Under Repair', c:'#7A5BA6', f:e=> e.Type==='failure'},
-  {k:'iohpoh', l:'Under IOH/POH', c:'#3F5F8F', f:e=> e.Type==='iohpoh'},
-  {k:'commissioning', l:'Under Commissioning', c:'#5F7F5A', f:e=> e.Type==='commissioning'},
-  {k:'block', l:'Block Not Availed', c:'#B5543C', f:e=> e.Type==='block' && !/line\s*clear|block\s*burst/i.test(e.CategoryLabel||e.Category||'')},
-  {k:'blockburst', l:'Block Burst', c:'#D97706', f:e=> /block\s*burst/i.test(e.CategoryLabel||e.Category||'')},
-  {k:'lineclear', l:'Line Clear Not Permitted', c:'#8E5A73', f:e=> e.Type==='block' && /line\s*clear/i.test(e.CategoryLabel||e.Category||'')},
-  {k:'maintenance', l:'Under Maintenance', c:'#3B8A84', f:e=> e.Type==='maintenance'},
-  {k:'transit', l:'Under Movement / Transit', c:'#C9A227', f:e=> e.Type==='transit'},
-  {k:'other', l:'Other / Uncategorised', c:'#94A3B8', f:e=> !['failure','iohpoh','commissioning','block','maintenance','transit'].includes(e.Type) && !/block\s*burst/i.test(e.CategoryLabel||e.Category||'')},
+  {l:'Block Burst', c:'#D97706', f:e=> /block\s*burst/i.test(excLab(e))},
+  {l:'Under Repair', c:'#7A5BA6', f:e=> e.Type==='failure'},
+  {l:'Under IOH/POH', c:'#3F5F8F', f:e=> e.Type==='iohpoh'},
+  {l:'Under Commissioning', c:'#5F7F5A', f:e=> e.Type==='commissioning'},
+  {l:'Under Movement', c:'#C9A227', f:e=> e.Type==='transit'},
+  {l:'Not Availing Block (>5 days)', c:'#B5543C', f:e=> /not availing block \(>5/i.test(excLab(e))},
+  {l:'Not Availing Block (<5 days)', c:'#D99A85', f:e=> /not availing block \(<5/i.test(excLab(e))},
+  {l:'Line Clear Not Permitted', c:'#8E5A73', f:e=> /line\s*clear/i.test(excLab(e))},
 ];
+function excKpiTypes(){
+  const rest = [...new Set(DATA.exceptions.latest.filter(e=> !EXC_KPI_TYPES.some(t=> t.f(e))).map(excLab))];
+  return EXC_KPI_TYPES.concat(rest.map(l=> ({l: l || 'Category not stated', c: excCatColor(l), f: e=> excLab(e) === l && !EXC_KPI_TYPES.some(t=> t.f(e))})));
+}
 function openExcTypeDrawer(t){
   const rows = DATA.exceptions.latest.filter(t.f);
   const reopen = ()=> openExcTypeDrawer(t);
@@ -5728,9 +5769,8 @@ function openExcTypeDrawer(t){
 function setupExceptionsTable(){
   const latest = DATA.exceptions.latest;
   const kpis = [{l:`Open Exceptions (${esc(DATA.exceptions.latestDay||'')})`, v:latest.length, hint:'all types &bull; click for the full list', fn:()=>openExceptionsDrawer()}]
-    .concat(EXC_KPI_TYPES.map(t=>{ const n = latest.filter(t.f).length;
-      return {l:t.l, v:n, hint:'', fn:()=>openExcTypeDrawer(t), c:t.c, zero:!n}; }));
-  kpis.length = 1; // categories are shown, and opened, from the chart
+    .concat(excKpiTypes().map(t=>{ const n = latest.filter(t.f).length;
+      return {l:esc(t.l), v:n, hint:'', fn:()=>openExcTypeDrawer(t), c:t.c, zero:!n}; }));
   document.getElementById('excKpiRow').innerHTML = kpis.map(k=>`<div class="kpi${k.c?' exc-kpi':''}${k.zero?' zero':''}"${k.c?` style="--kc:${k.c}"`:''}><div class="lbl">${k.l}</div><div class="val">${k.v}</div>${dcHint(k)}</div>`).join('');
   Array.from(document.querySelectorAll('#excKpiRow .kpi')).forEach((el,i)=> el.addEventListener('click', kpis[i].fn));
   const oldNote = document.getElementById('commissioningNote');
@@ -5953,7 +5993,7 @@ function renderFlKpis(){
     {l:'Ongoing / Under Attention', v: (cy.statusCounts['Ongoing / Under Attention']||0), hint:'currently at CPOH/RYP, ZBD/YPR or STMRD', fn:()=>openFleetStatusDrawer('Ongoing / Under Attention')},
     {l:'Upcoming', v: cy.upcomingCount, hint:'not yet due', fn:()=>openFleetStatusDrawer('Upcoming')},
   ];
-  row.innerHTML = kpis.map(k=>`<div class="kpi"><div class="lbl">${k.l}</div><div class="val">${k.v}</div>${dcHint(k)}</div>`).join('');
+  row.innerHTML = kpis.map((k, i)=> !i && flAgeShown() && DATA.progress ? flAgeCardHtml(k.v) : `<div class="kpi"><div class="lbl">${k.l}</div><div class="val">${k.v}</div>${dcHint(k)}</div>`).join('');
   Array.from(row.querySelectorAll('.kpi')).forEach((el,i)=> el.addEventListener('click', kpis[i].fn));
 }
 function renderFlAgeChart(){
@@ -7482,6 +7522,19 @@ function renderApSupervisorLoad(){
   if (!top.length){ box.innerHTML = '<div class="emptynote">No supervisor-load data available for this run.</div>'; return; }
   box.innerHTML = `<div class="insight">Action points are spread unevenly across nominated supervisors &mdash; <b>${top.map(s=>`${esc(s.name)} (${s.pointCount})`).join(', ')}</b> currently carry the most. Useful context if any of their points also need escalation above.</div>`;
 }
+// Cards of the latest review. New progress and same reply are the counts the data already
+// carries for each point; the three positions add up to all points.
+function renderApKpis(){
+  const row = document.getElementById('apKpiRow'), ap = DATA.actionPlan53; if (!row || !ap) return;
+  if (typeof widgetAllowed === 'function' && !widgetAllowed('actionplan53', 'allPoints') && !widgetAllowed('actionplan53', 'byCategory')){ row.style.display = 'none'; return; }
+  const rep = new Set(((ap.insights || {}).repeatPoints || []).map(p=> p.sno)), un = p=> !p.updatedThisCycle, same = p=> p.updatedThisCycle && rep.has(p.sno), fresh = p=> p.updatedThisCycle && !rep.has(p.sno);
+  const list = (t, f)=>{ const self = ()=>{ const r = ap.points.filter(f);
+    openDrawer(t, `${r.length} of ${ap.points.length} points &bull; review of ${esc(ap.latestReviewDate || '—')}`, `<div class="exc-list">${r.map(apCardHtml).join('')}</div>` || '');
+    document.querySelectorAll('#drawerBody .ap-card').forEach(c=> c.addEventListener('click', ()=> openActionPlan53Drawer(+c.dataset.sno, ['Back to ' + t, self]))); }; return self; };
+  const n = f=> ap.points.filter(f).length, k = [['Action Points', ap.points.length, ()=> openApAllDrawer('')], ['New Progress Reported', n(fresh), list('New Progress Reported', fresh)], ['Same Reply Repeated', n(same), list('Same Reply Repeated', same)], ['No Reply in This Review', n(un), list('No Reply in This Review', un)]];
+  row.innerHTML = k.map(x=> `<div class="kpi" role="button" tabindex="0"><div class="lbl">${x[0]}</div><div class="val">${x[1]}</div></div>`).join('');
+  Array.from(row.children).forEach((e, i)=> e.addEventListener('click', k[i][2]));
+}
 function drawActionPlan53(){
   const ap = DATA.actionPlan53;
   const capEl = document.getElementById('apHeaderCap');
@@ -7495,6 +7548,7 @@ function drawActionPlan53(){
   if (capEl) capEl.innerHTML = `A standing, board-level action plan across Safety, Reliability, Quality, Availability, Expenditure, Staff Welfare, Skill Development and Miscellaneous &bull; ${ap.reviewDates.length} review checkpoints logged since ${esc(ap.reviewDates[0]||'')} &bull; latest review <b>${esc(ap.latestReviewDate||'')}</b>`;
 
   const apRev = document.getElementById('apRev'); if (apRev) apRev.textContent = `Reviewed ${ap.latestReviewDate||'—'}`;
+  renderApKpis();
   renderApSupervisorLoad();
 
   // Ordered by S.No (added 26-Nov-2026 per the user: "Keep these in the same
@@ -8892,7 +8946,7 @@ function infraMapEffectiveVisual(s){
 function infraMapRenderMarkerVisual(marker){
   const s = marker._im;
   const vis = infraMapEffectiveVisual(s);
-  marker.setIcon(L.divIcon({html: infraMapIconHtml(vis.cat, s.div, vis.statusCode), className:'', iconSize:[24,24], iconAnchor:[12,12]}));
+  marker.setIcon(L.divIcon({html: `<div class="map-at">${infraMapIconHtml(vis.cat, s.div, vis.statusCode)}${s.isDepot && infraMapAllMarkers.some(x=> !x._im.isDepot && x._im.code === s.code) ? '' : mapMarkerLabel(infraMapInstance, s.code)}</div>`, className:'', iconSize:[24,24], iconAnchor:[12,12]}));
   const tipStatus = s.isDepot ? 'Satellite Depot (sanctioned)' : imStatusMeta(vis.statusCode).label;
   marker.bindTooltip(
     `<b>${esc(s.code)}</b> — ${esc(tipStatus)}<span class="tip-src">${esc(DIV_LABEL[s.div]||s.div)}${s.srden?(' &bull; '+esc(s.srden)):''}</span>`,
@@ -8941,7 +8995,7 @@ function applyInfraMapFilters(){
     else { if (infraMapInstance.hasLayer(infraMapPolyLayers[div])) infraMapInstance.removeLayer(infraMapPolyLayers[div]); }
   });
   infraMapMarkerLayer.clearLayers();
-  if (infraMapInstance.getZoom() <= 7 && !(document.getElementById('infraMapSearchBox')||{}).value){ infraDivisionSummaries(); return; }
+  if (infraMapInstance.getZoom() <= 7 && !(document.getElementById('infraMapSearchBox')||{}).value){ infraDivisionSummaries(); infraMapStations(); return; }
   infraMapAllMarkers.forEach(m=>{
     const s = m._im;
     if (infraMapActiveDivs.has(s.div) && infraMapMatchesFilters(s)){
@@ -8949,6 +9003,12 @@ function applyInfraMapFilters(){
       m.addTo(infraMapMarkerLayer);
     }
   });
+  infraMapStations();
+}
+function infraMapSearchText(){ return ((document.getElementById('infraMapSearchBox') || {}).value || '').trim().toUpperCase(); }
+function infraMapStations(){
+  const on = new Set(); infraMapAllMarkers.forEach(m=>{ if (infraMapMarkerLayer.hasLayer(m)) on.add(m._im.code); });
+  mapPlainStations(infraMapInstance, on, d=> infraMapActiveDivs.has(d), infraMapSearchText());
 }
 
 function fitAllInfraMap(){
@@ -9106,17 +9166,16 @@ function infraDivisionSummaries(){
 
 function wireInfraMapSearch(){
   const box = document.getElementById('infraMapSearchBox');
-  if (!box) return;
-  box.addEventListener('input', e=>{
-    const q = e.target.value.trim().toUpperCase();
-    if (!q){ applyInfraMapFilters(); return; }
-    infraMapMarkerLayer.clearLayers();
-    infraMapAllMarkers.forEach(m=>{
-      const s = m._im;
-      const hay = (s.code+' '+s.section+' '+s.srden).toUpperCase();
-      if (hay.includes(q)){ infraMapRenderMarkerVisual(m); m.addTo(infraMapMarkerLayer); }
-    });
+  if (box) box.oninput = infraMapSearchDraw;
+}
+function infraMapSearchDraw(){
+  const q = infraMapSearchText(); if (!q){ applyInfraMapFilters(); return; }
+  infraMapMarkerLayer.clearLayers();
+  infraMapAllMarkers.forEach(m=>{
+    const s = m._im;
+    if ((s.code+' '+s.section+' '+s.srden).toUpperCase().includes(q)){ infraMapRenderMarkerVisual(m); m.addTo(infraMapMarkerLayer); }
   });
+  infraMapStations();
 }
 
 // Shows, below the map, every station that has a siding/rest-house entry
@@ -9210,7 +9269,7 @@ function renderInfraMap(){
   infraMapInstance = L.map('infraMap', {scrollWheelZoom:true}).setView([14.6, 76.0], 7);
   L.control.scale({imperial:false, position:'bottomright'}).addTo(infraMapInstance);
   setInfraBase(infraBaseKey); wireInfraMapControls();
-  { let was = null; infraMapInstance.on('zoomend', ()=>{ const now = infraMapInstance.getZoom() <= 7; if (now !== was){ was = now; applyInfraMapFilters(); } }); }
+  { let was = null; infraMapInstance.on('zoomend', ()=>{ const now = mapBand(infraMapInstance); if (now !== was){ was = now; if (infraMapSearchText()) infraMapSearchDraw(); else applyInfraMapFilters(); } }); infraMapInstance.on('moveend', infraMapStations); }
 
   Object.keys(im.tracksByDiv||{}).forEach(div=>{
     const grp = L.layerGroup();
@@ -9619,7 +9678,7 @@ function ccRow(c, right, back){
 }
 function openCampingListDrawer(title, rows, right, extra){
   const self = ()=> openCampingListDrawer(title, rows, right, extra), back = ccBackTo(title, self);
-  openDrawer(title, `${rows.length} coach${rows.length === 1 ? '' : 'es'}`, (extra || '') + (CC_DIVS.map(d=>{ const r = rows.filter(c=> c.div === d); return r.length ? `<div class="tg-h"><b>${esc(DIV_LABEL[d] || d)}</b><span>${r.length}</span></div>` + r.map(c=> ccRow(c, right ? right(c) : '', back)).join('') : ''; }).join('') || '<div class="emptynote">No coach in this list.</div>'));
+  openDrawer(title, `${rows.length} coach${rows.length === 1 ? '' : 'es'}`, (typeof extra === 'function' ? extra() : extra || '') + (CC_DIVS.map(d=>{ const r = rows.filter(c=> c.div === d); return r.length ? `<div class="tg-h"><b>${esc(DIV_LABEL[d] || d)}</b><span>${r.length}</span></div>` + r.map(c=> ccRow(c, right ? right(c) : '', back)).join('') : ''; }).join('') || '<div class="emptynote">No coach in this list.</div>'));
 }
 function openCampingOverhaulDrawer(k){
   const d = ccData(), K = k.toUpperCase(), list = d.coaches.filter(c=> c[k].state === 'overdue').sort((a, b)=> (b[k].months||0) - (a[k].months||0));
@@ -9677,8 +9736,8 @@ function openCampingCondemnedDrawer(){
 }
 function renderCampingKpis(){
   const row = document.getElementById('ccKpiRow'), d = ccData(), n = f=> d.coaches.filter(f).length;
-  const list = (t, f, r)=> ()=> openCampingListDrawer(t, d.coaches.filter(f), r), def = c=> c.deficient, shop = c=> c.position === 'workshop';
-  const k = [['Camping Coaches', d.coaches.length, list('Camping Coaches', ()=> true)], ['TXR Not Recorded', n(c=> c.txr.state !== 'ok'), ()=> openCampingOverhaulDrawer('txr')], ['IOH Overdue', n(c=> c.ioh.state === 'overdue'), ()=> openCampingOverhaulDrawer('ioh')], ['POH Overdue', n(c=> c.poh.state === 'overdue'), ()=> openCampingOverhaulDrawer('poh')],
+  const csv = typeof widgetAllowed !== 'function' || widgetAllowed('camping', 'list'), list = (t, f, r, x)=> ()=> openCampingListDrawer(t, d.coaches.filter(f), r, x || ''), def = c=> c.deficient, shop = c=> c.position === 'workshop';
+  const k = [['Camping Coaches', d.coaches.length, list('Camping Coaches', ()=> true, null, csv ? ()=> `<button type="button" class="btn dc-csv" style="margin:0 0 10px auto" id="${clickLater(e=> ccSaveCsv(e.currentTarget, d.coaches), 'cv')}">Download CSV</button>` : null)], ['TXR Not Recorded', n(c=> c.txr.state !== 'ok'), ()=> openCampingOverhaulDrawer('txr')], ['IOH Overdue', n(c=> c.ioh.state === 'overdue'), ()=> openCampingOverhaulDrawer('ioh')], ['POH Overdue', n(c=> c.poh.state === 'overdue'), ()=> openCampingOverhaulDrawer('poh')],
     ['Under IOH / POH', n(shop), list('Under IOH / POH', shop)], ['With Deficiency', n(def), list('With Deficiency', def, c=> `<b>${esc(c.lastInspected)}</b>`)], ['Imprest Pending', n(c=> c.imprestPending.length) + d.inspectionOnly.filter(u=> Object.values(u.history).some(x=> x.imprest === 'pending')).length, ()=> openCampingImprestDrawer('ALL')]];
   row.innerHTML = k.map(x=> `<div class="kpi" role="button" tabindex="0"><div class="lbl">${x[0]}</div><div class="val">${x[1]}</div></div>`).join('');
   Array.from(row.children).forEach((e, i)=> e.addEventListener('click', k[i][2]));
@@ -9709,14 +9768,51 @@ function renderCampingTable(){
   h.querySelectorAll('tr.is-click').forEach(e=> e.addEventListener('click', ()=> openCampingCoachDrawer(show[+e.dataset.i])));
   const b = document.getElementById('ccMore'); b.hidden = rows.length <= 12; b.textContent = ccAll ? 'Show fewer' : `Show all ${rows.length}`;
 }
+// ---------------------------------------------------------------------
+// Stations and kilometres on the Camping Coaches and Infrastructure Planning maps
+// (29-Dec-2026), as on the Overview map: every surveyed station when zoomed in, its
+// name one step closer, its kilometre one step closer again.
+// ---------------------------------------------------------------------
+function mapStations(){
+  if (mapStations.l) return mapStations.l;
+  const a = (DATA.networkMap || {}).allStations;
+  mapStations.l = a && a.length ? a : ((DATA.infraMap || {}).mapStations || []).filter(r=> r.lat != null && r.station).map(r=> ({code: r.station, name: '', div: r.division, lat: r.lat, lon: r.lon, chainages: r.km != null ? [{route: '', ch: r.km * 1000}] : []}));
+  mapStations.m = new Map(mapStations.l.map(s=> [s.code, s]));
+  return mapStations.l;
+}
+function mapStation(code){ mapStations(); return mapStations.m.get(code); }
+function mapKm(s){
+  const seen = new Map();
+  ((s && s.chainages) || []).forEach(c=>{ const r = String(c.route || '').replace(/\s*\(?\b(UP|DN|DOWN)\b\)?\s*$/i, '').trim(), m = Math.round(c.ch / 100) * 100; if (!seen.has(r)) seen.set(r, Math.floor(m / 1000) + '/' + String(m % 1000).padStart(3, '0')); });
+  const v = [...seen]; if (!v.length) return '';
+  return new Set(v.map(x=> x[1])).size === 1 ? v[0][1] : v.slice(0, 3).map(([r, k])=> `${k} (${r})`).join(' &middot; ');
+}
+function mapLabelText(code, name, z, nameFrom){ const km = z >= 13 ? mapKm(mapStation(code)) : ''; return `${esc(code)}${z >= nameFrom && name ? ' &middot; ' + esc(name) : ''}${km ? `<br><span class="nm-ch">${km}</span>` : ''}`; }
+// Label under a marker of the map itself.
+function mapMarkerLabel(map, code){ const z = map.getZoom(); return z > 10 && code ? `<div class="map-lb"><div class="nm-mklabel">${mapLabelText(code, (mapStation(code) || {}).name, z, 11)}</div></div>` : ''; }
+// The other stations in view. taken: stations that already carry a marker.
+function mapPlainStations(map, taken, divOn, q){
+  if (!map._stn) map._stn = L.layerGroup().addTo(map);
+  map._stn.clearLayers(); const z = map.getZoom(); if (z <= 10) return;
+  const b = map.getBounds().pad(0.2); q = (q || '').trim().toUpperCase();
+  mapStations().forEach(s=>{
+    if (taken.has(s.code) || !divOn(s.div) || !b.contains([s.lat, s.lon]) || (q && !(s.code + ' ' + (s.name || '')).toUpperCase().includes(q))) return;
+    L.marker([s.lat, s.lon], {interactive: false, keyboard: false, zIndexOffset: -500, icon: L.divIcon({className:'', iconSize:[12,12], iconAnchor:[6,6], html: `<div class="nm-pstn"><span class="d"></span><span class="nm-pslabel">${mapLabelText(s.code, s.name, z, 12)}</span></div>`})}).addTo(map._stn);
+  });
+}
+// The markers change only when a zoom step changes what is written on them.
+function mapBand(map){ const z = map.getZoom(); return z <= 7 ? 0 : z <= 10 ? 1 : z < 13 ? 2 : 3; }
+
 function ccMatches(c){ return (ccDiv === 'ALL' || c.div === ccDiv) && (!ccPos || c.position === ccPos); }
 function setCampingBase(k){
   ccBaseKey = k; ccBase.forEach(l=> ccMap.removeLayer(l));
   ccBase = INFRA_BASE[k][1].map(t=> L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/' + t + '/MapServer/tile/{z}/{y}/{x}', {maxZoom: 17, attribution: 'Esri, Maxar, Earthstar Geographics, HERE, Garmin &copy; OpenStreetMap contributors'}).addTo(ccMap));
 }
+let ccAt = new Set();
+function drawCampingStations(){ mapPlainStations(ccMap, ccAt, v=> ccDiv === 'ALL' || v === ccDiv, document.getElementById('ccMapQ').value); }
 function drawCampingMarkers(){
   const d = ccData(), q = document.getElementById('ccMapQ').value.trim().toLowerCase(), at = {};
-  ccLayer.clearLayers();
+  ccLayer.clearLayers(); ccAt = new Set();
   d.coaches.filter(c=> c.lat != null && ccMatches(c) && (!q || [c.coach, c.machine, c.oldMachine, c.station, c.stationName].filter(Boolean).join(' ').toLowerCase().includes(q))).forEach(c=> (at[c.station] = at[c.station] || []).push(c));
   const groups = Object.values(at);
   if (!q && ccMap.getZoom() <= 7){
@@ -9726,9 +9822,10 @@ function drawCampingMarkers(){
       mk.on('click', ()=>{ ccDiv = v; campingMapFilters(true); }); mk.addTo(ccLayer); });
     return;
   }
+  ccAt = new Set(Object.keys(at)); drawCampingStations();
   groups.forEach(cs=>{
     const c = cs[0], col = d.divColor[c.div] || '#2455A4', p = CC_POS[c.position][1], same = cs.every(x=> x.position === c.position);
-    const mk = L.marker([c.lat, c.lon], {keyboard: true, title: `${cs.length} coach${cs.length > 1 ? 'es' : ''} at ${c.stationName || c.station}`, icon: L.divIcon({className:'', iconSize:[30,30], iconAnchor:[15,15], html:`<div class="cc-mk" style="border-color:${col};color:${same ? p : '#1F2937'}">${CC_ICON}${cs.length > 1 ? `<b>${cs.length}</b>` : ''}</div>`})});
+    const mk = L.marker([c.lat, c.lon], {keyboard: true, title: `${cs.length} coach${cs.length > 1 ? 'es' : ''} at ${c.stationName || c.station}`, icon: L.divIcon({className:'', iconSize:[30,30], iconAnchor:[15,15], html:`<div class="cc-mk" style="border-color:${col};color:${same ? p : '#1F2937'}">${CC_ICON}${cs.length > 1 ? `<b>${cs.length}</b>` : ''}${mapMarkerLabel(ccMap, c.station)}</div>`})});
     mk.bindTooltip(`<b>${esc(c.stationName || c.station)}</b><span class="tip-src">${cs.map(x=> esc(x.coach) + ' &bull; ' + esc(ccOwner(x))).join('<br>')}</span>`, {className:'swr-tip', direction:'top', offset:[0,-14]});
     mk.on('click', ()=> cs.length === 1 ? openCampingCoachDrawer(c) : openCampingListDrawer(`Coaches at ${c.stationName || c.station}`, cs)); mk.addTo(ccLayer);
   });
@@ -9752,7 +9849,7 @@ function renderCampingMap(){
   L.control.scale({imperial:false, position:'bottomright'}).addTo(ccMap); setCampingBase(ccBaseKey);
   Object.entries(ccTrackData()).forEach(([v, segs])=>{ const g = L.layerGroup(); segs.forEach(s=>{ if (s.pts && s.pts.length > 1) L.polyline(s.pts, {color:'#fff', weight: s.dbl ? 8 : 6, opacity:.9, interactive:false}).addTo(g); }); segs.forEach(s=> addTrackSegment(ccMap, g, s, (ccData().divColor || {})[v] || '#334155')); ccTracks[v] = g.addTo(ccMap); });
   redrawDoubleTracks(ccMap); ccLayer = L.layerGroup().addTo(ccMap);
-  let was = null; ccMap.on('zoomend', ()=>{ const now = ccMap.getZoom() <= 7; if (now !== was){ was = now; drawCampingMarkers(); } });
+  let was = null; ccMap.on('zoomend', ()=>{ const now = mapBand(ccMap); if (now !== was){ was = now; drawCampingMarkers(); } }); ccMap.on('moveend', drawCampingStations);
   const b = document.getElementById('ccLayersBtn'), m = document.getElementById('ccLayersMenu'), f = document.getElementById('ccFsBtn'), w = document.getElementById('ccMapWrap');
   m.innerHTML = '<div class="nm-lyr-h">Map style</div><div class="nm-lyr-styles">' + Object.entries(INFRA_BASE).map(([k, v])=> `<label class="nm-lyr"><input type="radio" name="ccStyle" value="${k}" ${k === ccBaseKey ? 'checked' : ''}> ${v[0]}</label>`).join('') + '</div>';
   m.querySelectorAll('input').forEach(r=> r.addEventListener('change', ()=> setCampingBase(r.value)));
@@ -9765,6 +9862,11 @@ function renderCampingMap(){
   setTimeout(()=>{ ccMap.invalidateSize(); campingMapFilters(true); }, 60);
   campingMapFilters(true);
 }
+function ccSaveCsv(b, rows){
+  const o = x=> [x.done, x.due, CC_STATE[x.state][0]];
+    const csv = tableToCsv(['Coach','Division','Machine','Earlier machine','Position','Location','TXR done','IOH done','IOH due','IOH position','POH done','POH due','POH position','Last inspected','Deficiency','Imprest pending for','Remarks'], rows.map(c=> [c.coach, c.div, c.machine || '', c.oldMachine || '', CC_POS[c.position][0], ccWhere(c), c.txr.done, ...o(c.ioh), ...o(c.poh), c.lastInspected || '', c.deficient ? c.history[c.lastInspected].found : '', c.imprestPending.join(', '), c.notes.join('; ')]));
+    saveBlob('camping-coaches.csv', new Blob([csv], {type:'text/csv'})).then(r=>{ if (!r.ok) flashNear(b, 'download unavailable here'); });
+}
 function wireCamping(){
   if (ccWired) return; ccWired = true;
   const d = ccData(), pos = '<option value="">All positions</option>' + Object.entries(CC_POS).filter(([k])=> d.coaches.some(c=> c.position === k)).map(([k, v])=> `<option value="${k}">${v[0]}</option>`).join('');
@@ -9773,9 +9875,7 @@ function wireCamping(){
   document.getElementById('ccMapLegend').innerHTML = Object.entries(CC_POS).filter(([k])=> d.coaches.some(c=> c.position === k && c.lat != null)).map(([, v])=> `<span class="cc-pos"><i style="background:${v[1]}"></i>${v[0]}</span>`).join('');
   ['ccQ','ccD','ccP','ccO'].forEach(i=> document.getElementById(i).addEventListener('input', ()=>{ ccAll = false; renderCampingTable(); }));
   document.getElementById('ccMore').addEventListener('click', ()=>{ ccAll = !ccAll; renderCampingTable(); });
-  document.getElementById('ccCsv').addEventListener('click', e=>{ const b = e.currentTarget, o = x=> [x.done, x.due, CC_STATE[x.state][0]];
-    const csv = tableToCsv(['Coach','Division','Machine','Earlier machine','Position','Location','TXR done','IOH done','IOH due','IOH position','POH done','POH due','POH position','Last inspected','Deficiency','Imprest pending for','Remarks'], ccFiltered().map(c=> [c.coach, c.div, c.machine || '', c.oldMachine || '', CC_POS[c.position][0], ccWhere(c), c.txr.done, ...o(c.ioh), ...o(c.poh), c.lastInspected || '', c.deficient ? c.history[c.lastInspected].found : '', c.imprestPending.join(', '), c.notes.join('; ')]));
-    saveBlob('camping-coaches.csv', new Blob([csv], {type:'text/csv'})).then(r=>{ if (!r.ok) flashNear(b, 'download unavailable here'); }); });
+  document.getElementById('ccCsv').addEventListener('click', e=> ccSaveCsv(e.currentTarget, ccFiltered()));
   const q = d.requirement && d.requirement.rows.find(r=> /^total/i.test(r.type)), rb = document.getElementById('ccReq'), cb = document.getElementById('ccCond');
   if (q){ rb.innerHTML = breakRow('Coach requirement by machine type', `${esc(q.available)} provided of ${esc(q.required)} required`, `Short ${esc(q.shortfall)}`, null, openCampingRequirementDrawer); }
   if (d.condemned.rows.length) cb.innerHTML = breakRow('Condemnation list', `As on ${esc(d.condemned.asOf || '—')}`, d.condemned.rows.length, null, openCampingCondemnedDrawer);
@@ -9853,8 +9953,8 @@ function openFhFailuresDrawer(title, test, by){
   const list = fhFilled().map(m=> [m, m.failures.filter(test)]).filter(x=> x[1].length).sort((a, b)=> v(b[1]) - v(a[1])), self = ()=> openFhFailuresDrawer(title, test, by);
   openDrawer(title, `${list.reduce((a, x)=> a + x[1].length, 0)} failures on ${list.length} machines`, list.map(([m, f])=> fhMRow(m, fhCount(f, x=> x.group).map(([k, n])=> `${esc(k)} ${n}`).join(' &bull; '), fhNum(v(f)), ()=> openDrawer(`${title}, ${m.machine}`, `${f.length} failures`, backBtn('Back to ' + title, self) + fhList('fhL3', f.map(x=> fhFailCard(x)))))).join('') || '<div class="emptynote">None recorded.</div>');
 }
-function openFhTmcDrawer(y, rows){
-  const t = `TMC Record, ${y}`, self = ()=> openFhTmcDrawer(y, rows), ix = fhIndex(), by = new Map();
+function openFhTmcDrawer(y, rows, of){
+  const t = `TMC Record, ${y}${of ? ', ' + of : ''}`, self = ()=> openFhTmcDrawer(y, rows, of), ix = fhIndex(), by = new Map();
   rows.forEach(r=>{ const m = ix.get(r); if (!by.has(m)) by.set(m, []); by.get(m).push(r); });
   openDrawer(t, `${rows.length} failures`, [...by].sort((a, b)=> b[1].length - a[1].length).map(([m, a])=>{ const min = a.reduce((s, r)=> s + (r.mins || 0), 0); return fhMRow(m, fhCount(a, r=> r.cat).map(([k, n])=> `${esc(k)} ${n}`).join(' &bull; ') + (min ? ` &bull; ${fhHours(min)} lost` : ''), a.length, ()=> openDrawer(`${m.machine}, ${y}`, `${a.length} in the TMC record`, backBtn('Back to ' + t, self) + breakRow('Full failure history', '', '', null, ()=> openFailureHistoryDrawer(m.key, ['Back to ' + t, self])) + fhList('fhL4', a.slice().reverse().map(r=> fhTmcCard(r))))); }).join('') || '<div class="emptynote">No failure recorded.</div>');
 }
@@ -9879,14 +9979,30 @@ function fhYearRows(y){
 }
 function fhIndex(){ if (!fhIndex.m){ fhIndex.m = new Map(); const d = fhData(); d.machines.forEach(m=> m.tmc.forEach(i=> fhIndex.m.set(d.tmc[i], m))); } return fhIndex.m; }
 function fhMonthDay(c){ return +c.slice(2) + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+c.slice(0, 2) - 1]; }
+let fhView = 'sys', fhPair = null;
 function renderFhYears(){
-  const d = fhData(), card = document.getElementById('fhTmcCard'), h = document.getElementById('fhYears'); card.style.display = d.years.length ? '' : 'none'; if (!d.years.length) return;
+  const d = fhData(), card = document.getElementById('fhTmcCard'); card.style.display = d.years.length ? '' : 'none'; if (!d.years.length) return;
   const p = document.getElementById('fhPeriod'); p.options[0].textContent = `1 Jan to ${fhMonthDay(fhCutoff())}, each year`;
-  const R = d.years.map(y=>{ const r = fhYearRows(y), c = FH_YCOL.map(k=> r.filter(x=> x.cat === k)); return {y, r, c, o: r.filter(x=> !FH_YCOL.includes(x.cat)), min: r.reduce((a, x)=> a + (x.mins || 0), 0)}; });
-  const chg = (a, b)=>{ if (b == null) return '—'; if (!b) return a ? 'new' : '0%'; const v = Math.round((a - b) / b * 100); return `<b class="${v > 0 ? 'bad' : v < 0 ? 'good' : ''}">${v > 0 ? '+' : v < 0 ? '&minus;' : ''}${Math.abs(v)}%</b>`; };
-  svgBar(document.getElementById('fhYearChart'), {labels: R.map(x=> x.y), horizontal: true, showValues: true, series: [{label:'Failures', data: R.map(x=> x.r.length), color: cssVar('--ch-actual') || '#2455A4'}], onBarClick: i=> openFhTmcDrawer(R[i].y, R[i].r)});
-  h.innerHTML = `<div class="tblwrap"><table class="fh-t"><thead><tr><th>Year</th><th class="n">Failures</th><th class="n">Change</th>${FH_YCOL.map(k=> `<th class="n">${k}</th>`).join('')}<th class="n">Other</th><th class="n">Block time lost</th><th class="n">Change</th></tr></thead><tbody>` + R.map((x, i)=> ({x, i, b: R[i - 1]})).reverse().map(({x, i, b})=> `<tr class="is-click" tabindex="0" role="button" data-i="${i}"><td><b>${esc(x.y)}</b></td><td class="n"><b>${x.r.length}</b></td><td class="n">${chg(x.r.length, b && b.r.length)}</td>${x.c.map(c=> `<td class="n">${c.length}</td>`).join('')}<td class="n">${x.o.length}</td><td class="n">${fhLost(x.r)}</td><td class="n">${chg(x.min, b && b.min)}</td></tr>`).join('') + '</tbody></table></div>';
-  h.querySelectorAll('tr.is-click').forEach(e=> e.addEventListener('click', ()=> openFhTmcDrawer(R[+e.dataset.i].y, R[+e.dataset.i].r)));
+  const R = d.years.map(y=> ({y, r: fhYearRows(y)})), sum = r=> r.reduce((a, x)=> a + (x.mins || 0), 0), pc = (a, b)=> b ? Math.round((a - b) / b * 100) : null;
+  const sign = v=> `${v > 0 ? '+' : v < 0 ? '&minus;' : ''}${Math.abs(v)}%`, T = document.getElementById('fhYears');
+  T.style.setProperty('--n', R.length);
+  T.innerHTML = R.map((x, i)=>{ const v = i ? pc(x.r.length, R[i - 1].r.length) : null; return `<button type="button" class="${i === R.length - 1 ? 'now' : ''}"><div class="y">${esc(x.y)}</div><div class="v">${x.r.length}${v == null ? '' : `<small class="${v > 0 ? 'bad' : v < 0 ? 'good' : ''}">${sign(v)}</small>`}</div><div class="t">Block time lost ${fhLost(x.r)}</div></button>`; }).join('');
+  Array.from(T.children).forEach((b, i)=> b.addEventListener('click', ()=> openFhTmcDrawer(R[i].y, R[i].r)));
+  const ctl = document.getElementById('fhYCtl'); ctl.style.display = R.length > 1 ? '' : 'none';
+  if (R.length < 2){ document.getElementById('fhYearChart').innerHTML = ''; return; }
+  if (!(fhPair >= 1 && fhPair < R.length)) fhPair = R.length - 1;
+  const type = document.getElementById('fhYType').value, view = type ? 'sys' : fhView, S = document.getElementById('fhYPair');
+  S.innerHTML = R.map((x, i)=> i ? `<option value="${i}">${esc(x.y)} against ${esc(R[i - 1].y)}</option>` : '').reverse().join(''); S.value = fhPair; S.onchange = ()=>{ fhPair = +S.value; renderFhYears(); };
+  document.getElementById('fhYSeg').style.display = type ? 'none' : '';
+  document.querySelectorAll('#fhYSeg button').forEach(b=>{ const on = b.dataset.v === view; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.onclick = ()=>{ fhView = b.dataset.v; renderFhYears(); }; });
+  const A = R[fhPair - 1], B = R[fhPair], ix = fhIndex(), other = 'Other or not stated', group = view === 'sys' ? r=> FH_YCOL.includes(r.cat) ? r.cat : other : r=> (ix.get(r) || {}).type || 'Machine not in list';
+  const names = view === 'sys' ? FH_YCOL.concat(other) : Object.keys([...A.r, ...B.r].reduce((o, r)=> (o[group(r)] = 1, o), {}));
+  let rows = names.map(n=>{ const a = A.r.filter(r=> group(r) === n), b = B.r.filter(r=> group(r) === n); return {label: n, prior: a.length, current: b.length, list: b}; }).filter(x=> x.prior || x.current);
+  if (view === 'type') rows.sort((a, b)=> b.current - a.current || b.prior - a.prior);
+  rows.unshift({label: 'All failures', prior: A.r.length, current: B.r.length, list: B.r});
+  const ma = sum(A.r), mb = sum(B.r); if (ma || mb) rows.splice(1, 0, {label: 'Block time lost', prior: ma, current: mb, list: B.r.filter(r=> r.mins), qty: `${ma ? fhHours(ma) : '0 h'} \u2192 ${mb ? fhHours(mb) : '0 h'}`});
+  rows.forEach(x=>{ x.pct = pc(x.current, x.prior); x.state = x.prior ? 'ok' : 'noprior'; x.note = `none in ${A.y}`; });
+  svgPctChangeRows(document.getElementById('fhYearChart'), {rows, lowerIsGood: true, year: A.y, onRowClick: i=> openFhTmcDrawer(B.y, rows[i].list, i ? rows[i].label : '')});
 }
 function renderFhCharts(){
   const F = fhFilled().flatMap(m=> m.failures), g = fhCount(F, f=> f.group), Y = {}; F.forEach(f=>{ if (f.year) Y[f.year] = (Y[f.year] || 0) + 1; });
@@ -11111,6 +11227,49 @@ function renderIpStageGrid(){
   }).join('');
   Array.from(grid.querySelectorAll('.ip-stage-card')).forEach(el=> el.addEventListener('click', ()=>openIpStageDrawer(el.dataset.k)));
 }
+// Search across every pipeline stage. All words typed must be found in the same indent, in any
+// column of the sheet. Commas inside figures are ignored, so 27036160 finds 2,70,36,160.
+const ipPlain = v=> String(v).toLowerCase().replace(/(\d),(?=\d)/g, '$1').replace(/\s+/g, ' ');
+function ipSearchRows(text, stage){
+  const ip = DATA.indentPosition, words = ipPlain(text).split(' ').filter(Boolean), out = [];
+  // The Safety Items list repeats many indents of the stages; with all stages searched, only the ones not found there are added.
+  const id = v=> String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, ''), known = new Set();
+  ip.stageOrder.forEach(k=> ((ip.stages[k] || {}).rows || []).forEach(r=> known.add(id(r.description)).add(id(r.indentNo)).add(id(r.indentNoIfPlaced))));
+  const safety = (ip.safetyItems || []).filter(r=> stage === 'safety' || !(known.has(id(r.description)) || (r.indentNo && known.has(id(r.indentNo)))));
+  const lists = ip.stageOrder.map(k=> [k, (ip.stages[k] || {}).rows || []]).concat([['safety', safety]]);
+  lists.filter(([k])=> !stage || k === stage).forEach(([k, rows])=> rows.forEach(r=>{
+    const cells = Object.entries(r).filter(([f, v])=> v != null && v !== '' && f !== 'sno' && !/(Iso|Num)$/.test(f)).map(([f, v])=> [f, String(v), ipPlain(v)]);
+    if (words.every(w=> cells.some(c=> c[2].includes(w)))) out.push({k, r, cells, words});
+  }));
+  return out;
+}
+// Where the match is in a column that the row does not show, name that column.
+function ipFoundIn(m){
+  const seen = ipPlain([m.r.description, m.r.indentNo, m.r.poNumber, m.r.tenderNo, m.r.indentValue].filter(Boolean).join(' '));
+  const names = Object.fromEntries([['statusSince','In Current Status Since'],['machines','Machines'],['poValue','PO Value'],['deliveryDateQty','Delivery Date / Quantity'],['remarks','Remarks']].concat([['firmNameLocation','Firm'],['firmContact','Contact'],['currentHolder','Current Holder'],['currentStatus','Current Status'],['itemCategory','Item Category'],['indentDate','Indent Date']], IP_FIELD_LABELS[m.k] || []));
+  const w = m.words.find(x=> !seen.includes(x)); if (!w) return '';
+  const c = m.cells.find(x=> x[2].includes(w) && names[x[0]]); if (!c) return '';
+  const at = Math.max(0, c[1].toLowerCase().indexOf(w) - 30), cut = c[1].slice(at, at + 90);
+  return `<br>${esc(names[c[0]])}: ${at ? '&hellip;' : ''}${esc(cut)}${at + 90 < c[1].length ? '&hellip;' : ''}`;
+}
+function renderIpSearch(){
+  const card = document.getElementById('ipSearchCard'); if (!card) return;
+  if (!ipAvailable()){ card.style.display = 'none'; return; }
+  card.style.display = '';
+  const ip = DATA.indentPosition, t = document.getElementById('ipqText'), s = document.getElementById('ipqStage'), x = document.getElementById('ipqClear'), keep = s.value;
+  s.innerHTML = '<option value="">All stages</option>' + ip.stageOrder.map(k=> `<option value="${k}">${esc(ip.stages[k].label)}</option>`).join('') + ((ip.safetyItems || []).length ? '<option value="safety">Safety Items</option>' : ''); s.value = keep;
+  const draw = ()=>{
+    const list = document.getElementById('ipqList'), cnt = document.getElementById('ipqCount'), on = !!(t.value.trim() || s.value);
+    x.hidden = !on; list.classList.toggle('ipq-on', on);
+    if (!on){ list.innerHTML = ''; cnt.textContent = ''; return; }
+    const m = ipSearchRows(t.value, s.value); cnt.textContent = `${m.length} result${m.length === 1 ? '' : 's'}`;
+    list.innerHTML = m.map(e=> breakRow((e.r.description || 'Untitled indent').slice(0, 140),
+      [e.k === 'safety' ? 'Safety Items' : esc(ip.stages[e.k].label), e.r.indentNo, e.r.poNumber, e.r.tenderNo && `Tender ${e.r.tenderNo}`, e.r.indentValue].filter(Boolean).map((v, i)=> i ? esc(v) : v).join(' &bull; ') + ipFoundIn(e),
+      e.k === 'safety' ? esc(e.r.currentStatus || '') : IP_STAGE_LIST_CONFIG[e.k].count(e.r), null, ()=> e.k === 'safety' ? openIpSafetyDrawer(e.r.sno) : openIpRowDrawer(e.k, e.r.sno, e.r))).join('') || '<div class="emptynote">No indent matches this search.</div>';
+  };
+  t.oninput = draw; s.onchange = draw; x.onclick = ()=>{ t.value = ''; s.value = ''; draw(); t.focus(); };
+  draw();
+}
 function openIpStageDrawer(key){
   const ip = DATA.indentPosition;
   if (!ip) return;
@@ -11125,17 +11284,17 @@ function openIpStageDrawer(key){
   } else {
     const rows = s.rows.slice().sort((a,b)=> cfg.sort(b)-cfg.sort(a));
     html += rows.map(r=> breakRow(
-      `${r.sno}. ${(r.description||'Untitled indent').slice(0,90)}`,
-      cfg.sub(r), cfg.count(r), null, ()=>openIpRowDrawer(key, r.sno)
+      `${r.sno!=null ? r.sno+'. ' : ''}${(r.description||'Untitled indent').slice(0,90)}`,
+      cfg.sub(r), cfg.count(r), null, ()=>openIpRowDrawer(key, r.sno, r)
     )).join('');
   }
   openDrawer(s.label, `As of ${esc(ip.asOf)}`, html);
 }
-function openIpRowDrawer(stageKey, sno){
+function openIpRowDrawer(stageKey, sno, row){   // row: the record itself, as a few rows have no serial number
   const ip = DATA.indentPosition;
   if (!ip) return;
   const s = ip.stages[stageKey];
-  const r = (s.rows||[]).find(x=>x.sno===sno);
+  const r = row || (s.rows||[]).find(x=>x.sno===sno);
   if (!r){ openIpStageDrawer(stageKey); return; }
   // one days figure only: it sits in the top tiles, so the sheet's raw day
   // columns are not repeated in Full Detail (they could disagree with it)
@@ -11150,10 +11309,10 @@ function openIpRowDrawer(stageKey, sno){
     return `<div class="drawer-row"><div class="t1">${esc(label)}</div><div class="t2" style="white-space:normal;">${esc(v)}</div></div>`;
   }).join('');
   const html = backBtn('Back to '+s.label, ()=>openIpStageDrawer(stageKey)) +
-    statRow([{l:'Sl. No.', v: r.sno}, {l:'No. of Items', v: r.noOfItems!=null? r.noOfItems : '—'}].concat(
+    statRow((r.sno!=null ? [{l:'Sl. No.', v: r.sno}] : []).concat([{l:'No. of Items', v: r.noOfItems!=null? r.noOfItems : '—'}],
       (r.daysInStatus!=null || r.daysNote) ? [{l:'Days in Current Status', v: r.daysInStatus!=null ? r.daysInStatus : esc(r.daysNote)}] : [])) +
     dcard('Full Detail', null, body);
-  openDrawer((r.description||'Indent').slice(0,80), `${esc(s.label)} &bull; S.No ${esc(r.sno)} &bull; as of ${esc(ip.asOf)}`, html);
+  openDrawer((r.description||'Indent').slice(0,80), `${esc(s.label)}${r.sno!=null ? ` &bull; S.No ${esc(r.sno)}` : ''} &bull; as of ${esc(ip.asOf)}`, html);
 }
 function ipSafetyCardHtml(r){
   return `<div class="ip-safety-card" data-sno="${r.sno}">
@@ -11213,6 +11372,7 @@ function drawIpCharts(){
   setupIpAuthoritySection();
   renderIpKpis();
   renderIpStageGrid();
+  renderIpSearch();
   renderIpSafetyList(document.getElementById('ipSafetySearch') ? document.getElementById('ipSafetySearch').value : '');
 }
 
