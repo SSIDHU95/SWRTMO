@@ -66,6 +66,8 @@ import sys
 import urllib.error
 import urllib.request
 
+import supabase_client
+
 TABLE = "dashboard_payload"
 
 
@@ -74,7 +76,7 @@ def log(*a):
 
 
 def _headers(service_key, extra=None):
-    h = {"apikey": service_key, "Authorization": f"Bearer {service_key}"}
+    h = supabase_client.auth_headers(service_key)
     if extra:
         h.update(extra)
     return h

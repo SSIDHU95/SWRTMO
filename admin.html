@@ -538,7 +538,7 @@ let editingUserId = null;
 let meIsAdmin = false;
 let myUserId = null;
 
-function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function toast(msg, isErr){
   const t = document.getElementById('toast');
   t.textContent = msg;
@@ -905,7 +905,7 @@ function renderUsers(){
     const isMe = u.id === myUserId;
     const deactivateBtn = u.banned
       ? `<button class="btn small" onclick="reactivate('${u.id}')">Reactivate</button>`
-      : `<button class="btn small danger" onclick="deactivate('${u.id}','${esc(u.email)}')">Deactivate</button>`;
+      : `<button class="btn small danger" data-mail="${esc(u.email)}" onclick="deactivate('${esc(u.id)}', this.dataset.mail)">Deactivate</button>`;
     // Role (19-Dec-2026). Not on your own row; the last admin can't be removed.
     const roleBtn = isMe ? '' : (isAdmin
       ? (lastAdmin ? '' : `<button class="btn small" onclick="setAdmin('${u.id}', false)">Remove admin</button>`)
@@ -917,10 +917,10 @@ function renderUsers(){
       <td>${nTabs} tab(s), ${nW} card(s) on${asst ? '<br><span class="muted">Assistant on</span>' : ''}</td>
       <td><div class="row-actions">
         <button class="btn small" onclick="openAccessModal('${u.id}')">Manage access</button>
-        <button class="btn small" onclick="resetPw('${esc(u.email)}')">Reset password</button>
+        <button class="btn small" data-mail="${esc(u.email)}" onclick="resetPw(this.dataset.mail)">Reset password</button>
         ${roleBtn}
         ${deactivateBtn}
-        ${isMe ? '' : `<button class="btn small danger" onclick="deleteLogin('${u.id}','${esc(u.email)}')">Delete</button>`}
+        ${isMe ? '' : `<button class="btn small danger" data-mail="${esc(u.email)}" onclick="deleteLogin('${esc(u.id)}', this.dataset.mail)">Delete</button>`}
       </div></td>
     </tr>`;
   }).join('');

@@ -72,6 +72,16 @@ def _read_key():
     return key
 
 
+def auth_headers(key):
+    """Headers for either kind of key. The new Supabase keys (sb_secret_...,
+    sb_publishable_...) are not tokens and go in `apikey` only; the older
+    service_role / anon keys go in both headers, as before."""
+    h = {"apikey": key}
+    if not key.startswith("sb_"):
+        h["Authorization"] = f"Bearer {key}"
+    return h
+
+
 def fetch_latest_payload(table, required=True):
     """Fetches the single most-recently-updated row's `payload` column from
     `table`. Returns None if the table is empty and required=False; raises
@@ -87,8 +97,7 @@ def fetch_latest_payload(table, required=True):
     req = urllib.request.Request(
         url,
         headers={
-            "apikey": _read_key(),
-            "Authorization": f"Bearer {_read_key()}",
+            **auth_headers(_read_key()),
             "Accept-Encoding": "gzip",
         },
     )
@@ -134,8 +143,7 @@ def fetch_all_payloads(table, limit=2000, since=None):
     req = urllib.request.Request(
         url,
         headers={
-            "apikey": _read_key(),
-            "Authorization": f"Bearer {_read_key()}",
+            **auth_headers(_read_key()),
             "Accept-Encoding": "gzip",
         },
     )
@@ -285,8 +293,7 @@ def fetch_rows(table, select="*", params="", limit=20000, page_size=1000, order=
         req = urllib.request.Request(
             base_url,
             headers={
-                "apikey": _read_key(),
-                "Authorization": f"Bearer {_read_key()}",
+                **auth_headers(_read_key()),
                 "Range-Unit": "items",
                 "Range": f"{offset}-{offset + page_size - 1}",
                 "Accept-Encoding": "gzip",
@@ -311,7 +318,7 @@ def _get_json_page(url, table, label, deadline):
     """One GET with the same retry/time-limit rules as every other page.
     -> parsed JSON list ([] on HTTP 416)."""
     req = urllib.request.Request(url, headers={
-        "apikey": _read_key(), "Authorization": f"Bearer {_read_key()}", "Accept-Encoding": "gzip"})
+        **auth_headers(_read_key()), "Accept-Encoding": "gzip"})
     body = _fetch_page_with_retry(req, table, 0, 0, deadline, label=label)
     return json.loads(body) if body else []
 
@@ -322,7 +329,7 @@ def _exact_count(table, params, deadline):
     not report one."""
     url = f"{_base_url()}/rest/v1/{table}?select=id{params}&limit=1"
     req = urllib.request.Request(url, headers={
-        "apikey": _read_key(), "Authorization": f"Bearer {_read_key()}",
+        **auth_headers(_read_key()),
         "Accept-Encoding": "gzip", "Prefer": "count=exact"})
     for attempt in range(1, PAGE_ATTEMPTS + 1):
         try:

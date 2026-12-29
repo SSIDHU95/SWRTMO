@@ -40,6 +40,8 @@ import time
 import urllib.error
 import urllib.request
 
+import supabase_client
+
 DRY_RUN = False          # removal on since 20-Dec-2026 (True = report only, nothing deleted).
 KEEP_DAYS = 7           # copies from the last 7 days are kept (plus the newest, always)
 BATCH = 20              # rows removed per request
@@ -59,7 +61,7 @@ def log(*a):
 
 
 def _headers(key, extra=None):
-    h = {"apikey": key, "Authorization": f"Bearer {key}"}
+    h = supabase_client.auth_headers(key)
     if extra:
         h.update(extra)
     return h

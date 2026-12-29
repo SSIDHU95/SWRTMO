@@ -2165,6 +2165,17 @@ body.sb-col #sbar nav.tabs button{justify-content:center !important;}
 .fh-n + .fh-go{margin-top:12px !important;}
 .fh-parts{margin:0 0 12px;} .fh-parts > summary{padding:8px 0;} 
 .fh-p td,.fh-p th{white-space:normal !important;}
+/* ---- Infrastructure Planning: status choice and station details (29-Dec-2026) ---- */
+.im-ms{position:relative;} .im-ms > button{display:flex; align-items:center; gap:8px; max-width:290px; background:var(--surface); color:var(--text); text-align:left; cursor:pointer; background-image:none; padding-right:12px;} .im-ms > button span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1;} .im-ms > button svg{flex:none; width:12px; height:12px;}
+.im-ms > div{position:absolute; top:calc(100% + 4px); left:0; z-index:30; min-width:210px; padding:6px; background:#fff; border:1px solid var(--border); border-radius:6px; box-shadow:0 8px 24px rgba(15,23,42,.16);} .im-ms > div[hidden]{display:none;} .im-ms label{display:flex; align-items:center; gap:10px; min-height:36px; padding:4px 8px; border-radius:4px; font-size:13px; cursor:pointer;} .im-ms label:hover{background:#F3F5F8;} .im-ms input{width:16px; height:16px; margin:0; accent-color:#203B5B;} .im-ms label b{margin-left:auto; font-weight:600; color:#4B5563; font-variant-numeric:tabular-nums;}
+.iw-card > h4{justify-content:space-between; gap:10px;} .iw-on{font-size:11.8px; font-weight:400; color:#5B6472;} .iw-len{display:flex; align-items:baseline; gap:8px; margin:0 0 8px;} .iw-len b{font-size:22px; color:#203B5B;} .iw-len span{font-size:12.5px; color:#5B6472;}
+.iw-dl{margin:0;} .iw-dl > div{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:10px; align-items:center; padding:7px 0; border-top:1px solid #EDF0F3; font-size:12.8px;} .iw-dl dt{color:#4B5563;} .iw-dl dd{margin:0; text-align:right; overflow-wrap:anywhere; font-weight:500;} .iw-card .pill{font-size:12px;} .iw-long{display:block; font-size:12.3px; line-height:1.4; color:#8A5200;}
+.iw-3{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:0 0 8px;} .iw-3 > div{display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:9px 11px; background:#F3F5F8; border-radius:6px;} .iw-3 .pill.neutral{background:#fff;} .iw-3 > div > span:first-child{font-size:12px; color:#4B5563; font-weight:600;}
+.iw-t{margin-top:4px; padding:10px 12px; background:#F3F5F8; border-radius:6px;} .iw-t > div{display:grid; grid-template-columns:70px minmax(0,1fr); gap:10px; font-size:12.8px; line-height:1.5;} .iw-t > div + div{margin-top:6px;} .iw-t > div > span:first-child{color:#4B5563; font-weight:600;} .iw-rm{margin:0; overflow-wrap:anywhere;} ul.iw-rm{padding-left:16px;} ul.iw-rm li{margin:2px 0;} .iw-mv{font-size:12.5px; color:#8A5200; margin:-2px 0 8px;}
+.iw-tb{width:100%; border-collapse:collapse; font-size:12.5px;} .iw-tb th{font-weight:600; color:#4B5563; text-align:center; padding:4px 4px 7px;} .iw-tb td{padding:7px 4px; border-top:1px solid #EDF0F3; text-align:center;} .iw-tb td:first-child{text-align:left;} .iw-tb .y{font-weight:600;}
+.iw-div{border:1px solid var(--border); border-radius:6px; overflow:hidden;} .iw-div button{display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:2px 8px; width:100%; padding:9px 12px; border:0; border-bottom:1px solid #EDF0F3; background:#fff; text-align:left; font:400 12.6px/1.45 var(--sans); color:var(--text); cursor:pointer;} .iw-div button:last-child{border-bottom:0;} .iw-div button:hover{background:#F5F7FA;} .iw-div i,.iw-div em{font-style:normal; color:#5B6472;} .iw-div button > span{grid-column:1/-1; color:#4B5563; font-size:12.2px;}
+.iy-2{display:grid; grid-template-columns:1fr 1fr; gap:28px;} .iy-h{display:flex; justify-content:space-between; font-size:13.5px; margin-bottom:6px;} .iy .dbar-track{margin-bottom:10px;} .iy .dchip{font-size:12px;} .dcard .iy + .iy{margin-top:18px;}
+@media (max-width:560px){ .iy-2{grid-template-columns:1fr; gap:18px;} .im-ms > button{max-width:none; width:100%;} .im-ms > div{right:0;} }
 /* ---- Camping Coaches ---- */
 #ccMap{height:58vh; min-height:440px; width:100%; background:#E2E8F0;} #ccMapWrap:fullscreen{background:var(--bg); padding:12px 16px; overflow:hidden;} #ccMapWrap:fullscreen #ccMap{height:calc(100vh - 78px);}
 .cc-mk{position:relative; width:30px; height:30px; border-radius:8px; background:#fff; border:2.5px solid; display:grid; place-items:center; box-shadow:0 1px 4px rgba(15,23,42,.35);} .cc-mk svg{width:19px; height:19px;}
@@ -3064,7 +3075,7 @@ details.dv{background:#fff; border:1px solid var(--border); border-radius:6px; m
         <div class="nm-toolbar">
           <div class="nm-seg" id="infraMapDivChips"></div>
           <select class="nm-select" id="infraMapFeatureFilter" title="Which feature"></select>
-          <select class="nm-select" id="infraMapStatusFilter" title="Which status"></select>
+          <div class="im-ms" id="infraMapStatusFilter"><button type="button" class="nm-select" id="infraMapStatusBtn" aria-haspopup="true" aria-expanded="false"><span></span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></button><div role="group" aria-label="Status" hidden></div></div>
           <select class="nm-select" id="infraMapSrdenSel" aria-label="Go to a Sr.DEN jurisdiction"></select>
           <input class="nm-searchbox" id="infraMapSearchBox" aria-label="Search station or section" placeholder="Search station or section">
         </div>
@@ -3101,7 +3112,7 @@ details.dv{background:#fff; border:1px solid var(--border); border-radius:6px; m
 
 
     <div class="card">
-      <h3>FY Siding Target &mdash; by Division</h3>
+      <h3 id="infraSidingTargetH">FY Siding Target &mdash; by Division</h3>
       <div class="cap" id="infraSidingTargetCap">Click a bar for the division's target detail</div>
       <div class="chartwrap" style="height:140px"><div id="infraSidingTargetChart" class="svgchart"></div></div>
     </div>
@@ -4265,7 +4276,8 @@ function pctPill(pct){
   const cls = pct>=1 ? 'good' : (pct>=0.85 ? 'warn' : 'bad');
   return `<span class="pill ${cls}">${fmtPct(pct)}</span>`;
 }
-function esc(s){ return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+// Quotes are converted too, so that sheet text can never close an attribute.
+function esc(s){ return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 function safe(name, fn){ try { fn(); } catch(e){ console.error('render failed:', name, e); } }
 
 // =====================================================================
@@ -4751,7 +4763,7 @@ function openMachineDetailDrawer(machineName, back){
   // ---- month chart(s): Monthly / Cumulative ----
   const hasMonthData = (m.targetMonth>0) || FY_MONTH_KEYS.some(k=> typeof m[k]==='number');
   let monthHtml = hasMonthData
-    ? chMonthCardHtml('mdMonthChart', 'Month-by-month: Target vs Progress', `FY ${String(DATA.meta.fy||'').replace(/^FY\s*/,'')}`)
+    ? chMonthCardHtml('mdMonthChart', 'Month-by-month: Target vs Progress', `FY ${esc(String(DATA.meta.fy||'').replace(/^FY\s*/,''))}`)
     : dcard('Month-by-month: Target vs Progress', null, '<div class="dcap">No monthly target and no month entries for this machine in the Cumulative Progress sheet.</div>');
   if (m.secondary){
     monthHtml += chMonthCardHtml('mdMonthChartSec', `Month-by-month — Turnouts (${esc(m.secondary.unit)})`, 'This machine also carries a Turnout (T/O) target alongside its Km target');
@@ -5095,7 +5107,7 @@ function excCardHtml(e){
   // unmatched variant like "GSU/CN/K- RIDE") used to leak straight into the
   // charts and lists; the user flagged the Exceptions view as "not clear".
   const typeLabel = e.CategoryLabel || e.Category || 'Other';
-  return `<div class="exc-card t-${e.Type||'other'}">
+  return `<div class="exc-card t-${esc(e.Type||'other')}">
     <div class="ecol">
       <div class="etop"><span class="emach">${esc(e.Machine)}</span><span class="ecat">${esc(typeLabel)}</span></div>
       <div class="emeta">${esc(e.Division||'')} &bull; ${esc(e.Location||'')}${e.SrDEN? (' &bull; '+esc(e.SrDEN)):''}${e.UnderSince? (' &bull; since '+esc(e.UnderSince)):''}${e.Tentative? (' &rarr; '+esc(e.Tentative)):''}</div>
@@ -5486,14 +5498,14 @@ function pmxPct(v){
 function pmxUnitWord(u){ return u==='T/O' ? 'turnouts' : (u||''); }
 function pmxScopeStats(sc){
   const T = sc.tamping, N = sc.nonTamping, items = [{l:'Machines', v: String(sc.machineCount)}];
-  if (T.km) items.push({l:`Tamping Km (${T.km.types.join(', ')})`, v: T.km.pText, cls: pmxCls(T.km.p)});
-  (T.separate||[]).forEach(d=> items.push({l:`${d.type} (${pmxUnitWord(d.unit)})`, v: d.pText, cls: pmxCls(d.p)}));
+  if (T.km) items.push({l:`Tamping Km (${T.km.types.join(', ')})`, v: esc(T.km.pText), cls: pmxCls(T.km.p)});
+  (T.separate||[]).forEach(d=> items.push({l:`${d.type} (${pmxUnitWord(d.unit)})`, v: esc(d.pText), cls: pmxCls(d.p)}));
   if (N.typesN) items.push({l:'Non-tamping types on target', v: `${N.typesOn} of ${N.typesN}`});
   return statRow(items);
 }
 function pmxTypeRow(d, onClick){
   const label = d.main ? d.type : `${d.type} (${d.unit})`;
-  return breakRow(label, `${pmxNum(d.a)} of ${pmxNum(d.t)} ${esc(d.unit||'')}`, d.pText, d.p, onClick, true);
+  return breakRow(label, `${pmxNum(d.a)} of ${pmxNum(d.t)} ${esc(d.unit||'')}`, esc(d.pText), d.p, onClick, true);
 }
 function pmxScopeLine(sc){
   const T = sc.tamping, N = sc.nonTamping, bits = [];
@@ -5510,7 +5522,7 @@ function pmxMachineRows(sc){
   return rows.map(r=>{
     const ok = r.state==='assessed';
     return breakRow(r.label, ok ? `${pmxNum(r.a)} of ${pmxNum(r.t)} ${esc(r.unit||'')}` : `Not assessed: ${esc(r.state)}`,
-      ok ? r.pText : '—', ok ? r.p : null, ()=>openMachineDetailDrawer(r.machine), true);
+      ok ? esc(r.pText) : '—', ok ? r.p : null, ()=>openMachineDetailDrawer(r.machine), true);
   }).join('') || '<div class="emptynote">No machines.</div>';
 }
 function pmxYoyHtml(sc){
@@ -5537,7 +5549,7 @@ function openPmxScopeDrawer(key, title, cap, opts){
   } else {
     html += pmxScopeStats(sc);
     if (T.typesN) html += dcard('Tamping', 'Km types added together; a tamping type measured in another unit (UNI in turnouts) is shown on its own',
-      (T.km ? breakRow(`Km (${T.km.types.join(', ')})`, `${pmxNum(T.km.a)} of ${pmxNum(T.km.t)} Km${T.km.fromSheet?' &bull; sheet&rsquo;s own total row':''}`, T.km.pText, T.km.p, null, true) : '') +
+      (T.km ? breakRow(`Km (${T.km.types.join(', ')})`, `${pmxNum(T.km.a)} of ${pmxNum(T.km.t)} Km${T.km.fromSheet?' &bull; sheet&rsquo;s own total row':''}`, esc(T.km.pText), T.km.p, null, true) : '') +
       T.types.map(d=>pmxTypeRow(d, typeOpen(d))).join(''));
   }
   if (N.typesN) html += dcard(opts.byTypeOnly ? 'Non-tamping machines' : 'Non-tamping', '', N.types.map(d=>pmxTypeRow(d, typeOpen(d))).join(''));
@@ -6791,7 +6803,7 @@ function openMachineTypeMonthlyDrawer(type, back){
     {l:'Machines (sets)', v: rows.length},
     {l:'Target to date', v: (pmxT ? pmxT.t : totalTarget).toFixed(1)+' '+esc(typeUnit)},
     {l:'Actual to date', v: (pmxT ? pmxT.a : totalActual).toFixed(1)+' '+esc(typeUnit)},
-    pmxT ? {l: '% of target', info: pmxT.fromSheet ? 'From the sheet\u2019s own total row for this type.' : '', v: pmxT.pText, cls: (pmxT.p>=1?'good':'bad')}
+    pmxT ? {l: '% of target', info: pmxT.fromSheet ? 'From the sheet\u2019s own total row for this type.' : '', v: esc(pmxT.pText), cls: (pmxT.p>=1?'good':'bad')}
          : {l:'% of target', v: fmtPct(overallPct), cls:(overallPct>=1?'good':'bad')},
   ]);
   html += chMonthCardHtml('mtMonthChart', 'Target vs Progress, all machines of this type', '');
@@ -8280,7 +8292,7 @@ function drawUcCharts(){
 const DIV_LABEL = {UBL:'Hubballi', SBC:'Bengaluru', MYS:'Mysuru'};
 
 function infraAvailable(){ return !!(DATA.infra && DATA.infra.stationRows); }
-function fmtReq(v){ return (v==null || v==='')? '—' : String(v); }
+function fmtReq(v){ return (v==null || v==='')? '—' : esc(v); }
 // Fixed 27-Nov-2026 per the user: "map the 184 siding data with the master
 // summary sheet... only the top drawer part. Keep map logic as it." The
 // Master Summary sheet's live sync sometimes represents a combined figure
@@ -8354,7 +8366,7 @@ function renderInfraKpis(){
     {l:'Stations Covered', v: infra.stationRows.length, hint:'with a TM siding / rest-house entry, SWR-wide', fn:()=>openInfraCoverageDrawer()},
     {l:'TM Sidings', v: ofReq(fmtReq(sumParts(sdSwr.available)), fmtReq(sumParts(sdSwr.required))), hint:`of ${fmtReq(sumParts(sdSwr.required))} required &bull; ${fmtReq(sumParts(sdSwr.sanctioned))} sanctioned, ${fmtReq(sumParts(sdSwr.proposed))} proposed`, fn:()=>openInfraFeatureDrawer('siding','available')},
     {l:'Rest Houses', v: ofReq(fmtReq(sumParts(rhSwr.available)), fmtReq(sumParts(rhSwr.required))), hint:`of ${fmtReq(sumParts(rhSwr.required))} required &bull; ${fmtReq(sumParts(rhSwr.sanctioned))} sanctioned, ${fmtReq(sumParts(rhSwr.proposed))} proposed`, fn:()=>openInfraFeatureDrawer('restHouse','available')},
-    {l:'FY 26-27 Target', v: `${st.completedCount}/${st.total}`, hint:`completed SWR-wide as of ${esc(st.completedAsOf||'—')}`, fn:()=>openInfraTargetDrawer('sidings')},
+    {l:'FY 26-27 Target', v: st ? `${st.completedCount}/${st.total}` : '—', hint: st ? `completed SWR-wide as of ${esc(st.completedAsOf||'—')}` : '', fn:()=>openInfraTargetDrawer('sidings')},
     {l:'Satellite Depots Target', v: satDepotVal, hint: satDepotHint, fn:()=>openInfraSatDepotKpiDrawer()},
     {l:'Pending with CN', v: (infra.responsibility.overall['CN (Construction Org)']||0), hint:'stations awaiting the Construction Organisation', fn:()=>openInfraRespDrawer('CN (Construction Org)', null)},
   ];
@@ -8843,6 +8855,7 @@ function openInfraRespDrawer(resp, div){
 function openInfraTargetDrawer(kind){
   const infra = DATA.infra;
   const t = infra.summary[kind].target;
+  if (!t || !t.byDivision){ const y = (DATA.infraMap || {}).year || {}, h = iwYearHtml(); return openDrawer(`Commissioned in ${esc(y.fy || (t || {}).fy || '2026-27')}`, h ? `As on ${esc(y.asOf || (t || {}).completedAsOf || '—')}` : '', h ? dcard('', null, h) : '<div class="emptynote">The progress of the year is not received from the sheet.</div>'); }
   const label = kind==='sidings' ? 'TM Siding' : 'Rest House';
   let html = statRow([
     {l:'FY', v: esc(t.fy||'—')}, {l:'Total Target', v: t.total??'—'},
@@ -8859,6 +8872,13 @@ function renderInfraTargetCharts(){
   const divs = ['UBL','SBC','MYS'];
   const st = infra.summary.sidings.target;
   const capEl1 = document.getElementById('infraSidingTargetCap');
+  if (!st || !st.byDivision){
+    const y = (DATA.infraMap || {}).year || {}, w = document.getElementById('infraSidingTargetChart').parentElement, h = iwYearHtml();
+    document.getElementById('infraSidingTargetH').textContent = `Commissioned in ${y.fy || (st || {}).fy || '2026-27'}`;
+    if (capEl1) capEl1.innerHTML = h ? `As on ${esc(y.asOf || (st || {}).completedAsOf || '—')}` : '';
+    w.style.height = 'auto'; w.innerHTML = `<div id="infraSidingTargetChart" class="iy-2">${h || '<div class="emptynote">The progress of the year is not received from the sheet.</div>'}</div>`;
+    return;
+  }
   if (capEl1){
     capEl1.innerHTML = `FY ${esc(st.fy||'—')} &bull; ${st.completedCount} of ${st.total} completed SWR-wide as of ${esc(st.completedAsOf||'—')}`;
     if (!capEl1._wired){ capEl1._wired=true; capEl1.style.cursor='pointer'; capEl1.addEventListener('click', ()=>openInfraTargetDrawer('sidings')); }
@@ -9032,6 +9052,71 @@ function infraMapIconHtml(cat, div, statusCode){
   return `<div class="stn-badge${shapeCls}" style="background:${color}; box-shadow:0 2px 6px rgba(15,23,42,.35), 0 0 0 3px ${ring} inset;">${imGlyphSvg(cat)}</div>`;
 }
 
+// ---------------------------------------------------------------------
+// STATION DETAILS (29-Dec-2026). Sources: DATA.infraMap.facilities, .works and .depots
+// (pipeline/sources/infra_details.py). Entries, steps and remarks are shown as written
+// in the sheet; a blank reads "Not filled".
+// ---------------------------------------------------------------------
+const IW_KIND = {siding:'Sanctioned siding', rh:'Sanctioned rest house'};
+const IW_NF = '<span class="muted">Not filled</span>';
+function iwWorks(){ return (DATA.infraMap || {}).works || []; }
+function iwAt(div, code){ return iwWorks().filter(w=> w.div === div && (w.at === code || w.home === code || w.code === code)); }
+function iwFacilities(div, code){ return ((DATA.infraMap || {}).facilities || []).filter(f=> f.div === div && (f.at === code || f.code === code)); }
+// A long remark is shown line by line. The words are the sheet's own; only the lines are
+// broken, after a sentence or at a comma that starts a new statement.
+function iwLines(t, sentences){
+  const out = [];
+  String(t || '').split(/\n+/).forEach(s=>{
+    let b = '', deep = 0; s = s.trim();
+    for (let i = 0; i < s.length; i++){
+      const c = s[i], rest = s.slice(i + 1).trim(); b += c;
+      if (c === '(') deep++; else if (c === ')') deep--;
+      if (deep > 0 || !(sentences ? /[.;]/ : /[.,;]/).test(c) || !/\s/.test(s[i + 1] || '')) continue;
+      if (c === '.' && /(^|[^a-z])(engg|nos?|rs|yd|pt|rd|sl|mtrs?|m|dt)\.$/i.test(b)) continue;
+      if (c === ',' && (b.trim().length < 14 || rest.length < 8 || !/^[a-z(]/i.test(rest))) continue;
+      out.push(b); b = '';
+    }
+    out.push(b);
+  });
+  return out.map(x=> x.trim().replace(/^[\s.,;]+|[\s.,;]+$/g, '')).filter(Boolean);
+}
+function iwRemark(t, sentences){ const l = iwLines(t, sentences); return !l.length ? `<div class="iw-rm">${IW_NF}</div>` : l.length === 1 ? `<div class="iw-rm">${esc(l[0])}</div>` : `<ul class="iw-rm">${l.map(x=> `<li>${esc(x)}</li>`).join('')}</ul>`; }
+function iwList(rows){ return `<dl class="iw-dl">${rows.map(([l, v])=> `<div><dt>${esc(l)}</dt><dd>${v}</dd></div>`).join('')}</dl>`; }
+function iwYn(v){ return v === true ? '<span class="pill good">Yes</span>' : v === false ? '<span class="pill neutral">No</span>' : IW_NF; }
+function iwFacilityCard(f){
+  const pill = {good:'good', bad:'neutral', part:'warn'};
+  return `<div class="dcard iw-card"><h4>Available siding${f.code !== f.at ? ` ${esc(f.code)}` : ''}<span class="iw-on">As on ${esc(f.asOf || '—')}</span></h4>` +
+    `<div class="iw-len"><b>${f.lengthM == null ? 'Not filled' : `${esc(f.lengthM)} m`}</b><span>length of ${[f.tm && 'TM', f.rgm && 'RGM'].filter(Boolean).join(' and ') || 'the'} siding</span></div>` +
+    iwList(f.items.map(([l, v, t])=> [l, v ? (v.length > 28 ? `<span class="iw-long">${esc(v)}</span>` : `<span class="pill ${pill[t] || 'neutral'}">${esc(v)}</span>`) : IW_NF])) + '</div>';
+}
+function iwCard(w, here){
+  const clear = w.kind === 'siding' ? w.steps.slice(0, 3) : [], rest = w.kind === 'siding' ? w.steps.slice(3) : w.steps, moved = w.at !== w.home;
+  return `<div class="dcard iw-card"><h4>${IW_KIND[w.kind]}${moved ? ` of ${esc(w.code)}` : ''}<span class="iw-on">As on ${esc(w.asOf || '—')}</span></h4>` +
+    (moved && here !== w.at ? `<div class="iw-mv">The sheet says this work was shifted to ${esc(w.at)}.</div>` : '') +
+    (clear.length ? `<div class="iw-3">${clear.map(([l, v])=> `<div><span>${esc(l)}</span>${iwYn(v)}</div>`).join('')}</div>` : '') +
+    iwList([...rest.map(([l, v])=> [l, iwYn(v)]), ...(w.kind === 'siding' ? [['Executing agency', w.agency ? esc(w.agency) : IW_NF]] : [['LOA issued on', /\d/.test(w.loa) ? esc(w.loa) : IW_NF]])]) +
+    `<div class="iw-t"><div><span>TDC</span><b>${w.tdc ? esc(w.tdc) : IW_NF}</b></div><div><span>Remarks</span>${iwRemark(w.remark)}</div></div></div>`;
+}
+function iwOpen(w, back){
+  const r = findInfraStationAt(w.div, w.at) || findInfraStationAt(w.div, w.code);
+  if (r) return openInfraMapStationDrawer(r, back);
+  openDrawer(w.code, `${esc(DIV_LABEL[w.div] || w.div)} &bull; ${esc(w.srden || '')}`, (back ? backBtn(back.label, back.fn) : '') + iwAt(w.div, w.code).map(x=> iwCard(x, w.code)).join(''));
+}
+// One row for each sanctioned work, in the division's drawer.
+function iwDivisionList(div, kind){
+  const back = {label:'Back to ' + (DIV_LABEL[div] || div), fn: ()=> openInfraDivisionDrawer(div)}, list = iwWorks().filter(w=> w.div === div && w.kind === kind);
+  return `<div class="iw-div">${list.map(w=> `<button type="button" id="${clickLater(()=> iwOpen(w, back), 'iw')}"><b>${esc(w.code)}</b><i>${esc(w.name || '')}</i><em>${esc(srShort(w.srdenKey, w.div) || w.srden || '')}</em><span>${esc(w.remark.replace(/\s+/g, ' ')) || IW_NF}</span></button>`).join('')}</div>`;
+}
+// Works commissioned in the year (tab "Progress 2026-27"); the sheet gives no division split.
+function iwYearHtml(){
+  const y = (DATA.infraMap || {}).year || {}, S = ((DATA.infra || {}).summary || {}), t = {sidings: (S.sidings || {}).target, restHouses: (S.restHouses || {}).target};
+  const st = c=> ['UBL','SBC','MYS'].map(d=> findInfraStationAt(d, c)).filter(Boolean)[0];
+  return [['sidings','Sidings'], ['restHouses','Rest houses']].map(([k, l])=>{
+    const x = y[k] || (t[k] && {target: t[k].total, count: t[k].completedCount, stations: t[k].completedList}); if (!x || x.count == null) return '';
+    return `<div class="iy"><div class="iy-h"><b>${l}</b><span><b>${esc(x.count)}</b>${x.target ? ` of ${esc(x.target)}` : ' commissioned'}</span></div>${x.target ? `<div class="dbar-track"><div class="dbar-fill" style="width:${Math.min(100, x.count / x.target * 100) || 0}%;background:var(--ch-actual,#2455A4)"></div></div>` : ''}<div class="fh-chips">${(x.stations || []).map(c=>{ const r = st(c); return r ? `<button type="button" class="dchip" id="${clickLater(()=> openInfraMapStationDrawer(r), 'iy')}">${esc(c)}</button>` : `<span>${esc(c)}</span>`; }).join('')}</div></div>`;
+  }).join('');
+}
+
 let infraMapInited = false, infraMapInstance = null;
 let infraMapMarkerLayer, infraMapPolyLayers = {}, infraMapAllMarkers = [];
 const infraMapActiveDivs = new Set(['UBL','SBC','MYS']);
@@ -9041,27 +9126,17 @@ const infraMapActiveDivs = new Set(['UBL','SBC','MYS']);
 // two INDEPENDENT filters (what kind of thing x what stage it's at) in
 // place of the old single combined `infraMapActiveFilter`.
 let infraMapActiveFeature = 'all'; // 'all' | 'siding' | 'resthouse' | 'depot'
-let infraMapActiveStatus  = 'all'; // 'all' | 'available' | 'sanctioned' | 'proposed'
+const IM_STATUS = [['available','Available'], ['sanctioned','Sanctioned'], ['proposed','Proposed']];
+let infraMapStatuses = new Set(IM_STATUS.map(x=> x[0]));   // any of the three can be ticked together
 
 function infraMapMatchesFilters(s){
-  if (s.isDepot){
-    if (infraMapActiveFeature !== 'all' && infraMapActiveFeature !== 'depot') return false;
-    return infraMapActiveStatus === 'all' || infraMapActiveStatus === 'sanctioned';
-  }
+  const on = c=> infraMapStatuses.has(c);
+  if (s.isDepot) return (infraMapActiveFeature === 'all' || infraMapActiveFeature === 'depot') && on('sanctioned');
   if (infraMapActiveFeature === 'depot') return false;
-  if (infraMapActiveFeature === 'siding'){
-    if (!s.hasSiding) return false;
-    return infraMapActiveStatus === 'all' || s.sidingStatus === infraMapActiveStatus;
-  }
-  if (infraMapActiveFeature === 'resthouse'){
-    if (!s.hasRH) return false;
-    return infraMapActiveStatus === 'all' || s.rhStatus === infraMapActiveStatus;
-  }
-  // feature = 'all': match if EITHER feature satisfies the selected status
-  // (never pre-merge the two into one blended status -- that's the exact
-  // thing the user asked us to stop doing).
-  if (infraMapActiveStatus === 'all') return s.hasSiding || s.hasRH;
-  return (s.hasSiding && s.sidingStatus === infraMapActiveStatus) || (s.hasRH && s.rhStatus === infraMapActiveStatus);
+  const sd = s.hasSiding && on(s.sidingStatus), rh = s.hasRH && on(s.rhStatus);
+  if (infraMapActiveFeature === 'siding') return sd;
+  if (infraMapActiveFeature === 'resthouse') return rh;
+  return sd || rh;   // the two are never merged into one status
 }
 
 // Which shape + ring colour a marker gets depends on which feature filter
@@ -9075,7 +9150,8 @@ function infraMapEffectiveVisual(s){
   if (infraMapActiveFeature === 'siding') return {cat:'siding', statusCode: s.sidingStatus};
   if (infraMapActiveFeature === 'resthouse') return {cat:'resthouse', statusCode: s.rhStatus};
   const cat = (s.hasSiding && s.hasRH) ? 'both' : s.hasSiding ? 'siding' : 'resthouse';
-  const statusCode = s.hasSiding ? s.sidingStatus : s.rhStatus;
+  // With only some statuses ticked, the ring shows the one that brought the station here.
+  const statusCode = s.hasSiding && (infraMapStatuses.has(s.sidingStatus) || !s.hasRH) ? s.sidingStatus : s.rhStatus;
   return {cat, statusCode};
 }
 
@@ -9214,15 +9290,10 @@ function renderInfraMapFeatureFilter(){
   sel.value = infraMapActiveFeature;
 }
 function renderInfraMapStatusFilter(){
-  const sel = document.getElementById('infraMapStatusFilter');
-  if (!sel) return;
-  const items = infraMapAllItems();
-  const f = infraMapActiveFeature;
-  sel.innerHTML = `<option value="all">All statuses (${infraMapStatusCount(items,f,'all')})</option>`
-    + `<option value="available">Available (${infraMapStatusCount(items,f,'available')})</option>`
-    + `<option value="sanctioned">Sanctioned (${infraMapStatusCount(items,f,'sanctioned')})</option>`
-    + `<option value="proposed">Proposed (${infraMapStatusCount(items,f,'proposed')})</option>`;
-  sel.value = infraMapActiveStatus;
+  const box = document.getElementById('infraMapStatusFilter'); if (!box) return;
+  const items = infraMapAllItems(), f = infraMapActiveFeature, names = IM_STATUS.filter(x=> infraMapStatuses.has(x[0])).map(x=> x[1]);
+  box.querySelector('button span').textContent = names.join(', ') || 'Select status';
+  box.querySelector('div').innerHTML = IM_STATUS.map(([k, l])=> `<label><input type="checkbox" value="${k}"${infraMapStatuses.has(k) ? ' checked' : ''}>${l}<b>${infraMapStatusCount(items, f, k)}</b></label>`).join('');
 }
 function wireInfraMapFilterSelects(){
   const featSel = document.getElementById('infraMapFeatureFilter');
@@ -9232,10 +9303,18 @@ function wireInfraMapFilterSelects(){
     renderInfraMapStatusFilter();
     applyInfraMapFilters();
   });
-  if (statSel) statSel.addEventListener('change', ()=>{
-    infraMapActiveStatus = statSel.value;
-    applyInfraMapFilters();
-  });
+  if (statSel){
+    const btn = statSel.querySelector('button'), menu = statSel.querySelector('div');
+    const show = o=>{ menu.hidden = !o; btn.setAttribute('aria-expanded', o); };
+    btn.addEventListener('click', ()=> show(menu.hidden));
+    document.addEventListener('click', e=>{ if (!statSel.contains(e.target)) show(false); });
+    statSel.addEventListener('keydown', e=>{ if (e.key === 'Escape' && !menu.hidden){ e.stopPropagation(); show(false); btn.focus(); } });
+    menu.addEventListener('change', e=>{
+      if (e.target.checked) infraMapStatuses.add(e.target.value); else infraMapStatuses.delete(e.target.value);
+      btn.querySelector('span').textContent = IM_STATUS.filter(x=> infraMapStatuses.has(x[0])).map(x=> x[1]).join(', ') || 'Select status';
+      applyInfraMapFilters();
+    });
+  }
 }
 
 function renderInfraMapSrdenJump(){
@@ -9455,26 +9534,14 @@ function openInfraMapStationDrawer(r, back){
   if (r.hasSiding) summaryBadges.push(infraMapStatusBadgeHtml('TM / RGM Siding', r.sidingStatus));
   if (r.hasRH) summaryBadges.push(infraMapStatusBadgeHtml('Rest House', r.rhStatus));
   if (summaryBadges.length) html += `<div class="dcap" style="margin:8px 0 10px; display:flex; gap:8px; flex-wrap:wrap;">${summaryBadges.join('')}</div>`;
-  html += dcard('TM Siding', null, statRow([
-    {l:'Available', v: infraMapYn(r.sidingAvailTM), cls: r.sidingAvailTM?'good':''},
-    {l:'Sanctioned', v: infraMapYn(r.sidingSancTM), cls: r.sidingSancTM?'warn':''},
-    {l:'Proposed', v: infraMapYn(r.sidingPropTM)},
-  ]));
-  html += dcard('RGM Siding', null, statRow([
-    {l:'Available', v: infraMapYn(r.sidingAvailRGM), cls: r.sidingAvailRGM?'good':''},
-    {l:'Sanctioned', v: infraMapYn(r.sidingSancRGM), cls: r.sidingSancRGM?'warn':''},
-    {l:'Proposed', v: infraMapYn(r.sidingPropRGM)},
-  ]));
-  html += dcard('Rest House', null, statRow([
-    {l:'Available', v: infraMapYn(r.rhAvail), cls: r.rhAvail?'good':''},
-    {l:'Sanctioned', v: infraMapYn(r.rhSanc), cls: r.rhSanc?'warn':''},
-    {l:'Proposed', v: infraMapYn(r.rhProp)},
-  ]));
+  html += iwFacilities(r.division, r.station).map(iwFacilityCard).join('') + iwAt(r.division, r.station).map(w=> iwCard(w, r.station)).join('');
+  { const y = v=> v ? '<td class="y">Yes</td>' : '<td class="muted">&mdash;</td>', line = (l, a, s, p)=> `<tr><td>${l}</td>${y(a)}${y(s)}${y(p)}</tr>`;
+    html += dcard('Status at this station', null, `<table class="iw-tb"><thead><tr><th></th><th>Available</th><th>Sanctioned</th><th>Proposed</th></tr></thead><tbody>${line('TM siding', r.sidingAvailTM, r.sidingSancTM, r.sidingPropTM)}${line('RGM siding', r.sidingAvailRGM, r.sidingSancRGM, r.sidingPropRGM)}${line('Rest house', r.rhAvail, r.rhSanc, r.rhProp)}</tbody></table>`); }
   const depotsHere = findInfraDepotsAt(r.division, r.station);
   if (depotsHere.length) html += dcard('Satellite Depot at this station', 'click for the full sanctioned-depot status note', depotsHere.map(d=>
-    breakRow(d.description||'Satellite Depot', (d.status||'').slice(0,90)+((d.status||'').length>90?'…':''), 'Sanctioned', null, ()=>openInfraDepotDrawer(d))
+    breakRow(d.description||'Satellite Depot', esc((d.status||'').slice(0,90))+((d.status||'').length>90?'…':''), 'Sanctioned', null, ()=>openInfraDepotDrawer(d))
   ).join(''));
-  if (r.remark) html += dcard('Remark', null, `<div class="dcap" style="white-space:pre-wrap; margin-top:0;">${esc(r.remark)}</div>`);
+  if (r.remark) html += dcard('Remark in the station list', null, iwRemark(r.remark));
   if (r.struck) html += `<div class="dcap" style="color:var(--warn);">Shown struck through in the source workbook — treat as withdrawn/superseded, not an active entry.</div>`;
   html += `<div class="dcap">As of ${esc((DATA.infraMap&&DATA.infraMap.asOf)||'—')}${r.interSidingDistance!=null?(' &bull; Inter-siding distance: '+esc(r.interSidingDistance)):''}</div>`;
   const titleBits = [];
@@ -9486,7 +9553,7 @@ function openInfraMapStationDrawer(r, back){
 function openInfraDepotDrawer(d){
   let html = statRow([
     {l:'Division', v: esc(DIV_LABEL[d.division]||d.division||'—')}, {l:'Sr.DEN', v: esc(d.jurisdictionRaw||'—')},
-  ]) + dcard(d.description||'Satellite Depot', null, `<div class="dcap" style="white-space:pre-wrap; margin-top:0;">${esc(d.status||'—')}</div>`);
+  ]) + dcard(d.description||'Satellite Depot', null, `<div class="iw-t"><div><span>TDC</span><b>${d.tdc ? esc(d.tdc) : IW_NF}</b></div><div><span>Remarks</span>${iwRemark(d.status, true)}</div></div>${d.asOf ? `<div class="iw-on" style="margin-top:8px">As on ${esc(d.asOf)}</div>` : ''}`);
   const stationHere = findInfraStationAt(d.division, d.station);
   if (stationHere){
     const bits = [];
@@ -9505,7 +9572,7 @@ function openInfraSatDepotKpiDrawer(){
     {l:'Required (RB)', v: rb.required??'—'}, {l:'Available (RB)', v: rb.available??'—'}, {l:'Target (RB)', v: rb.target??'—'},
   ]) : '<div class="dcap">No RB circular target found in the latest sync.</div>';
   html += dcard('Sanctioned depot proposals', 'click one for its full status note', (im.depots||[]).map(d=>
-    breakRow(`${d.station} — ${d.description||''}`, (d.status||'').slice(0,90)+((d.status||'').length>90?'…':''), esc(DIV_LABEL[d.division]||d.division||''), null, ()=>openInfraDepotDrawer(d))
+    breakRow(`${d.station} — ${d.description||''}`, esc((d.status||'').slice(0,90))+((d.status||'').length>90?'…':''), esc(DIV_LABEL[d.division]||d.division||''), null, ()=>openInfraDepotDrawer(d))
   ).join('') || '<div class="dcap">No sanctioned depot proposals on record.</div>');
   openDrawer('Satellite Track Machine Depots', 'Railway Board circular target vs. sanctioned proposals on record &bull; SWR-wide', html);
 }
@@ -9523,7 +9590,7 @@ function infraMapSectionBlockHtml(blk, label, div){
   const codeChip = (c)=>{
     const struckTag = struck.has(c) ? ' <span class="pill neutral">struck</span>' : '';
     const found = div && findInfraStationAt(div, c);
-    if (found) return `<span class="imm-link" onclick="infraMapOpenStationByCode('${esc(div)}','${esc(c)}')" style="cursor:pointer; text-decoration:underline dotted; text-underline-offset:2px;">${esc(c)}</span>${struckTag}`;
+    if (found) return `<span class="imm-link" data-div="${esc(div)}" data-code="${esc(c)}" onclick="infraMapOpenStationByCode(this.dataset.div, this.dataset.code)" style="cursor:pointer; text-decoration:underline dotted; text-underline-offset:2px;">${esc(c)}</span>${struckTag}`;
     return esc(c)+struckTag;
   };
   const listLine = (lbl, codes)=> codes.length? `<div class="dcap" style="margin-top:4px;">${lbl}: ${codes.map(codeChip).join(', ')}</div>` : '';
@@ -9576,14 +9643,15 @@ function infraMapExecutionCardHtml(div){
   const dstations = sss.stations.filter(r=>r.division===div);
   return dcard('Sanctioned TM Sidings — Execution Position', 'click a station for ESP/SIP/CRS, agency and track/S&amp;T detail', statRow([
     {l:'Tracked', v: dc.total}, {l:'Completed', v: dc.completed}, {l:'Agency Avail.', v: dc.agencyAvailable},
-    {l:'Track Done', v: dc.trackWorksCompleted}, {l:'S&amp;T Done', v: dc.sntWorksCompleted},
-  ]) + dstations.map(sancStationRowHtml).join(''));
+    {l:'Track Done', v: dc.trackWorksCompleted}, {l:'S&T Done', v: dc.sntWorksCompleted},
+  ]) + (iwWorks().length ? iwDivisionList(div, 'siding') : dstations.map(sancStationRowHtml).join('')));
 }
 function infraMapRhExecutionCardHtml(div){
   const im = DATA.infraMap;
   const roll = im && im.divisionRollup && im.divisionRollup[div];
   if (!roll || !roll.rhExecution || !roll.rhExecution.total) return '';
   const stages = roll.rhExecution.byStage || {};
+  if (im.restHouseStatusLive) return dcard(`Sanctioned Rest Houses (${roll.rhExecution.total})`, null, iwDivisionList(div, 'rh'));
   return dcard('Sanctioned Rest Houses — Execution Position', `${roll.rhExecution.total} sanctioned rest house(s) tracked &bull; station-level detail not yet live-synced`,
     Object.entries(stages).map(([k,v])=>breakRow(k, '', v, null)).join(''));
 }
@@ -9837,7 +9905,7 @@ function ccEntryHtml(m, x){
 function ccHistoryHtml(h, months){
   const seen = months.slice().reverse().filter(m=> h[m] && h[m].kind !== 'blank'), full = seen.filter(m=> /found|work/.test(h[m].kind) || h[m].imprest), quiet = [['No deficiency','none'], ['Not inspected','notinsp'], ['Coach away','away']].map(([l, k])=>{ const r = seen.filter(m=> h[m].kind === k && !full.includes(m)).reverse(); return r.length ? `<div><span>${l}</span>${r.join(', ')}</div>` : ''; }).join('');
   if (!seen.length) return '<div class="emptynote">No inspection entry.</div>';
-  const e = m=> ccEntryHtml(m, h[m]);
+  const e = m=> ccEntryHtml(esc(m), h[m]);
   return full.slice(0, 2).map(e).join('') + (full.length > 2 ? `<details class="cc-old"><summary>Earlier months (${full.length - 2})</summary>${full.slice(2).map(e).join('')}</details>` : '') + (quiet ? `<div class="cc-q">${quiet}</div>` : '');
 }
 function openCampingImprestDrawer(div){
@@ -9845,7 +9913,7 @@ function openCampingImprestDrawer(div){
   const sum = k=> d.monthly.filter(x=> inD(x.div)).reduce((a, x)=> a + x.imprest[k], 0), rows = d.coaches.filter(c=> c.imprestPending.length && inD(c.inspDiv)).sort((a, b)=> b.imprestPending.length - a.imprestPending.length);
   const extra = d.inspectionOnly.filter(u=> inD(u.div) && Object.values(u.history).some(x=> x.imprest === 'pending'));
   openDrawer(t, 'Entries month by month', `<div class="nm-seg cc-seg" id="ccImpDiv"></div>` + statRow([{l:'Pending', v: sum('pending'), cls:'bad'}, {l:'Completed', v: sum('done'), cls:'good'}, {l:'Not filled', v: sum('blank')}]) +
-    dcTable([{h:'Month', w:'1fr'}, {h:'Pending', cls:'n'}, {h:'Completed', cls:'n'}, {h:'Not filled', cls:'n'}], d.months.slice().reverse().map(m=>{ const r = d.monthly.filter(x=> x.month === m && inD(x.div)), n = k=> r.reduce((a, x)=> a + x.imprest[k], 0); return [[`<b>${m}</b>`, n('pending'), n('done'), n('blank')]]; })) +
+    dcTable([{h:'Month', w:'1fr'}, {h:'Pending', cls:'n'}, {h:'Completed', cls:'n'}, {h:'Not filled', cls:'n'}], d.months.slice().reverse().map(m=>{ const r = d.monthly.filter(x=> x.month === m && inD(x.div)), n = k=> r.reduce((a, x)=> a + x.imprest[k], 0); return [[`<b>${esc(m)}</b>`, n('pending'), n('done'), n('blank')]]; })) +
     `<div class="tg-h cc-top"><b>Coaches with imprest pending</b><span>${rows.length + extra.length}</span></div>` + rows.map(c=>{ const id = clickLater(()=> openCampingCoachDrawer(c, back), 'ci'); return `<div class="dmachine-card mrow" id="${id}" role="button" tabindex="0"><div class="mr-l"><div class="dmtop"><span class="dmname">${esc(c.coach)}</span><span class="mr-ty">${esc(ccOwner(c))}</span></div><div class="dmmeta">${esc(c.imprestPending.join(', '))}</div></div><div class="mr-r"><b>${c.imprestPending.length}</b></div></div>`; }).join('') +
     extra.map(u=>{ const p = d.months.filter(m=> u.history[m] && u.history[m].imprest === 'pending'); return `<div class="dmachine-card mrow"><div class="mr-l"><div class="dmtop"><span class="dmname">${esc(u.coach)}</span><span class="mr-ty">${esc(u.machine)}</span></div><div class="dmmeta">${esc(p.join(', '))} &bull; not in the coach list</div></div><div class="mr-r"><b>${p.length}</b></div></div>`; }).join(''));
   ccDivSeg('ccImpDiv', v, x=> openCampingImprestDrawer(x));
@@ -9894,7 +9962,7 @@ function renderCampingOverhaul(){
 function renderCampingMonths(){
   ccDivSeg('ccMonDiv', ccMonDiv, v=>{ ccMonDiv = v; renderCampingMonths(); });
   const d = ccData(), F = ['inspected','found','attended'], h = document.getElementById('ccMonths');
-  h.innerHTML = `<div class="tblwrap"><table class="cc-t"><thead><tr><th>Month</th><th class="n">Inspected</th><th class="n">With deficiency</th><th class="n">Attention given</th></tr></thead><tbody>` + d.months.map(m=>{ const r = d.monthly.filter(x=> x.month === m && (ccMonDiv === 'ALL' || x.div === ccMonDiv)), s = F.map(f=> r.reduce((a, x)=> a + x[f], 0)); return `<tr class="${s[1] ? 'is-click' : ''}" ${s[1] ? 'tabindex="0" role="button"' : ''} data-m="${m}"><td><b>${m}</b></td>${s.map(x=> `<td class="n">${x}</td>`).join('')}</tr>`; }).join('') + '</tbody></table></div>';
+  h.innerHTML = `<div class="tblwrap"><table class="cc-t"><thead><tr><th>Month</th><th class="n">Inspected</th><th class="n">With deficiency</th><th class="n">Attention given</th></tr></thead><tbody>` + d.months.map(m=>{ const r = d.monthly.filter(x=> x.month === m && (ccMonDiv === 'ALL' || x.div === ccMonDiv)), s = F.map(f=> r.reduce((a, x)=> a + x[f], 0)); return `<tr class="${s[1] ? 'is-click' : ''}" ${s[1] ? 'tabindex="0" role="button"' : ''} data-m="${esc(m)}"><td><b>${esc(m)}</b></td>${s.map(x=> `<td class="n">${x}</td>`).join('')}</tr>`; }).join('') + '</tbody></table></div>';
   h.querySelectorAll('tr.is-click').forEach(e=> e.addEventListener('click', ()=> openCampingMonthDrawer(e.dataset.m)));
 }
 function ccFiltered(){
@@ -9975,7 +10043,7 @@ function wireCamping(){
     const csv = tableToCsv(['Coach','Division','Machine','Earlier machine','Position','Location','TXR done','IOH done','IOH due','IOH position','POH done','POH due','POH position','Last inspected','Deficiency','Imprest pending for','Remarks'], ccFiltered().map(c=> [c.coach, c.div, c.machine || '', c.oldMachine || '', CC_POS[c.position][0], ccWhere(c), c.txr.done, ...o(c.ioh), ...o(c.poh), c.lastInspected || '', c.deficient ? c.history[c.lastInspected].found : '', c.imprestPending.join(', '), c.notes.join('; ')]));
     saveBlob('camping-coaches.csv', new Blob([csv], {type:'text/csv'})).then(r=>{ if (!r.ok) flashNear(b, 'download unavailable here'); }); });
   const q = d.requirement && d.requirement.rows.find(r=> /^total/i.test(r.type)), rb = document.getElementById('ccReq'), cb = document.getElementById('ccCond');
-  if (q){ rb.innerHTML = breakRow('Coach requirement by machine type', `${q.available} provided of ${q.required} required`, `Short ${q.shortfall}`, null, openCampingRequirementDrawer); }
+  if (q){ rb.innerHTML = breakRow('Coach requirement by machine type', `${esc(q.available)} provided of ${esc(q.required)} required`, `Short ${esc(q.shortfall)}`, null, openCampingRequirementDrawer); }
   if (d.condemned.rows.length) cb.innerHTML = breakRow('Condemnation list', `As on ${esc(d.condemned.asOf || '—')}`, d.condemned.rows.length, null, openCampingCondemnedDrawer);
 }
 function drawCampingCharts(){
@@ -10477,7 +10545,7 @@ function openTcAgreementDrawer(sno, back){
   }
   if ((a.renewalProposals||[]).length){
     html += dcard('Renewal Already in Pipeline', 'matched by OEM/brand against current AMC &amp; Works proposals', a.renewalProposals.map(p=>
-      breakRow(p.description||('Proposal #'+p.sno), `${esc(p.section)} &bull; ${esc(p.value||'')}`, p.stageLabel, null, ()=>openTcProposalDrawer(p.section, p.sno))
+      breakRow(p.description||('Proposal #'+p.sno), `${esc(p.section)} &bull; ${esc(p.value||'')}`, esc(p.stageLabel), null, ()=>openTcProposalDrawer(p.section, p.sno))
     ).join(''));
   } else if (a.expiryStatus==='Expired' || a.expiryStatus==='Expiring Soon'){
     html += dcard('Renewal Status', null, `<div class="dcap" style="margin-top:0;">No matching renewal proposal found yet in the current AMC/Works pipeline for this OEM.</div>`);
@@ -10485,7 +10553,7 @@ function openTcAgreementDrawer(sno, back){
   const otherAgs = tcAgreementsForBrands(a.brandIds, a.sno);
   if (otherAgs.length){
     html += dcard('Other Agreements with this OEM', null, otherAgs.map(o=>
-      breakRow(o.firmName, (o.nameOfWork||'').slice(0,70), o.expiryStatus, null, ()=>openTcAgreementDrawer(o.sno))
+      breakRow(o.firmName, esc((o.nameOfWork||'').slice(0,70)), esc(o.expiryStatus), null, ()=>openTcAgreementDrawer(o.sno))
     ).join(''));
   }
   openDrawer(a.firmName, `Agreement S.No ${a.sno} &bull; ${esc(a.contractType||'')} &bull; as of ${esc(tc.asOf)}`, html);
@@ -10537,7 +10605,7 @@ function openTcContactDrawer(sno){
     : '<div class="dcap" style="margin-top:0;">No contact person listed yet for this AMC in the source sheet.</div>');
   const ags = tcAgreementsForBrands(c.brandIds, null);
   html += dcard('Agreements Covered', ags.length? 'matched by OEM/brand' : null, ags.length
-    ? ags.map(a=> breakRow(a.firmName, (a.nameOfWork||'').slice(0,70), a.expiryStatus, null, ()=>openTcAgreementDrawer(a.sno))).join('')
+    ? ags.map(a=> breakRow(a.firmName, esc((a.nameOfWork||'').slice(0,70)), esc(a.expiryStatus), null, ()=>openTcAgreementDrawer(a.sno))).join('')
     : '<div class="dcap" style="margin-top:0;">No agreement in the Agreement Details sheet matched to this AMC by name/brand yet.</div>');
   const set = new Set(c.brandIds||[]);
   const props = tc.proposals.filter(p=> (p.brandIds||[]).some(b=>set.has(b)));
@@ -10620,7 +10688,7 @@ function openTcProposalDrawer(section, sno, back){
   const ags = tcAgreementsForBrands(p.brandIds, null);
   if (ags.length){
     html += dcard('Agreement(s) This Would Renew', 'matched by OEM/brand', ags.map(a=>
-      breakRow(a.firmName, `${esc(a.expiryStatus)} &bull; ${esc(a.effectiveCurrencyDate||'')}`, a.contractType, null, ()=>openTcAgreementDrawer(a.sno))
+      breakRow(a.firmName, `${esc(a.expiryStatus)} &bull; ${esc(a.effectiveCurrencyDate||'')}`, esc(a.contractType), null, ()=>openTcAgreementDrawer(a.sno))
     ).join(''));
   }
   openDrawer(p.description||('Proposal #'+p.sno), `${esc(p.section)} &bull; S.No ${p.sno}`, html);
@@ -10692,7 +10760,7 @@ function openTcTenderDrawer(sno, back){
   const ags = tcAgreementsForBrands(t.brandIds, null);
   if (ags.length){
     html += dcard('Related Existing Agreement', 'matched by OEM/brand', ags.map(a=>
-      breakRow(a.firmName, (a.nameOfWork||'').slice(0,70), a.expiryStatus, null, ()=>openTcAgreementDrawer(a.sno))
+      breakRow(a.firmName, esc((a.nameOfWork||'').slice(0,70)), esc(a.expiryStatus), null, ()=>openTcAgreementDrawer(a.sno))
     ).join(''));
   }
   openDrawer(`Tender S.No ${t.sno}`, `${esc(t.worksOrAmc||'')} &bull; ${esc(t.tenderType||'')}`, html);
@@ -10757,7 +10825,7 @@ function openTcLoaDrawer(fy, sno, back){
   const ags = tcAgreementsForBrands(l.brandIds, null);
   if (ags.length){
     html += dcard('Related Agreement', 'matched by OEM/brand', ags.map(a=>
-      breakRow(a.firmName, (a.nameOfWork||'').slice(0,70), a.expiryStatus, null, ()=>openTcAgreementDrawer(a.sno))
+      breakRow(a.firmName, esc((a.nameOfWork||'').slice(0,70)), esc(a.expiryStatus), null, ()=>openTcAgreementDrawer(a.sno))
     ).join(''));
   }
   openDrawer(`LOA S.No ${l.sno} — ${esc(l.worksOrAmc||'')}`, `${esc(l.fy)} &bull; ${esc(l.tenderType||'')}`, html);
@@ -11351,7 +11419,7 @@ function openIpRowDrawer(stageKey, sno){
     statRow([{l:'Sl. No.', v: r.sno}, {l:'No. of Items', v: r.noOfItems!=null? r.noOfItems : '—'}].concat(
       (r.daysInStatus!=null || r.daysNote) ? [{l:'Days in Current Status', v: r.daysInStatus!=null ? r.daysInStatus : esc(r.daysNote)}] : [])) +
     dcard('Full Detail', null, body);
-  openDrawer((r.description||'Indent').slice(0,80), `${s.label} &bull; S.No ${r.sno} &bull; as of ${esc(ip.asOf)}`, html);
+  openDrawer((r.description||'Indent').slice(0,80), `${esc(s.label)} &bull; S.No ${esc(r.sno)} &bull; as of ${esc(ip.asOf)}`, html);
 }
 function ipSafetyCardHtml(r){
   return `<div class="ip-safety-card" data-sno="${r.sno}">
@@ -14346,7 +14414,7 @@ window.NM = { closeDrawer, initMap, focusStation, setData: function(d){
 (function(){
   'use strict';
 
-  function esc2(s){ return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function esc2(s){ return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
   function alnumLoose(s){ return String(s==null?'':s).toLowerCase().replace(/[^a-z0-9]/g,''); }
 
   // Canonical Sr.DEN jurisdiction roster -- same source every other

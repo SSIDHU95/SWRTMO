@@ -44,9 +44,10 @@ Combines THREE things:
        feasible" proposal as of the 26-Nov-2026 workbook) -- cell
        formatting isn't carried by the live sync's getValues() call at
        all, live or not.
-     - 'TM Sanctioned RH Status' and 'Status of Sanctioned Depot' -- two
-       sheets added to the workbook after the live sync's sheet list was
-       last set up; not live yet.
+     - 'TM Sanctioned RH Status' and 'Status of Sanctioned Depot'. Both are
+       read live since 29-Dec-2026 (sanctionedRestHouseStatus and
+       sanctionedDepots). The copies here are used only when the live table
+       is missing, each as a whole, never mixed.
      - The RB Targets circular's figures (a signed PDF, issued ~once a
        year, same "can't live-sync a PDF" reasoning as
        pipeline/data/cpoh_ryp_planning.json).
@@ -67,7 +68,7 @@ import re
 from collections import Counter, defaultdict
 
 import pipeline_helpers as ph
-from sources import network_map
+from sources import infra_details, network_map
 
 DIV_LABEL = {'UBL': 'Hubballi', 'SBC': 'Bengaluru', 'MYS': 'Mysuru'}
 
@@ -111,6 +112,7 @@ def _strip_km_suffix(code):
 # something she actually said.
 _STATION_CODE_ALIASES = {
     'E UBL': 'BMAP',
+    'EUBL': 'BMAP',
 }
 
 
@@ -406,7 +408,12 @@ def build_infra_map(payload, rdps_by_div, supplement, layers=None):
 
     # ---- Division-level sanctioned-execution rollup ----
     sanc_siding = payload.get('sanctionedSidingStatus') or []
-    rh_sanc_rows = supplement.get('rhSanctionedStatus') or []
+    def locate(code):
+        return _STATION_CODE_ALIASES.get(code, code), bool(_resolve_geo(code, stations_geo))
+    works = infra_details.build_works(sanc_siding, payload.get('sanctionedRestHouseStatus'), locate, (payload.get('masterSummary') or {}).get('asOf'))
+    rest_live = bool(payload.get('sanctionedRestHouseStatus'))
+    rh_sanc_rows = ([dict(r, workStatus=r.get('status')) for r in payload['sanctionedRestHouseStatus']] if rest_live
+                    else supplement.get('rhSanctionedStatus') or [])
     division_rollup = {}
     for div in ('UBL', 'SBC', 'MYS'):
         siding_rows = [r for r in sanc_siding if r.get('division') == div]
@@ -421,10 +428,16 @@ def build_infra_map(payload, rdps_by_div, supplement, layers=None):
     ms = _master_summary(payload, supplement)
     rb = supplement.get('rbTargets') or {}
 
-    depots = []
-    for d in (supplement.get('sanctionedDepots') or []):
+    depots, division_of = [], {r['station']: r['division'] for r in station_rows}
+    live_depots = (payload.get('sanctionedDepots') or {}).get('rows') or []
+    for d in (live_depots or supplement.get('sanctionedDepots') or []):
         geo = _resolve_geo(d.get('station'), stations_geo)
-        depots.append(dict(d, lat=geo['lat'] if geo else None, lon=geo['lon'] if geo else None))
+        if live_depots:
+            div = division_of.get(d['station']) or (geo or {}).get('div')
+            d = dict(slNo=d.get('slNo'), description=re.sub(r'^\w*~~\s*', '', d.get('description') or ''), station=d['station'], division=div,
+                     srdenKey=f"{div} {d.get('srden')}" if div and d.get('srden') else None, jurisdictionRaw=d.get('srden'), status=d.get('status'),
+                     asOf=payload['sanctionedDepots'].get('asOf'))
+        depots.append(dict(d, tdc=infra_details.tdc(d.get('status')), lat=geo['lat'] if geo else None, lon=geo['lon'] if geo else None))
 
     # ---- Track polylines, reused directly from the Network Map tab's own
     # builder (same live rdps_by_div input is already passed in here) --
@@ -453,6 +466,10 @@ def build_infra_map(payload, rdps_by_div, supplement, layers=None):
             siding=(ms.get('siding') or {}).get('byDivision') or [],
             restHouse=(ms.get('restHouse') or {}).get('byDivision') or [],
         ),
+        facilities=infra_details.build_facilities(payload.get('availableSidingFacilities'), locate),
+        works=works,
+        restHouseStatusLive=rest_live,
+        year=payload.get('yearProgress'),
         sheetIssues=sheet_issues(payload),
         tracksByDiv=tracks_by_div,
         divColor=network_map.DIV_COLOR,

@@ -183,6 +183,21 @@ class TestReadKeyF03(unittest.TestCase):
         self.assertEqual(captured["auth"], "Bearer svc")
 
 
+class BothKindsOfKey(unittest.TestCase):
+    """Supabase is replacing service_role / anon keys. A new key sent as a Bearer
+    token is refused, so it must go in the apikey header only."""
+
+    def test_old_key_is_sent_as_before(self):
+        self.assertEqual(sc.auth_headers("eyJ.old.key"), {"apikey": "eyJ.old.key", "Authorization": "Bearer eyJ.old.key"})
+
+    def test_new_key_goes_in_one_header_everywhere(self):
+        import push_to_supabase
+        import source_cleanup
+        for h in (sc.auth_headers("sb_secret_x"), push_to_supabase._headers("sb_secret_x", {"Prefer": "a"}), source_cleanup._headers("sb_secret_x")):
+            self.assertEqual(h["apikey"], "sb_secret_x")
+            self.assertNotIn("Authorization", h)
+
+
 if __name__ == "__main__":
     unittest.main()
 
