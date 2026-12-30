@@ -1847,7 +1847,7 @@ body:has(#mod-assistant.active) footer{display:none;} body:has(#mod-assistant.ac
 .sai-h{font-size:14.5px; font-weight:700; line-height:1.35;} .sai-l{color:#4B5563; font-size:12.3px; margin-top:2px;} .sai-c{margin-top:11px; font-size:12px; font-weight:600; color:#374151;} .sai-g{margin-top:5px; width:100%;} .sai-f{margin-top:8px; font-size:11.5px; color:#5B6472;}
 .sai-k{display:grid; grid-template-columns:repeat(auto-fit,minmax(118px,1fr)); border:1px solid var(--border); border-radius:4px; margin-top:11px; overflow:hidden;} .sai-k>div{padding:8px 11px; box-shadow:1px 1px 0 var(--border);} .sai-k span,.sai-k i{display:block; font-style:normal; font-size:11.6px; color:#4B5563;} .sai-k b{display:block; font-size:18px; font-variant-numeric:tabular-nums; line-height:1.3;}
 .sai-t{margin-top:11px; overflow-x:auto; border:1px solid var(--border); border-radius:4px;} .sai-t table{border-collapse:collapse; width:100%; font-size:12.3px;} .sai-t th{background:#F1F4F7; text-align:left; font-weight:600; padding:6px 9px; white-space:nowrap; color:#374151;} .sai-t td{padding:6px 9px; border-top:1px solid #EDF0F3; vertical-align:top; min-width:52px; white-space:normal;} .sai-t .n{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap;}
-.sai-m{border:0; background:none; padding:0; font:inherit; font-weight:600; color:#1D4E89; cursor:pointer; text-align:left; white-space:nowrap;} .sai-m:hover{text-decoration:underline;}
+.sai-m{border:0; background:none; padding:0; font:inherit; font-weight:600; color:#1D4E89; cursor:pointer; text-align:left; white-space:nowrap;} .sai-m:hover{text-decoration:underline;} .sai-m.wr{white-space:normal;}
 .sai-n{margin:11px 0 0;} .sai-n>div{display:grid; grid-template-columns:86px minmax(0,1fr); gap:10px; padding:6px 0; border-top:1px solid #EDF0F3;} .sai-n dt{font-size:11.6px; font-weight:600; color:#5B6472; padding-top:1px;} .sai-n dd{margin:0;} .sai-n .su dt{color:#1D4E89;} .sai-n .in dt{color:#7A4B00;} .sai-n .ga dt{color:#8A2F2F;}
 .sai-a{flex-wrap:wrap; margin-top:10px;} .sai-p>div{display:grid; grid-template-columns:52px 1fr 62px; gap:8px; align-items:center; padding:3px 0; font-size:12.2px;} .sai-p i{position:relative; height:12px; background:linear-gradient(#CBD5E1,#CBD5E1) 50% 0/1px 100% no-repeat;} .sai-p u{position:absolute; top:0; height:12px; background:var(--ch-actual,#2455A4);} .sai-p u.d{background:#94A3B8;} .sai-p b{text-align:right; font-variant-numeric:tabular-nums; font-weight:600;}
 @media (max-width:560px){ .sai-n>div{grid-template-columns:1fr; gap:1px;} .sai-m{white-space:normal;} .sai-t th{white-space:normal;} .sai-t th,.sai-t td{padding:6px 7px; min-width:44px;} }
@@ -15072,7 +15072,7 @@ window.NM = { closeDrawer, initMap, focusStation, setData: function(d){
     }
     wrap.appendChild(box); wrap.appendChild(actions);
     elMsgs.appendChild(wrap);
-    if (window.SAM_AI && window.SAM_AI.place) window.SAM_AI.place(wrap, 'Message draft', 'message');
+    if (window.SAM_AI && window.SAM_AI.place) window.SAM_AI.place(wrap, /brief/i.test(text.slice(0, 60)) ? 'Morning brief' : 'Message draft', 'message');
     scrollMsgs();
   }
   function userSay(text){
@@ -16093,7 +16093,7 @@ window.NM = { closeDrawer, initMap, focusStation, setData: function(d){
     }
 
     if (AI && AI.guard){ const no = AI.guard(text); if (no){ AI.decline(no); return; } }
-    if (/^(hi|hello|hey|help|what can you do|commands?)\b|what can (i|you) ask|what can you answer|example questions/.test(lower)){ showAskList(); return; }
+    if (/^(hi|hello|hey|help|what can you do|commands?)\b|what can (i|you) ask|what can you answer|example questions|\bwhat\b.{0,24}\byou\b.{0,10}\b(can|could|do|does|answer|help|offer|tell)\b|\bwhat\b.{0,24}\b(can|could)\b.{0,6}\byou\b.{0,10}\b(do|answer|help|offer|tell)|\b(your|its) (features?|functions?|uses?|capabilit\w*|abilit\w*)\b|how (can|do|should|to) (you help|i use|we use|use (this|it|samarth))|^(menu|options|features|guide)$/.test(lower)){ showAskList(); return; }
     if (AI && !/^(make|create|build|start) (a |another )?(new )?presentation$/.test(lower) && AI.take(text, ()=> handle(text, true))) return;
     if (/presentation|power ?point|\bppt\b|\bpptx\b|slide ?deck|\bslides\b|\bdeck\b/.test(lower)){ startDeck(); return; }
     if (!pack() && /daily summary|today.?s summary|digest|snapshot|summary of today/.test(lower)){ dailySummary(); return; }
@@ -16124,7 +16124,7 @@ window.NM = { closeDrawer, initMap, focusStation, setData: function(d){
 
   // Tools of this Assistant for the analysis layer (assistant_ai.js). Without that file nothing here changes.
   window.SAM_CORE = {
-    handle: t=> handle(t), tabOf: t=>{ const x = QA_TOPICS.find(q=> q.re && q.re.test(t.toLowerCase())); return x ? x.tab : null; },
+    handle: t=> handle(t), answer: botAnswer, map: mapAction, tabOf: t=>{ const x = QA_TOPICS.find(q=> q.re && q.re.test(t.toLowerCase())); return x ? x.tab : null; },
     elMsgs, scroll: scrollMsgs, botSay, showChips, clearChips, startDeck, pack, packKey, packFindMachines, qaEntities,
     allowed: qaAllowed, tabName: t=> QA_TAB[t] || (MOD_INFO.find(m=> m.mod === t) || {}).label || t, openTab: t=>{ const o = qaOpen(t); return {label: 'Open ' + window.SAM_CORE.tabName(t), fn: o.fn}; },
     jurKeys: qaJurKeys, types: qaTypes, typeAlias: QA_TYPE_ALIAS, divWords: QA_DIVS, shortfall: qaSf, close: ()=> elPanel.classList.remove('open'),

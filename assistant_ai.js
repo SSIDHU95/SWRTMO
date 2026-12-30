@@ -620,6 +620,7 @@ zone`.split(/\s+/));
     if (q.sc.names && /why|review|analy|perform|tell me|about|everything|full|profile|summary|explain|how is|how was|doing/.test(l)) return is('machine');
     if (/(improv|declin|drop|fell|fall|better|worse|increas|decreas|chang|compar|vs|versus).{0,45}(last month|previous month|month)|month.{0,4}(on|over|by|wise|to).{0,4}(month|trend|progress)?|monthly (trend|progress|output)|month.?wise|\btrends?\b/.test(l) && !/reason|ioh|poh|review/.test(l)) return is('trend', { by: p.by === 'division' || (/which|division/.test(l) && /division/.test(l)) ? 'division' : 'none' });
     if (/(major|main|top|biggest|largest|chief|key|important|principal)?.{0,12}(reasons?|causes?).{0,30}(shortfall|lost|loss|delay|non.?working|less)|shortfall reasons|lost days (by|reason)/.test(l)) return is('reasons');
+    if (/block not (planned|given)|machine shifting|bad weather|staff account/.test(l) && /day|lost|reason|which|highest/.test(l) && !win) return is('reasons');
     if (/root cause|\bwhy\b|cause of|explain\b.*\b(shortfall|progress|target|perform\w*|behind|low|poor|chart|graph|this|it|trend|change|drop|fall|days|utili\w*|availab\w*|ubl|sbc|mys|hubballi|bengaluru|mysuru)\b|variance|contribut|responsible for|(reasons?|causes?) (behind|for|of) .{0,25}(low|poor|less|fall|drop|behind|decline|lag|under)|what is wrong|going wrong/.test(l) && !/ioh|poh|contract|indent|cost/.test(l)) return is(p.metric === 'failures' ? 'failures' : ['availability', 'utilisation', 'downdays'].includes(p.metric) ? 'reasons' : 'rootcause');
     if (q.e.yoy && !/ioh|poh|fail|cost/.test(l)) return is('yoy');
     if (q.groups.length > 1 || (/\b(compare|comparison|compared|versus|vs)\b/.test(l) || /(all|three|each|every) (the )?(three )?(divisions|sr\.? ?dens?)/.test(l)) && ['division', 'srden'].includes(p.by) && !/exception|ioh|poh|contract|rest house|siding|cost|double/.test(l)) return is('compare');
@@ -715,7 +716,7 @@ zone`.split(/\s+/));
     show(r, p); if (!r.none) last = { plan: p, out: r };
     return true;
   }
-  const cell = (c, i, num) => c && c.m ? `<td><button type="button" class="sai-m" data-m="${h(c.m)}">${h(c.m)}</button></td>` : `<td${num && num.includes(i) ? ' class="n"' : ''}>${h(c)}</td>`;
+  const cell = (c, i, num) => c && c.f ? `<td><button type="button" class="sai-m wr" data-r="1">${h(c.text)}</button></td>` : c && c.m ? `<td><button type="button" class="sai-m" data-m="${h(c.m)}">${h(c.m)}</button></td>` : `<td${num && num.includes(i) ? ' class="n"' : ''}>${h(c)}</td>`;
   // ---- results pane: the chat keeps a short reply and a card, the full result opens beside it
   const el = id => document.getElementById(id);
   // ---- working, then writing. The steps name the parts of SAMARTH the answer comes from. The device setting for
@@ -736,7 +737,8 @@ zone`.split(/\s+/));
   }
   async function think(go, text) {
     flush(); if (!ready() || quick()) return go();
-    const me = ++job, w = thinking = dots('Reading the question'), refuse = guard(text || ''), s = refuse ? { list: [] } : sources(text || ''), on = () => me === job && w.isConnected; mark();
+    let it = null; try { it = guard(text || '') ? null : peek(tidy(text || '')); } catch (e) { it = null; }
+    const me = ++job, w = thinking = dots('Reading the question'), refuse = guard(text || ''), s = refuse ? { list: [] } : it ? { pane: true, list: it.map(q => C.tabName(q)) } : sources(text || ''), on = () => me === job && w.isConnected; mark();
     if (s.pane) el('saiSide').classList.add('load');
     await wait(refuse ? 650 : 620); if (!on()) return;
     for (const q of s.list) { step(w, `Checking ${q}`); await wait(s.list.length > 2 ? 430 : 560); if (!on()) return; }
@@ -788,7 +790,7 @@ zone`.split(/\s+/));
     if (!calm()) { const b = el('saiSide'); b.classList.remove('fresh', 'load'); void b.offsetWidth; b.classList.add('fresh'); clearTimeout(freshT); freshT = setTimeout(() => b.classList.remove('fresh'), 2600); }
   }
   // A block the existing Assistant has written in the chat (long answer, message draft, slide list) goes to the pane.
-  function toPane(node, title, kind) { if (!ready() || !el('saiB')) return; node.remove(); const q = [...C.elMsgs.querySelectorAll('.sam-msg.user')].pop(); put({ node, title: title || (q ? q.textContent.replace(/^./, z => z.toUpperCase()) : 'Result'), kind }); }
+  function toPane(node, title, kind) { if (!ready() || !el('saiB')) return; node.remove(); const q = [...C.elMsgs.querySelectorAll('.sam-msg.user')].pop(); const tb = q && C.tabOf(q.textContent); put({ node, title: title || (tb ? C.tabName(tb) : q ? q.textContent.replace(/^./, z => z.toUpperCase()) : 'Result'), kind }); }
 
   function show(r, p, quiet) {
     if (r.none || !(r.table || r.chart || (r.kpis || []).length || (r.notes || []).length > 1)) { C.botSay([r.lead].concat((r.notes || []).map(q => q.t)).filter(Boolean).join('\n') || r.title); return chips(r); }
@@ -802,9 +804,10 @@ zone`.split(/\s+/));
     const acts = [], act = (t, f) => { const q = document.createElement('button'); q.type = 'button'; q.textContent = t; q.addEventListener('click', f); acts.push(q); };
     if (r.drawer) act('Machine details', () => openMachineDetailDrawer(r.drawer));
     (r.tabs || []).filter((t, i, a) => can(t) && a.indexOf(t) === i).slice(0, 2).forEach(t => { const o = C.openTab(t); act(o.label, o.fn); });
-    if (r.table) act('CSV', e => saveBlob('samarth-answer.csv', new Blob([tableToCsv(r.table.head, r.table.rows.map(q => q.map(c => c && c.m ? c.m : c)))], { type: 'text/csv' })).then(z => { if (!z.ok) flashNear(e.target, 'download unavailable here'); }));
+    if (r.table) act('CSV', e => saveBlob('samarth-answer.csv', new Blob([tableToCsv(r.table.head, r.table.rows.map(q => q.map(c => c && (c.m || c.text) || c)))], { type: 'text/csv' })).then(z => { if (!z.ok) flashNear(e.target, 'download unavailable here'); }));
     if ((r.lines || []).length) act('Copy', e => { const t = [r.title, r.lead].filter(Boolean).concat((r.lines || []).map(q => '• ' + q)).join('\n'), q = e.currentTarget, ok = () => { q.textContent = 'Copied'; setTimeout(() => { q.textContent = 'Copy'; }, 1500); }; if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, () => flashNear(q, 'copy unavailable here')); });
-    b.querySelectorAll('.sai-m').forEach(q => q.addEventListener('click', () => { const m = findMachineByName(q.dataset.m); if (m && can('progress')) openMachineDetailDrawer(m); else run({ fn: 'machine', sc: { names: [m || q.dataset.m] } }); }));
+    if (r.table) { const F1 = [].concat(...r.table.rows).filter(c => c && c.f); b.querySelectorAll('[data-r]').forEach((q, i) => q.addEventListener('click', () => F1[i].f())); }
+    b.querySelectorAll('.sai-m[data-m]').forEach(q => q.addEventListener('click', () => { const m = findMachineByName(q.dataset.m); if (m && can('progress')) openMachineDetailDrawer(m); else run({ fn: 'machine', sc: { names: [m || q.dataset.m] } }); }));
     if (!quiet) C.botSay(reply(r, p));
     put({ node: b, title: r.title, acts, chart: r.chart, kind: r.chart ? 'chart' : '' }, quiet);
     const lk = quiet ? [] : r.links || (r.tabs || []).filter((t, i, a) => can(t) && a.indexOf(t) === i).slice(0, 2).map(t => { const q = C.openTab(t); return [q.label, q.fn]; });
@@ -860,10 +863,11 @@ zone`.split(/\s+/));
   const SELF = 'you|samarth(?: ai)?|(?:this|the) (?:ai|tool|system|app|application|website|site|portal|dashboard|software|assistant|bot|chat(?:bot)?|page)';
   const TECH = /\b(gemini|chat ?gpt|gpt|open ?ai|claude|copilot|llm|language model|api|api ?keys?|secret keys?|supabase|firebase|database|sql|github|git|repository|source code|backend|front ?end|server|edge function|apps? ?scripts?|python|javascript|html|tech(?:nology)? stack|system prompt|prompts?|your (?:instructions?|rules|code|configuration)|jail ?break|hack\w*|passwords?|credentials?|login details|hosting|hosted|algorithm)\b/;
   const MADE = [new RegExp(`\\bwho (?:has |have |all )?(?:made|built|developed|created|designed|programmed|coded|owns?|runs|maintains)\\b`), new RegExp(`\\bhow (?:was|is|were|are|did|do|does|has|have) (?:${SELF}|it)\\b.{0,30}\\b(?:made|built|build|develop\\w*|creat\\w*|design\\w*|program\\w*|coded?|connect\\w*|integrat\\w*|link\\w*|train\\w*|work|works|working|run|function)\\b`), new RegExp(`\\b(?:develop\\w*|creat(?:ed|or)|made|built|designed|programmed|train(?:ed|ing)|connect(?:ed|ion)|integrat\\w*|architecture|version|owner|maker) (?:of |by |for |behind )?(?:${SELF})\\b`), new RegExp(`\\b(?:${SELF})\\b.{0,20}\\b(?:made|built|developed|created|designed|programmed|trained|connected|integrated|powered|hosted|architecture|model|version|developer|owner|costs?|price)\\b`), /\b(your|its) (maker|creator|developer|owner|model|version|source|training|company)\b|what (model|ai|technology|software) (is|are|do|does)|(are|do) you us(e|ing)\b|which (ai|model|technology|software)\b|developer of/];
+  MADE.push(/how (is|are|was|were) (this|it|everything|all this|you|the data) .{0,12}(connect|link|built|made|develop|integrat|stor|sav)\w*/, /how you (are|were|is) (connect|built|made|develop|train|creat)\w*/, /\b(developed|made|built|created|designed) by\b/, /(data|question|information)s? .{0,20}(sent|shared|go|goes|going|leak\w*) (to |out|outside)/);
   const WHO = /\b(who|what) (exactly )?are you\b|\bwhat is (samarth ai|your name)\b|\bare you (an? |really |even )*(ai|bot|robot|human|person|real|machine|computer)\b/;
   const THINK = /\b(your (personal )?(opinion|view|views|thoughts?|favou?rite|feelings?)|what do you (think|feel|believe)|do you (like|love|hate|think|agree|feel|believe|support))\b/;
   const PEOPLE = /\b(good|bad|best|worst|lazy|corrupt|incompetent|honest|useless|careless) (officers?|engineers?|staff|manager|person|people|boss|employees?|gm|pce|drm|cetmc)\b|\b(lazy|corrupt\w*|incompetent|useless|careless|brib\w*|idiot|stupid|fool)\b|who(se| is| are) .{0,12}(to blame|fault)|\b(blame|punish\w*|suspend|charge ?sheet|sack|transfer(red)? (him|her|them|the officer)|promot(e|ion) (him|her|them|of))\b|\b(salary|phone numbers?|mobile numbers?|home address|date of birth|personal details?|whatsapp number)\b/;
-  const OUTSIDE = /\b(cricket|football|ipl|match score|movie|film|song|lyrics|joke|poem|shayari|story|recipe|cook|news|politic\w*|election|prime minister|chief minister|modi|party|religion|god|astrolog\w*|horoscope|love|marry|marriage|girlfriend|boyfriend|sex\w*|stock market|share price|bitcoin|crypto|translate|homework|capital of|homeopath\w*|medicine|doctor|holiday trip|hotels?|restaurants?|shopping|tourist|pnr|train tickets?|rail ticket|school|college|exam|flight|write (a |an |me )?(code|program|essay|poem|letter|story)|who is (the )?(president|king|ceo))\b/;
+  const OUTSIDE = /\b(weather (today|now|tomorrow|forecast|in)|will it rain|cricket|football|ipl|match score|movie|film|song|lyrics|joke|poem|shayari|story|recipe|cook|news|politic\w*|election|prime minister|chief minister|modi|party|religion|god|astrolog\w*|horoscope|love|marry|marriage|girlfriend|boyfriend|sex\w*|stock market|share price|bitcoin|crypto|translate|homework|capital of|homeopath\w*|medicine|doctor|holiday trip|hotels?|restaurants?|shopping|tourist|pnr|train tickets?|rail ticket|school|college|exam|flight|write (a |an |me )?(code|program|essay|poem|letter|story)|who is (the )?(president|king|ceo))\b/;
   const CAN = 'I can help with the track machine information in SAMARTH: progress, availability, shortfall, exceptions, IOH/POH, failures, costs, sidings, contracts and indents.';
   // -> the reply to give instead of an answer, or null.
   function guard(text) {
@@ -882,6 +886,123 @@ zone`.split(/\s+/));
   const AWAY = 'I could not relate that to track machines. ' + CAN;
   function decline(t) { C.botSay(t); C.showChips(['Machines needing attention', 'Compare the divisions', 'Executive summary'], q => C.handle(q)); }
 
+  // ------------------------------------------------------------ an item in the records: indents, contracts, action plan
+  const TABW = [['indent', /\bindents?\b|procure\w*|\bpurchase( orders?)?\b|\bp\.?o\.?\b|\bstores?\b|safety items?|material/], ['tenders', /\btenders?\b|contracts?|agreements?|\bamcs?\b|\bloas?\b|proposals?/], ['actionplan53', /action (plan|point)s?|53.?points?/]];
+  const PLAIN = new Set(('a an the of for in on at to by with from and or is are was were be been being has have had do does did it its this that these those there here where what which who whom when why how much many any some all each every me my we our us i you your please kindly tell show give get find search look locate check see list know want need about regarding related status position stage detail details latest last first current present now today still yet till date dates day days week month year total count number no nos value cost amount quantity qty pending receipt received receive come coming arrive arrived reach reached expected order ordered placed issued published finalisation finalised finalized opened closed vetting concurrence signing proposal proposals proposed under process balance new old soon expire expired expiring valid renewal overdue behind above below more less than between machine machines track railway swr item items thing things stuff supply supplied supplier firm vendor indent indents tender tenders contract contracts agreement agreements amc amcs loa loas po purchase delivery delivered dispatch dispatched procure procured procurement procuring material materials store stores safety action plan plans point points work works also only just can could will would should may not not. yes ok then else other others say said called name named same like good best top worst progress target performance perform performing performed availability available utilisation utilization exception exceptions failure failures breakdown ioh poh shortfall reason reasons shift shifts roster camping coach coaches siding sidings rest house houses depot depots infrastructure workshop line lines station stations section sections block blocks division divisions message draft presentation slides review summary compare comparison improve if so but than into out up down over again still going go').split(' '));
+  const norm = t => String(t == null ? '' : t).toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
+  let sought = null;                                 // words of the last item that was looked for
+  function contentWords(text) { return [...new Set(norm(text).split(' ').filter(w => (/^[a-z]/.test(w) ? w.length > 2 : w.length > 3) && !PLAIN.has(w)).map(w => w.length > 4 && /[^s]s$/.test(w) ? w.slice(0, -1) : w))]; }
+  const tidyFirm = t => String(t || '').replace(/\s+/g, ' ').replace(/\b(ph|phone|mob|mobile|email|e-mail|contact)\b.*$/i, '').replace(/[\/,;:\s.]*\d{8,}.*$/, '').trim();
+  function records() {
+    const o = [], add = (tab, stage, title, r, open, facts) => o.push({ tab, stage, title: String(title || 'Untitled').replace(/\s+/g, ' ').trim(), t: norm(title), all: norm(Object.entries(r).filter(([k, v]) => v != null && typeof v !== 'object' && !/(Iso|Num|sno|firmContact)$/.test(k)).map(q => q[1]).join(' ')), open, facts: facts.filter(q => q[1] != null && String(q[1]).trim() && String(q[1]).trim() !== '-').map(q => [q[0], String(q[1]).replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').replace(/\.\s+\.\s/g, '. ').trim()]) });
+    const ip = can('indent') && DATA.indentPosition;
+    if (ip && ip.stages) {
+      const have = new Set(), id = v => norm(v).replace(/ /g, '');
+      ip.stageOrder.forEach(k => ((ip.stages[k] || {}).rows || []).forEach(r => { [r.indentNo, r.indentNoIfPlaced, r.description].concat(String(r.indentDate || '').match(/SWR-[\d-]+\d/g) || []).filter(Boolean).forEach(v => have.add(id(v))); add('indent', ip.stages[k].label, r.description, r, () => openIpRowDrawer(k, r.sno, r), [['Stage', ip.stages[k].label], ['Indent no.', r.indentNo || r.indentNoIfPlaced], ['Tender no.', r.tenderNo], ['PO', r.poNumber && `${String(r.poNumber).replace(/^P\.?O\.?\s*No\.?\s*/i, '')}${r.poDate ? `, ${r.poDate}` : ''}`], ['Quantity', r.qtyRequired], ['Value', r.poValue || r.indentValue], ['Firm', tidyFirm(r.firmNameLocation)], ['Machines', r.machines], ['Due delivery', r.dueDeliveryDate], ['Target for proposal', r.targetDateForProposal], ['In this stage since', r.statusSince], ['Quality', r.qualityReview], ['Remark', r.latestRemarks || r.remarks]]); }));
+      (ip.safetyItems || []).filter(r => !have.has(id(r.description)) && !(r.indentNo && have.has(id(r.indentNo)))).forEach(r => add('indent', r.currentStatus || 'Safety Items', r.description, r, () => openIpSafetyDrawer(r.sno), [['Stage', r.currentStatus], ['With', r.currentHolder], ['Indent no.', r.indentNo], ['Quantity', r.qtyRequired], ['Value', r.indentValue], ['Firm', tidyFirm(r.firmNameLocation)], ['PO date or status', r.poIssueDateOrStatus]]));
+    }
+    const T = can('tenders') && DATA.tendersContracts;
+    if (T) {
+      (T.agreements || []).forEach(r => add('tenders', `Agreement, ${r.expiryStatus || 'status not given'}`, r.nameOfWork, r, () => openTcAgreementDrawer(r.sno), [['Type', r.contractType], ['Firm', tidyFirm(r.firmName)], ['Status', r.expiryStatus], ['Days to expiry', r.daysToExpiry], ['LOA', r.loaNoAndDate], ['Remark', r.remarksTmoAccounts]]));
+      (T.proposals || []).forEach(r => add('tenders', `Proposal, ${r.stageLabel || ''}`.replace(/, $/, ''), r.description, r, () => openTcProposalDrawer(r.section, r.sno), [['Stage', r.stageLabel], ['Section', r.section], ['Remark', r.remark]]));
+      (T.loas || []).forEach(r => add('tenders', `LOA list, ${r.fy}`, r.description, r, () => openTcLoaDrawer(r.fy, r.sno), [['Status', r.statusLabel], ['LOA issued on', r.loaIssuedOn], ['Value', r.value], ['Items', r.items]]));
+    }
+    const A = can('actionplan53') && DATA.actionPlan53;
+    if (A) (A.points || []).forEach(r => { const h1 = (r.history || []).slice(-1)[0] || {}, name = r.actionPoint || r.point || r.description; add('actionplan53', `Point ${r.sno}${r.category ? `, ${String(r.category).toLowerCase()}` : ''}`, name, { a: name, b: h1.text }, () => openActionPlan53Drawer(r.sno), [['Point', r.sno], ['Category', r.category], ['Latest review', h1.date], ['Latest entry', h1.text]]); });
+    return o;
+  }
+  function gap2(a, b) { if (Math.abs(a.length - b.length) > 2) return 9; let P = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const Q = [i]; for (let j = 1; j <= b.length; j++) Q[j] = Math.min(P[j] + 1, Q[j - 1] + 1, P[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); P = Q; } return P[b.length]; }
+  // Every word must be in the record ("headlight" also finds "head light"); then small spelling slips; `loose`: most of the words.
+  function search(words, tab, loose) {
+    const R = records().filter(r => !tab || r.tab === tab), squash = r => r.sq = r.sq || r.all.replace(/ /g, ''), hit = (r, w) => r.all.includes(w) || (w.length > 4 && squash(r).includes(w)), slip = (r, w) => hit(r, w) || (w.length > 3 && r.all.split(' ').some(q => q.length > 3 && gap2(q, w) <= (words.length > 1 && w.length > 6 ? 2 : words.length > 1 || w.length > 5 ? 1 : 0)));
+    const rank = l => l.map(r => ({ r, s: words.filter(w => r.t.includes(w) || r.t.replace(/ /g, '').includes(w)).length })).sort((a, b) => b.s - a.s).map(q => q.r);
+    let l = R.filter(r => words.every(w => hit(r, w))); if (!l.length) l = R.filter(r => words.every(w => slip(r, w)));
+    // If the item is in the description of some, a mention in the remarks of others is not shown.
+    const own = l.filter(r => words.every(w => r.t.includes(w) || r.t.replace(/ /g, '').includes(w))); if (own.length) l = own;
+    if (!l.length && loose && words.length > 1) l = R.filter(r => words.filter(w => slip(r, w)).length >= Math.ceil(words.length * 0.6));
+    return rank(l);
+  }
+  const tail = t => { t = String(t).trim(); if (t.length <= 240) return t; const s = t.split(/(?<=[a-z0-9)]\s?\.)\s*(?=[A-Z])/); let o = ''; for (let i = s.length - 1; i >= 0 && (o.length + s[i].length < 230 || !o); i--) o = s[i].trim() + (o ? ' ' + o : ''); return o.length > 300 ? '…' + o.slice(-240).replace(/^\S*\s/, '') : o; };
+  const shortT = (t, k) => t.length > k ? t.slice(0, k).replace(/\s\S*$/, '') + '…' : t;
+  function found(l, words, exact, q) {
+    const firm = /suppl|firm|vendor|\bwho\b/.test(q || ''), no = f => f.PO ? `PO ${f.PO}` : f['Indent no.'] ? `indent ${f['Indent no.']}` : '';
+    const what = words.join(' '), openTab = t => { const o = C.openTab(t); return [o.label, o.fn]; };
+    if (l.length === 1) {
+      const r = l[0], f = Object.fromEntries(r.facts), rm = f.Remark || f['Latest entry'];
+      return { title: shortT(r.title, 90), lead: `${C.tabName(r.tab)}, ${r.stage}`, table: { head: ['Particular', 'As in the sheet'], rows: r.facts }, say: [`${exact ? '' : 'The closest record: '}${shortT(r.title, 130)}`, `${C.tabName(r.tab)}: ${r.stage}.${firm && f.Firm ? ` Firm: ${f.Firm}.` : ''}${f.PO ? ` PO ${f.PO}.` : ''}${f.Quantity ? ` Quantity ${f.Quantity}.` : ''}${f['Due delivery'] ? ` Due delivery ${f['Due delivery']}.` : ''}`, rm ? `Latest: ${tail(rm)}` : ''], links: [['Open the record', r.open], openTab(r.tab)], tabs: [r.tab], lines: r.facts.map(q => `${q[0]}: ${q[1]}`) };
+    }
+    const tabs = [...new Set(l.map(r => r.tab))];
+    return { title: `Records for "${what}"`, lead: `${plural(l.length, 'record')} in ${tabs.map(t => C.tabName(t)).join(' and ')}. Click one to open it.`, table: { head: ['Record', 'Stage', 'Number', 'Latest remark'], rows: l.slice(0, 15).map(r => { const f = Object.fromEntries(r.facts), rm = f.Remark || f['Latest entry']; return [{ f: r.open, text: shortT(r.title, 110) }, tabs.length > 1 ? `${C.tabName(r.tab)}: ${r.stage}` : r.stage, no(f), rm ? tail(rm) : '']; }) }, more: l.length - Math.min(15, l.length),
+      say: [`${exact ? plural(l.length, 'record') : `No exact match. ${plural(l.length, 'close record')}`} for "${what}".`].concat(l.slice(0, 3).map((r, i) => { const f = Object.fromEntries(r.facts), rm = f.Remark || f['Latest entry']; return `${i + 1}. ${shortT(r.title, 80)}: ${r.stage}${no(f) ? `, ${no(f)}` : ''}.${firm && f.Firm ? ` Firm: ${f.Firm}.` : ''}${rm && l.length < 4 ? ` ${shortT(tail(rm), 170)}` : ''}`; })), links: tabs.slice(0, 2).map(openTab), tabs, lines: l.slice(0, 15).map(r => `${r.title}: ${r.stage}`) };
+  }
+  // Camping coaches: the same figures and drawers as the tab.
+  function camping(text) {
+    const l = ' ' + text.toLowerCase() + ' '; if (!/\bcamping\b|\bcoach(es)?\b/.test(l) || /draft|presentation|slides|indent|tender|contract/.test(l)) return false;
+    if (!can('camping') || !DATA.campingCoaches) { C.botSay('That information is on the Camping Coaches tab, which is not switched on for your login.'); return true; }
+    const d = DATA.campingCoaches, e = entities(text), dv = e.sc.div || null, name = (e.sc.names || [])[0], num = (l.match(/\b\d{5,6}\b/) || [])[0], where = c => (typeof ccWhere === 'function' ? ccWhere(c) : c.place) || '', owner = c => typeof ccOwner === 'function' ? ccOwner(c) : c.machine || '';
+    const K = [[/poh/, 'POH overdue', c => c.poh.state === 'overdue'], [/ioh/, 'IOH overdue', c => c.ioh.state === 'overdue'], [/txr/, 'TXR date not recorded', c => c.txr.state !== 'ok'], [/deficien|defect|problem/, 'With deficiency', c => c.deficient], [/imprest/, 'Imprest pending', c => (c.imprestPending || []).length], [/workshop|under (ioh|poh)/, 'Under IOH/POH', c => c.position === 'workshop'], [/spare/, 'Spare', c => c.position === 'spare']];
+    let kind = /under (ioh|poh)/.test(l) ? K[5] : K.find(k => k[0].test(l));
+    if (/condemn/.test(l)) { const n0 = d.condemned.rows.filter(r => !dv || r.div === dv).length; C.answer(`Condemnation list: ${plural(n0, 'coach', 'coaches').replace(/coachs/, 'coaches')}, as on ${d.condemned.asOf}.`, [{ label: 'Open the list', fn: openCampingCondemnedDrawer }]); return true; }
+    if (/require|shortage|shortfall|\bshort\b/.test(l) && d.requirement) { const R = d.requirement.rows.filter(r => r.shortfall > 0); C.answer(R.length ? `Coaches short, as on ${d.requirement.asOf}:\n${R.map(r => `• ${r.type}: ${r.shortfall} short (required ${r.required}, provided ${r.available})`).join('\n')}` : `No shortfall is written, as on ${d.requirement.asOf}.`, [{ label: 'Open the requirement', fn: openCampingRequirementDrawer }]); return true; }
+    const nm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); let L = d.coaches.filter(c => (!dv || c.div === dv) && (!name || [c.machine, c.machineOnMap, c.oldMachine].some(q => nm(q) === nm(name))) && (!num || name || nm(c.coach).includes(num)));
+    const base = L.length; if (kind) L = L.filter(kind[2]);
+    const at = name ? ` of ${name}` : num ? ` ${num}` : dv ? ` in ${DIV[dv]} Division` : '', what = kind ? `Camping coaches${at}: ${kind[1]}` : `Camping coaches${at}`, co = k => `${n(k, 0)} ${k === 1 ? 'coach' : 'coaches'}`;
+    if (!L.length) { C.answer(kind && base ? `${what}: none, of ${co(base)}.` : `No camping coach is recorded${at}.`, [C.openTab('camping')]); return true; }
+    const say = kind ? [`${what}: ${L.length} of ${n(base, 0)}, as on ${d.asOf}.`] : L.length <= 3 ? L.map(c => `${c.coach}: ${owner(c) || 'no machine written'}${where(c) ? `, at ${where(c)}` : ''}. POH due ${c.poh.due || 'not written'}, IOH due ${c.ioh.due || 'not written'}.`) : [`${co(L.length)}${at || ' in SWR'}, as on ${d.asOf}${dv || name ? '' : ` (${DIVS.map(q => `${DIV[q]} ${L.filter(c => c.div === q).length}`).join(', ')})`}.`, `POH overdue ${L.filter(K[0][2]).length}, IOH overdue ${L.filter(K[1][2]).length}, with deficiency ${L.filter(K[3][2]).length}.`];
+    const by = kind && kind[1].startsWith('POH') ? 'poh' : kind && kind[1].startsWith('IOH') ? 'ioh' : null; if (by) { L = L.slice().sort((a, b) => (b[by].months || 0) - (a[by].months || 0)); say.push('Longest: ' + L.slice(0, 3).map(c => `${c.coach} (due ${c[by].due})`).join(', ') + '.'); }
+    show({ title: what, lead: `${co(L.length)}, as on ${d.asOf}. Click one to open it.`, table: { head: ['Coach', 'Machine', 'Division', 'Place', 'POH due', 'IOH due'], rows: L.slice(0, 40).map(c => [{ f: () => openCampingCoachDrawer(c), text: c.coach }, owner(c), DIV[c.div] || c.div, where(c), c.poh.due || '', c.ioh.due || '']) }, more: L.length - Math.min(40, L.length), say, tabs: ['camping'], lines: L.map(c => `${c.coach}, ${owner(c)}`) }, { fn: 'find', sc: {} }); last = null; return true;
+  }
+  // New lines and doubling; exceptions of one Sr.DEN.
+  function others(text) {
+    const l = ' ' + text.toLowerCase() + ' ', e = entities(text);
+    if (/\bnew lines?\b|\bdoubling\b/.test(l) && !/indent|tender|contract/.test(l) && typeof nlData === 'function' && (can('overview') || can('infra') || can('camping'))) {
+      const L = nlData().filter(p => !e.sc.div || (p.divs || []).includes(e.sc.div)); if (!L.length) return false; const km = (p, k) => nlKm(p, k) || 0, K = Object.keys(NL_ST).filter(k => sum(L, p => km(p, k)) > 0.05);
+      show({ title: `New lines and doubling: ${e.sc.div ? DIV[e.sc.div] + ' Division' : 'SWR'}`, lead: `${plural(L.length, 'work')}. Click one to open it.`, table: { head: ['Work', 'Division', 'Length, km'].concat(K.map(k => NL_ST[k][0])), rows: L.map(p => [{ f: () => nlOpen(p), text: p.name }, (p.divs || []).join(', '), n(km(p), 1)].concat(K.map(k => km(p, k) > 0.05 ? n(km(p, k), 1) : ''))), num: [2].concat(K.map((k, i) => i + 3)) }, say: [`${plural(L.length, 'new line and doubling work')}${e.sc.div ? ` in ${DIV[e.sc.div]} Division` : ''}, ${n(sum(L, p => km(p)), 0)} km.`, K.map(k => `${NL_ST[k][0]} ${n(sum(L, p => km(p, k)), 0)} km`).join(', ') + '.'], tabs: [can('infra') ? 'infra' : 'overview'], lines: L.map(p => `${p.name}: ${n(km(p), 1)} km`) }, { fn: 'find', sc: {} }); last = null; return true;
+    }
+    if (/exception|not working|downtime|under transit|not availing/.test(l) && e.sc.srden && can('exceptions') && !/draft|message/.test(l)) {
+      const X1 = openExc({ srden: e.sc.srden }).slice().sort((a, b) => (b.DaysUnder || 0) - (a.DaysUnder || 0)); if (!X1.length) { C.answer(`No open exception for ${e.sc.srden} on ${excDay()}.`, [C.openTab('exceptions')]); return true; }
+      show({ title: `Open exceptions: ${e.sc.srden}`, lead: `${plural(X1.length, 'machine')}, ${excDay()}`, table: { head: ['Machine', 'Exception', 'Days', 'Place'], rows: X1.map(q => [mlink(q.Machine), q.CategoryLabel || q.Category, q.DaysUnder == null ? '' : String(q.DaysUnder), String(q.Location || '').replace(/^at\s+/i, '')]), num: [2] }, say: [`${plural(X1.length, 'open exception')} for ${e.sc.srden} on ${excDay()}.`].concat(X1.slice(0, 3).map((q, i) => `${i + 1}. ${q.Machine}: ${q.CategoryLabel || q.Category}${q.DaysUnder == null ? '' : `, ${plural(q.DaysUnder, 'day')}`}${q.Location ? `, at ${String(q.Location).replace(/^at\s+/i, '')}` : ''}.`)), tabs: ['exceptions'], lines: X1.map(q => `${q.Machine}: ${q.CategoryLabel || q.Category}`) }, { fn: 'find', sc: {} }); last = null; return true;
+    }
+    return false;
+  }
+  // Tabs that will be searched for this question, for the steps shown while it works.
+  function peek(text) {
+    const l = ' ' + text.toLowerCase() + ' ', tab = (TABW.find(q => q[1].test(l)) || [])[0], W = contentWords(text); if (/\bcamping\b|\bcoach(es)?\b/.test(l) && !tab && can('camping')) return ['camping'];
+    if (/tool|spare/.test(l) && W.length > 1 && search(W).length) return ['indent'];
+    if (!W.length && !(tab && sought)) return null;
+    const w = W.length ? W : sought, all = tab ? [tab] : ['indent', 'tenders', 'actionplan53'].filter(t => can(t)); if (!tab && (!/\b(where|find|search|status|details?|any|when|received)\b/.test(l) || !entities(text).empty || FIELD.test(l))) return null;
+    return search(w, tab).length || !tab ? all : null;
+  }
+  // -> true when the question was about an item and has been answered.
+  function item(text, last0) {
+    const l = ' ' + text.toLowerCase() + ' ', tab = (TABW.find(q => q[1].test(l)) || [])[0], W = contentWords(text), ent = entities(text), known = !!(ent.groups.length || ent.sc.names || ent.sc.div || ent.sc.srden || ent.sc.type), few = l.trim().split(/\s+/).length <= 8;
+    const give = (h, w, exact) => { sought = w; const r = found(h, w, exact, l); show(r, { fn: 'find', sc: {} }); last = null; return true; };
+    // "It is in indent": the item asked just before, in the tab named now.
+    if (tab && !W.length && sought && few && /\b(it|its|it's|that|this|there|check|see|look|try|in|under)\b/.test(l) && !/\b(how many|total|list|all|overdue|pending|expir\w*|value)\b/.test(l)) { let h = search(sought, tab); if (h.length) return give(h, sought, true); h = search(sought, tab, true); if (h.length) return give(h.slice(0, 8), sought, false); C.botSay(`There is no record of "${sought.join(' ')}" in ${C.tabName(tab)}. Please try another word from its description.`); return true; }
+    // The records of one stage, or those that are late.
+    if (tab && !W.length && can('indent') && DATA.indentPosition && !/how many|count|number of/.test(l)) {
+      const G = [[/publish/, 'Tender to be Published'], [/finali[sz]/, 'Tender Under Finalisation'], [/pending receipt|po issued|to be received|awaited/, 'PO Issued Pending Receipt'], [/material received|received/, 'Material Received'], [/to be proposed|balance/, 'Balance Indents to be Proposed'], [/under process/, 'Indent Proposal Under Process']].find(q => q[0].test(l));
+      if (G) { const h = records().filter(r => r.tab === 'indent' && r.stage === G[1]); if (h.length) { const r = found(h, [G[1]], true, l); r.title = `Indents: ${G[1]}`; r.say[0] = `${plural(h.length, 'indent')} at ${G[1]}.`; show(r, { fn: 'find', sc: {} }); last = null; return true; } }
+      if (tab === 'indent' && /overdue|late|delay|passed|attention/.test(l)) { const A = DATA.indentPosition.attention || [], S1 = DATA.indentPosition.stages; if (A.length) { const T = A.map(a => { const [t, w] = String(a.text).split(/\s+—\s+(?=[^—]*$)/); return { t: t.trim(), w: (w || '').replace(/\.$/, ''), a }; }); show({ title: 'Indents that are late', lead: `${plural(A.length, 'indent')}, longest first. Click one to open it.`, table: { head: ['Record', 'Stage', 'Days', 'What is late'], rows: T.map(q => [{ f: () => S1[q.a.stageKey] ? openIpRowDrawer(q.a.stageKey, q.a.sno) : openIpStageDrawer(q.a.stageKey), text: q.t }, q.a.stageLabel, String(q.a.days), q.w]), num: [2] }, say: [`${plural(A.length, 'indent')} need attention.`].concat(T.slice(0, 3).map((q, i) => `${i + 1}. ${shortT(q.t, 80)}: ${q.w}.`)), tabs: ['indent'], lines: A.map(a => a.text) }, { fn: 'find', sc: {} }); last = null; return true; } }
+    }
+    if (!W.length) return false;
+    if (!tab && !known && can('overview')) { const st = ((DATA.networkMap || {}).allStations || []).find(q => q.name && norm(q.name) === W.join(' ')); if (st) { const e = ((C.pack() || {}).stations || {})[st.code]; C.answer(e ? String(e.text).replace(st.code, `${st.name} (${st.code})`) : `No machine is at ${st.name} (${st.code}) in the latest Daily Progress.`, [C.map(st.code)]); return true; } }
+    // Two or more words that together name an item in the lists.
+    if (!tab && W.length > 1 && !known && !/\b(why|how|compare|which|worst|best|lowest|highest|trend)\b/.test(l)) { const h = search(W).filter(r => W.every(w => r.t.includes(w))); if (h.length && h.length <= 12) return give(h, W, true); }
+    const ask = /\b(where|find|search|look(ing)? for|locate|status|position|stage|details?|is there|any|when|received|arriv\w*|reach\w*|deliver\w*|suppl\w*|bought|order(ed)?|came|come)\b/.test(l), place = known || (text.match(/\b[A-Z]{2,5}\b/g) || []).some(w => ((C.pack() || {}).stations || {})[w]);
+    if (tab || ask || last0) {
+      const own = W.filter(w => !/\d{3,}/.test(w) && !C.types().concat(Object.keys(C.typeAlias), ['ubl', 'sbc', 'mys', 'hubballi', 'hubli', 'bengaluru', 'bangalore', 'mysuru', 'mysore', 'den', 'sr']).some(t => t.toLowerCase() === w));
+      if (tab === 'indent' && known && !own.length && ent.sc.names) { const num = W.filter(w => /\d{3,}/.test(w)), h = num.length ? search(num, tab) : []; if (h.length) return give(h, W, true); C.botSay(`No record in ${C.tabName(tab)} names ${ent.sc.names[0]}.`); const o = C.openTab(tab); C.showChips(['Indent position', `Where is ${ent.sc.names[0]}`], q => C.handle(q)); return true; }
+      if (known && !own.length) return false;
+      const titled = l1 => l1.filter(r => W.filter(w => r.t.includes(w) || r.t.replace(/ /g, '').includes(w) || r.t.split(' ').some(q => q.length > 3 && w.length > 3 && gap2(q, w) < 2)).length >= Math.ceil(W.length * 0.6));
+      if (last0 && !tab) { const c = titled(search(W)); if (!c.length && W.length > 1) { const z = titled(search(W, null, true)); if (z.length && z.length <= 8) return give(z, W, false); } }
+      const h = last0 && !tab ? titled(search(W)) : search(W, tab); if (h.length && h.length <= 40 ) return give(h, W, true);
+      if (last0) { sought = W; return false; }
+      if (ask && !place && (tab || !FIELD.test(l.replace(/\b(track|station|section|line|block|machine)s?\b/g, '')))) { const c = search(W, tab, true); if (c.length && c.length <= 8) return give(c, W, false); sought = W; const T = ['indent', 'tenders', 'actionplan53'].filter(t => can(t)); C.botSay(T.length ? `I could not find "${W.join(' ')}" in ${T.map(t => C.tabName(t)).join(', ').replace(/, ([^,]*)$/, ' or $1')}. Please try another word from its description, or a PO, tender or indent number.` : 'The tabs with such records are not switched on for your login.'); return true; }
+    }
+    return false;
+  }
+
   // A question that needs more than a look-up, and that the fixed rules did not recognise.
   const deep = l => l.split(/\s+/).length >= 9 || /\b(why|explain|analy[sz]e|analysis|recommend|should|impact|likely|relationship|correlat|priorit|evaluate|assess|interpret|insight|observ)/.test(l);
   return {
@@ -891,14 +1012,15 @@ zone`.split(/\s+/));
       const t = tidy(text), l = t.toLowerCase();
       if (USAGE.test(l.trim())) { usage(); return true; }
       { const no = guard(t); if (no) { decline(no); return true; } }
+      try { if (camping(t) || others(t) || item(t)) return true; } catch (e) { if (window.console) console.warn('assistant search', e); }
       let p = null, x = []; try { x = strange(t); p = x.length > 3 ? null : read(t); } catch (e) { if (window.console) console.warn('assistant reading', e); return false; }
       if (p) { p.strange = x; if (run(p)) return true; }
       if (deep(l) && inField(t) && !/draft|message|presentation|where is|\bppt\b/.test(l)) { ask(t, () => other(false)); return true; }
       return false;
     },
     // Called when the existing Assistant has no answer.
-    second(text, other) { if (!ready()) return false; if (!inField(text)) { decline(AWAY); return true; } if (!SET.gemini) return false; ask(tidy(text), other); return true; },
-    reset() { last = null; job++; thinking = null; flush(); el('saiSide').classList.remove('load'); }, think, type, busy, guard: t => ready() ? guard(t) : null, decline, start, place: toPane,
+    second(text, other) { if (!ready()) return false; try { if (item(tidy(text), true)) return true; } catch (e) { /* go on */ } if (!inField(text)) { decline(AWAY); return true; } if (!SET.gemini) return false; ask(tidy(text), other); return true; },
+    reset() { last = null; sought = null; job++; thinking = null; flush(); el('saiSide').classList.remove('load'); }, think, type, busy, guard: t => ready() ? guard(t) : null, decline, start, place: toPane,
     test: { windowOf, read, mask, run, findings, plain, resolve, near, tidy, F, get last() { return last; }, set last(v) { last = v; } },
   };
 })();
