@@ -623,20 +623,25 @@ def _div_names(sheet_depots):
     return dict(DIV_NAME, SHARED=f"Depots / Workshops ({', '.join(short)})")
 
 
-def build_survey_layers(rdps_rows):
+def build_survey_layers(rdps_rows, stations_by_div=None):
     """Added 19-Dec-2026: the two map layers that come from the survey
     points alone -- {"stations": build_stations_from_rdps(...),
     "tracksByDiv": build_tracks_from_rdps(...)} -- so the daily refresh
     can keep a saved copy of them (sources/map_layers_cache.py) and still
     draw the maps on a day the survey download fails. Both layers change
-    only when the survey sheets are re-synced."""
+    only when the survey sheets are re-synced.
+
+    stations_by_div (30-Dec-2026): the station rows of the sheets as sent this morning
+    (sources/rdps_stations.py). If given, codes, names, positions and station chainages
+    come from it; the track lines always come from the survey points."""
     rdps_by_div = rdps_points.extract_points(rdps_rows)
-    stations = build_stations_from_rdps(rdps_by_div)
+    station_rows = rdps_by_div if stations_by_div is None else stations_by_div
+    stations = build_stations_from_rdps(station_rows)
     # Added 21-Dec-2026 (sources/work_stretch.py): each station's chainage on
     # every route it is surveyed on (kept in the saved copy with the
     # stations), and the chainage index used to place each machine's worked
     # km on the survey line (built only from a fresh download, not saved).
-    for code, lst in work_stretch.station_chainages(rdps_by_div).items():
+    for code, lst in work_stretch.station_chainages(station_rows).items():
         if code in stations:
             stations[code]['chainages'] = lst
     return dict(stations=stations, tracksByDiv=build_tracks_from_rdps(rdps_by_div),

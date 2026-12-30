@@ -500,6 +500,7 @@ SOURCES = [
     ('depot_locations', 'Depots', 1),
     ('machine_history', 'Machine History and Failures', 1),
     ('block_planning', 'Machine Block Planning', 1),
+    ('rdps_stations', 'Stations of the RDPS sheets (sent only after a change)', None),
     ('camping_coaches', 'Camping Coaches (TXR, IOH, POH)', 1),
     ('camping_inspections', 'Camping Coaches (monthly inspections)', 1),
 ]

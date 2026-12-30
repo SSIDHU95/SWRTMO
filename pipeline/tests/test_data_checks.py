@@ -251,7 +251,9 @@ class TestSourceStatus(unittest.TestCase):
         self.assertTrue(rows['daily_positions']['read'])
         self.assertEqual(rows['daily_positions']['everyDays'], 1)
         self.assertFalse(rows['hq_summary']['read'])
-        self.assertTrue(all(r['everyDays'] == 1 for r in out['tables']))   # every script pushes daily (19-Dec log)
+        # every script pushes daily (19-Dec log), except the RDPS stations, sent only after a change
+        self.assertEqual({r['table'] for r in out['tables'] if r['everyDays'] != 1}, {'rdps_stations'})
+        self.assertIsNone(rows['rdps_stations']['everyDays'])
         self.assertEqual(out['survey'], {'source': 'saved', 'rowCount': 12345, 'savedAt': '2026-12-18T04:50:00+00:00'})
         self.assertEqual(out['builtAt'], '2026-12-19T04:45:00+00:00')
 

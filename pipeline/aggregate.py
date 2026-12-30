@@ -84,7 +84,7 @@ from sources import (
     swr_machine_details, cumulative_progress, daily_positions, double_shift_roster,
     exception_reports, indent_position, ioh_poh_planning, monthly_machine,
     shortfall_reasons, sidings_rest_house, tenders_contracts, unit_cost,
-    action_plan_53, cumulative_failure, rdps_points, network_map,
+    action_plan_53, cumulative_failure, rdps_points, rdps_stations, network_map,
     block_planning, camping_coaches, daily_progress_srden, infra_map, machine_history, assistant_pack, depot_locations, map_layers_cache,
 )
 # hq_summary is deliberately NOT imported/fetched here - see the module
@@ -621,6 +621,22 @@ def _cached_rdps_rows():
     return _RDPS_ROWS_CACHE
 
 
+def _sheet_stations(rdps_by_div):
+    """Station rows of the RDPS sheets as last sent, or None to use the survey's own
+    (table not there, empty or unreadable). Counts only in the log, which is public."""
+    try:
+        stations, note = rdps_stations.merge(rdps_by_div, _cached_payload(rdps_stations))
+    except Exception as e:
+        log(f"WARN: rdps_stations not used ({type(e).__name__}); stations are taken from the survey table.")
+        return None
+    if not note['used']:
+        return None
+    log(f"Stations from the RDPS sheets: {', '.join(note['used'])}; {note['new']} new, {note['corrected']} row(s) corrected, {note['gone']} no longer in the sheet"
+        + (f", {note['mistakes']} row(s) with a doubtful position" if note['mistakes'] else '')
+        + (f"; {', '.join(note['kept'])} from the survey table" if note['kept'] else '') + '.')
+    return stations
+
+
 def _survey():
     """Added 19-Dec-2026. -> dict(layers, by_div, source, rowCount, builtAt):
     the survey stations and track lines used by BOTH maps this run.
@@ -635,8 +651,9 @@ def _survey():
         return _SURVEY
     try:
         rows = _cached_rdps_rows()
-        layers = network_map.build_survey_layers(rows)
-        _SURVEY = dict(layers=layers, by_div=rdps_points.extract_points(rows), source='today',
+        by_div = rdps_points.extract_points(rows)
+        layers = network_map.build_survey_layers(rows, _sheet_stations(by_div))
+        _SURVEY = dict(layers=layers, by_div=by_div, source='today',
                        rowCount=len(rows), builtAt=None)
         log(f"Survey points: {len(rows)} rows downloaded; {len(layers['stations'])} station(s) and "
             f"{sum(len(v) for v in layers['tracksByDiv'].values())} track line(s) built.")
