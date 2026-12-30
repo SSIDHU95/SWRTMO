@@ -353,7 +353,7 @@ def _master_summary(payload, supplement):
     return live
 
 
-def build_infra_map(payload, rdps_by_div, supplement, layers=None):
+def build_infra_map(payload, rdps_by_div, supplement, layers=None, new_places=None):
     """`layers` (added 19-Dec-2026): survey stations and track lines from
     network_map.build_survey_layers() -- today's download or the saved
     copy. Without it, both are built from `rdps_by_div` as before."""
@@ -361,7 +361,13 @@ def build_infra_map(payload, rdps_by_div, supplement, layers=None):
         return None
     supplement = supplement or {}
     stations_geo = _build_stations_geo(rdps_by_div, (layers or {}).get('stations'))
+    # Stations of lines under construction (sources/new_lines.py), only where nothing else is known.
+    for code, info in (new_places or {}).items():
+        stations_geo.setdefault(code, info)
     station_rows = _parse_srden_detailed(payload, stations_geo)
+    for r in station_rows:
+        if (_resolve_geo(r['station'], stations_geo) or {}).get('approx'):
+            r['approxPlace'] = True
     remark_by_station = {r['station']: r['remark'] for r in station_rows if r.get('remark')}
     strikeouts_by_div = {d: set(v) for d, v in (supplement.get('strikeouts') or {}).items()}
     for r in station_rows:

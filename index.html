@@ -2161,6 +2161,11 @@ body.sb-col #sbar nav.tabs button{justify-content:center !important;}
 .ws-m{position:relative; display:inline-flex; padding:1px; border-radius:15px; background:#fff; box-shadow:0 1px 5px rgba(15,23,42,.4);} .ws-m.far .ws-r{width:13px; height:13px;} .ws-m.far .ws-r > i{width:6px; height:6px;} .ws-m u{position:absolute; top:-3px; right:-3px; width:9px; height:9px; border-radius:50%; background:#B34646; border:1.5px solid #fff;} .ws-m.far u{width:6px; height:6px; top:-2px; right:-2px;}
 #infraWorks{display:none;} .ws-on #infraWorks{display:flex; flex-direction:column; min-height:0; border:1px solid var(--border); border-radius:6px; background:#fff; overflow:hidden;} .ws-on .ws-cols{display:grid; grid-template-columns:minmax(0,1fr) minmax(340px,380px); gap:12px;} .ws-on #infraWorks{height:62vh; min-height:460px;}
 .ws-top{display:flex; align-items:center; gap:8px; padding:8px 8px 8px 14px; border-bottom:1px solid var(--border); font-size:12.5px;} .ws-top b{font-size:13.5px;} .ws-top span{color:#5B6472;} .ws-l{overflow-y:auto; flex:1; overscroll-behavior:contain;}
+.nl-b{display:flex; height:7px; border-radius:4px; overflow:hidden; margin:7px 0 6px; background:#E5EAF0;} .nl-b i{display:block; height:100%;} .nl-r{display:block; width:100%; padding:11px 14px; border:0; border-bottom:1px solid #EDF0F3; background:#fff; text-align:left; font:400 12.5px/1.45 var(--sans); color:var(--text); cursor:pointer;} .nl-r:hover{background:#F7F9FB;} .nl-r b{font-size:13px;} .nl-r em{font-style:normal; float:right; margin-left:10px; color:#5B6472; font-size:12px;} .nl-r>span{color:#4B5563;}
+.nl-lg{display:flex; flex-wrap:wrap; gap:6px 14px; padding:9px 14px; border-bottom:1px solid var(--border); font-size:12px;} .nl-lg i{display:inline-block; width:22px; height:0; border-top:3px solid; vertical-align:middle; margin-right:6px;} .nl-lg u{display:inline-block; width:10px; height:10px; margin-right:6px; vertical-align:-1px; border:2px dotted #334155; border-radius:50%;}
+.nl-t{display:grid; grid-template-columns:62px minmax(0,1fr) auto; gap:0 10px; font-size:13px;} .nl-t>div{padding:7px 0; border-bottom:1px solid #EDF0F3;} .nl-t small{color:#5B6472; font-size:11.5px; margin-left:6px;} .nl-t .s{font-weight:600; font-size:12px;} .nl-k{font-size:12.5px; line-height:1.8;} .nl-k i{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:8px;} .nl-k b{float:right;}
+.nl-s{position:relative; width:11px; height:11px; border-radius:50%; background:#fff; border:2.5px solid; box-shadow:0 0 0 1.5px #fff;} .nl-s.ap{border-style:dotted;} .nl-lb{position:absolute; left:14px; top:-5px; white-space:nowrap; font:600 11px var(--sans); background:rgba(255,255,255,.93); padding:1px 5px; border-radius:4px; color:#1F2937;} .nl-lb.lf{left:auto; right:14px;} .nl-lb small{display:block; font-weight:400; font-size:10.5px; color:#4B5563;}
+.nl-on #infraMapFeatureFilter,.nl-on #infraWsPos,.nl-on #infraMapStatusFilter,.nl-on #infraMapSrdenSel,.nl-on #infraMapLegendBox{display:none !important;}
 .ws-g{position:sticky; top:0; z-index:1; display:flex; justify-content:space-between; padding:7px 14px; background:#F1F4F7; border-bottom:1px solid var(--border); font-size:12.3px;} .ws-g span{color:#4B5563; font-weight:600;}
 .ws-row{display:grid; grid-template-columns:26px minmax(0,1fr) auto; gap:4px 10px; align-items:start; width:100%; padding:10px 14px; border:0; border-bottom:1px solid #EDF0F3; background:#fff; text-align:left; font:400 12.5px/1.45 var(--sans); color:var(--text); cursor:pointer;} .ws-row:hover{background:var(--hover,#F5F7FA);} .ws-row:focus-visible{outline:2px solid #2455A4; outline-offset:-2px;}
 .ws-b{min-width:0;} .ws-h{display:flex; flex-wrap:wrap; gap:0 8px; align-items:baseline;} .ws-h b{font-size:13px;} .ws-h i{font-style:normal; font-weight:400; color:#4B5563;} .ws-h em{font-style:normal; font-size:11.8px; color:#5B6472;} .ws-x{display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; margin-top:2px; color:#374151; overflow-wrap:anywhere;} .ws-x::first-letter{text-transform:uppercase;} .ws-w{display:block; color:#B34646; font-weight:600; font-size:12.3px;}
@@ -9274,19 +9279,73 @@ function wsPanel(list){
   document.getElementById('wsCsv').addEventListener('click', e=>{ const b = e.currentTarget, names = [...new Set(list.flatMap(w=> w.steps.map(s=> s[0])))];
     saveBlob('sanctioned-sidings-rest-houses.csv', new Blob([tableToCsv(['Work','Division','Sr.DEN','Station code','Station name','Position', ...names, 'Agency','LOA issued','TDC','Remark','As on'], list.map(w=>{ const s = Object.fromEntries(w.steps); return [WS_KIND[w.kind], w.div, wsSr(w), w.code, w.name, WS_POS[w.pos][0], ...names.map(k=> s[k] ? 'Y' : s[k] === false ? 'N' : ''), w.agency, w.loa, w.tdc || '', w.remark, w.asOf]; }))], {type:'text/csv'})).then(r=>{ if (!r.ok) flashNear(b, 'download unavailable here'); }); });
 }
-function wsSetMode(on){
-  wsOn = on; if (on && infraMapActiveFeature === 'depot') infraMapActiveFeature = 'all';
-  document.getElementById('infraMapWrap').classList.toggle('ws-on', on);
-  document.querySelectorAll('#infraModeSeg button').forEach(b=> b.classList.toggle('on', (b.dataset.m === 'works') === on));
+function wsSetMode(on, lines){
+  wsOn = on; nlOn = !!lines; if (on && infraMapActiveFeature === 'depot') infraMapActiveFeature = 'all';
+  document.getElementById('infraMapWrap').classList.toggle('ws-on', on); document.getElementById('infraMapWrap').classList.toggle('nl-on', nlOn);
+  document.querySelectorAll('#infraModeSeg button').forEach(b=> b.classList.toggle('on', b.dataset.m === (nlOn ? 'lines' : on ? 'works' : 'all')));
   if (infraMapInstance){ infraMapInstance.invalidateSize(); if (on && infraMapInstance.getSize().x < 800) infraLegendOpen = false; }   // a narrow map is not covered by the legend
   renderInfraMapFeatureFilter(); renderInfraMapStatusFilter(); renderWsPos(); renderInfraMapLegend();
   if (infraMapInstance){ applyInfraMapFilters(); fitAllInfraMap(); if (on && infraMapInstance.getZoom() < 7 && infraMapInstance.getSize().x > 600) infraMapInstance.setZoom(7, {animate:false}); }
 }
 function renderWsMode(){
-  const s = document.getElementById('infraModeSeg'), n = wsWorks().length; if (!s) return;
-  s.style.display = n ? '' : 'none'; if (!n) return;
-  s.innerHTML = `<button type="button" data-m="all" class="${wsOn ? '' : 'on'}">All locations</button><button type="button" data-m="works" class="${wsOn ? 'on' : ''}">Sanctioned works ${n}</button>`;
-  s.querySelectorAll('button').forEach(b=> b.addEventListener('click', ()=> wsSetMode(b.dataset.m === 'works')));
+  const s = document.getElementById('infraModeSeg'), n = wsWorks().length, k = nlData().length; if (!s) return;
+  s.style.display = n || k ? '' : 'none'; if (!n && !k) return;
+  s.innerHTML = `<button type="button" data-m="all" class="${wsOn ? '' : 'on'}">All locations</button>${n ? `<button type="button" data-m="works" class="${wsOn && !nlOn ? 'on' : ''}">Sanctioned works ${n}</button>` : ''}${k ? `<button type="button" data-m="lines" class="${nlOn ? 'on' : ''}">New lines and doubling</button>` : ''}`;
+  s.querySelectorAll('button').forEach(b=> b.addEventListener('click', ()=> wsSetMode(b.dataset.m !== 'all', b.dataset.m === 'lines')));
+}
+
+// ---------------------------------------------------------------------
+// NEW LINES AND DOUBLING (30-Dec-2026). Source: DATA.infraMap.newLines (pipeline/sources/new_lines.py).
+// The status of a stretch is written in the sheet at the station where it ends. Not shown if
+// the sheets have no new lines.
+// ---------------------------------------------------------------------
+const NL_ST = {C:['Commissioned','#1F7A4D',null], T:['Target 2026-27','#C76A00','10 5'], W:['Work in progress','#1E3A8A','7 5'], B:['Yet to start','#64748B','2 7'], P:['Proposed','#8B5CB8','2 7'], N:['Stage not given','#111827','2 7']};
+let nlOn = false;
+function nlData(){ const n = (DATA.infraMap || {}).newLines; return n ? [...n.lines, ...n.doubling] : []; }
+function nlPieces(p){ return p.stations ? p.stations.slice(1).map((s, i)=> [s.st, s.km - p.stations[i].km]) : p.parts.map(q=> [q.st, q.km || 0]); }
+function nlKm(p, k){ return nlPieces(p).reduce((a, [s, n])=> a + (!k || s === k ? n : 0), 0); }
+function nlStages(p){ return Object.keys(NL_ST).filter(k=> nlKm(p, k) > .05); }
+function nlBar(p){ const t = nlKm(p) || 1; return `<div class="nl-b">${nlStages(p).map(k=> `<i style="width:${100 * nlKm(p, k) / t}%;background:${NL_ST[k][1]}"></i>`).join('')}</div>`; }
+function nlList(){ const q = wsQuery(); return nlData().filter(p=> p.divs.some(d=> infraMapActiveDivs.has(d)) && (!q || [p.name, ...(p.stations || []).map(s=> s.code + ' ' + s.name), ...(p.parts || []).map(x=> x.a + ' ' + x.b)].join(' ').toUpperCase().includes(q))); }
+function nlOpen(p){
+  const st = k=> `<div class="s" style="color:${NL_ST[k][1]}">${NL_ST[k][0]}</div>`;
+  openDrawer(p.name, `${p.stations ? 'New line' : esc(p.kind || 'Doubling')} &bull; ${nlKm(p).toFixed(1)} km &bull; ${esc(p.divs.join(', '))}`,
+    `<div class="dcard"><h4>Position</h4>${nlBar(p)}<div class="nl-k">${nlStages(p).map(k=> `<div><i style="background:${NL_ST[k][1]}"></i>${NL_ST[k][0]}<b>${nlKm(p, k).toFixed(1)} km</b></div>`).join('')}</div></div>` +
+    (p.stations ? `<div class="dcard"><h4>Stations</h4><div class="nl-t">${p.stations.map((s, i)=> `<div><b>${s.km.toFixed(2)}</b></div><div>${esc(s.name)}${s.code ? `<small>${esc(s.code)}</small>` : ''}${s.approx ? '<small>place approximate</small>' : ''}</div>${i ? st(s.st) : '<div></div>'}`).join('')}</div></div>`
+      : `<div class="dcard"><h4>Stretches</h4><div class="nl-t">${p.parts.map(q=> `<div><b>${q.km == null ? '&mdash;' : q.km.toFixed(1)}</b></div><div>${esc(q.a)} to ${esc(q.b)}${q.note ? `<small>${esc(q.note)}</small>` : ''}</div>${st(q.st)}`).join('')}</div></div>`));
+}
+function nlBeside(pts, px, z){   // the same line, px pixels to one side
+  return pts.map((q, i)=>{ const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], c = Math.cos(q[0] * Math.PI / 180), x = (b[1] - a[1]) * c, y = b[0] - a[0], l = Math.hypot(x, y) || 1, k = px * 156543 * c / Math.pow(2, z) / 111320; return [q[0] - k * x / l, q[1] + k * y / l / c]; });
+}
+function nlDraw(){
+  const m = infraMapInstance, z = m.getZoom(), list = nlList(), done = new Set();
+  if (!m._nlHook){ m._nlHook = true; m.on('zoomend', ()=>{ if (nlOn) applyInfraMapFilters(); }); }
+  const line = (pts, k, p)=>{
+    if (pts.length < 2) return;
+    L.polyline(pts, {color:'#fff', weight: z > 8 ? 9 : 7, opacity:.95, interactive:false}).addTo(infraMapMarkerLayer);
+    L.polyline(pts, {color:NL_ST[k][1], weight: z > 8 ? 5 : 4, dashArray:NL_ST[k][2], lineCap:'butt'}).bindTooltip(`<b>${esc(p.name)}</b><br>${NL_ST[k][0]}`, {className:'swr-tip', sticky:true}).on('click', ()=> nlOpen(p)).addTo(infraMapMarkerLayer);
+  };
+  list.forEach(p=>{
+    if (p.parts) return p.parts.forEach(q=> z < 9 ? line(q.pts.filter((_, i)=> i % 4 === 0 || i === q.pts.length - 1), q.st, p) : (/3rd|4th|quad/i.test(p.kind) ? [-8, 8] : [8]).forEach(px=> line(nlBeside(q.pts, px, z), q.st, p)));
+    p.stations.forEach((s, i)=>{ const a = p.stations[i - 1]; if (i && a.lat != null && s.lat != null) line(s.trk || [[a.lat, a.lon], [s.lat, s.lon]], s.st, p); });
+  });
+  if (z >= 9) list.filter(p=> p.stations).forEach(p=> p.stations.forEach((s, i)=>{
+    const id = s.code || s.name; if (s.lat == null || done.has(id)) return; done.add(id);
+    L.marker([s.lat, s.lon], {icon: L.divIcon({className:'', iconSize:[11,11], iconAnchor:[5.5,5.5], html:`<div class="nl-s${s.approx ? ' ap' : ''}" style="border-color:${NL_ST[i ? s.st : p.stations[1].st][1]}"><div class="nl-lb${p.stations.length === 2 && !i ? ' lf' : ''}">${esc(s.code || s.name)}${z >= 10 && s.code ? ' &middot; ' + esc(s.name) : ''}${z >= 10 ? `<small>Km ${s.km}</small>` : ''}</div></div>`})}).on('click', ()=> nlOpen(p)).addTo(infraMapMarkerLayer);
+  }));
+  m._nlIds = done; infraMapStations();
+  const seen = []; document.querySelectorAll('#infraMap .nl-lb').forEach(e=>{ const r = e.getBoundingClientRect(); if (seen.some(o=> r.left < o.right && r.right > o.left && r.top < o.bottom && r.bottom > o.top)) e.style.display = 'none'; else seen.push(r); });
+  nlPanel(list);
+}
+function nlPanel(list){
+  const box = document.getElementById('infraWorks'), key = 'nl' + list.map(p=> p.name).join(); if (!box || box.dataset.key === key) return;
+  box.dataset.key = key;
+  const lines = list.filter(p=> p.stations), dbl = list.filter(p=> p.parts), used = new Set(list.flatMap(nlStages));
+  const focus = p=>{ const pts = p.stations ? p.stations.filter(s=> s.lat != null).map(s=> [s.lat, s.lon]) : p.parts.flatMap(q=> q.pts); if (pts.length && document.fullscreenElement == null) infraMapInstance.fitBounds(pts, {padding:[40,40], maxZoom:11, animate:false}); nlOpen(p); };
+  const group = (t, a)=> a.length ? `<div class="ws-g"><b>${t}</b><span>${a.length}</span></div>` + a.map(p=> `<button type="button" class="nl-r" id="${clickLater(()=> focus(p), 'nl')}"><em>${esc(p.divs.join(', '))} ${nlKm(p).toFixed(1)} km</em><b>${esc(p.name)}</b>${nlBar(p)}<span>${nlStages(p).map(k=> `${NL_ST[k][0]} ${nlKm(p, k).toFixed(1)} km`).join(', ')}</span></button>`).join('') : '';
+  box.innerHTML = `<div class="ws-top"><b>${lines.length} new line${lines.length === 1 ? '' : 's'}</b><span>${dbl.length} doubling work${dbl.length === 1 ? '' : 's'}</span><button type="button" class="btn dc-csv" id="nlCsv" title="Download this list">${DL_SVG} CSV</button></div><div class="nl-lg">${Object.entries(NL_ST).filter(([k])=> used.has(k)).map(([, [l, c, d]])=> `<span><i style="border-color:${c};border-top-style:${!d ? 'solid' : d[0] === '2' ? 'dotted' : 'dashed'}"></i>${l}</span>`).join('')}${lines.some(p=> p.stations.some(s=> s.approx)) ? '<span><u></u>Place approximate</span>' : ''}</div><div class="ws-l">${group('New lines', lines) + group('Doubling, 3rd and 4th line', dbl) || '<div class="emptynote">No line matches this filter.</div>'}</div>`;
+  document.getElementById('nlCsv').addEventListener('click', e=>{ const b = e.currentTarget;
+    saveBlob('new-lines-and-doubling.csv', new Blob([tableToCsv(['Line or work','Type','Division','Station or stretch','Station code','KM','Status','Place'], list.flatMap(p=> p.stations ? p.stations.map((s, i)=> [p.name, 'New line', p.divs.join(', '), s.name, s.code, s.km, i ? NL_ST[s.st][0] : '', s.lat == null ? 'Not filled' : s.approx ? 'Approximate' : 'Confirmed']) : p.parts.map(q=> [p.name, p.kind, p.divs.join(', '), q.a + ' to ' + q.b, '', q.km ?? '', NL_ST[q.st][0], ''])))], {type:'text/csv'})).then(r=>{ if (!r.ok) flashNear(b, 'download unavailable here'); }); });
 }
 
 let infraMapInited = false, infraMapInstance = null;
@@ -9379,6 +9438,7 @@ function applyInfraMapFilters(){
     else { if (infraMapInstance.hasLayer(infraMapPolyLayers[div])) infraMapInstance.removeLayer(infraMapPolyLayers[div]); }
   });
   infraMapMarkerLayer.clearLayers();
+  if (nlOn) return nlDraw();
   if (wsOn) return wsDraw();
   if (infraMapInstance.getZoom() <= 7 && !(document.getElementById('infraMapSearchBox')||{}).value){ infraDivisionSummaries(); infraMapStations(); return; }
   infraMapAllMarkers.forEach(m=>{
@@ -9393,6 +9453,7 @@ function applyInfraMapFilters(){
 function infraMapSearchText(){ return ((document.getElementById('infraMapSearchBox') || {}).value || '').trim().toUpperCase(); }
 function infraMapStations(){
   const on = new Set(); infraMapAllMarkers.forEach(m=>{ if (infraMapMarkerLayer.hasLayer(m)) on.add(m._im.code); });
+  if (nlOn) (infraMapInstance._nlIds || []).forEach(c=> on.add(c));   // already named on the new lines
   mapPlainStations(infraMapInstance, on, d=> infraMapActiveDivs.has(d), infraMapSearchText());
 }
 
@@ -9713,6 +9774,7 @@ function openInfraMapStationDrawer(r, back){
     {l:'Division', v: esc(DIV_LABEL[r.division]||r.division||'—')}, {l:'Sr.DEN', v: esc(r.srdenRaw||'—').replace(/\//g, '/<wbr>')},
     {l:'Section', v: esc(r.section||'—')}, {l:'Km', v: r.km??'—'},
   ]);
+  if (r.approxPlace) html += '<div class="dcap" style="margin:8px 0 0;">Station of a new line. Its place on the map is approximate.</div>';
   // Clear top-level status summary (added 27-Nov-2026 per the user: "when I
   // click over a station which has sanctioned track machine siding, I need
   // the exact status there itself") -- Siding and Rest House each get their

@@ -21,6 +21,7 @@ correction is enough.
 import math
 
 import supabase_client
+from sources import new_lines
 
 TABLE = "rdps_stations"
 LEAST_SHARE = 0.6     # a division with fewer stations than this share of the survey's is not used
@@ -69,7 +70,7 @@ def merge(rdps_by_div, payload):
     out, note = {}, dict(used=[], kept=[], mistakes=0, corrected=0, new=0, gone=0)
     for div, pts in (rdps_by_div or {}).items():
         old = [p for p in pts or [] if _code(p)]
-        rows = [s for s in given.get(div) or [] if (s.get('code') or '').strip()]
+        rows = [s for s in given.get(div) or [] if (s.get('code') or '').strip() and not new_lines.is_new_tab(s.get('route'))]
         codes_old, codes_new = {_code(p) for p in old}, {s['code'].strip() for s in rows}
         if not rows or len(codes_new) < LEAST_SHARE * len(codes_old):
             out[div] = old
@@ -101,4 +102,12 @@ def merge(rdps_by_div, payload):
         now = {_code(p) for p in out[div]}
         note['new'] += len(now - codes_old)
         note['gone'] += len(codes_old - now)
+    # Commissioned stations of the new lines, unless the station is in the survey sheets already.
+    known, note['opened'] = {_code(p) for pts in out.values() for p in pts}, 0
+    for div, pts in new_lines.opened_stations(payload).items():
+        for p in pts:
+            if div in out and p['stationCode'] not in known:
+                known.add(p['stationCode'])
+                out[div].append(p)
+                note['opened'] += 1
     return out, note

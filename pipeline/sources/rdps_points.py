@@ -17,6 +17,7 @@ this table has no `payload` column to unwrap.
 import re
 
 import supabase_client
+from sources import new_lines
 
 TABLE = "rdps_points"
 
@@ -152,7 +153,8 @@ def extract_points(rows):
         # If a "Depots" tab was ever synced in with the survey routes, its
         # rows are not track or station points -- leave them out so they
         # can never draw a false track line or count under a division.
-        if _is_depot_tab(r.get('route')):
+        # Tabs of new lines (names start with NEW) are read by sources/new_lines.py only.
+        if _is_depot_tab(r.get('route')) or new_lines.is_new_tab(r.get('route')):
             continue
         out.setdefault(div, []).append(dict(
             id=r.get('id'), route=r.get('route'), km=r.get('km'), distanceM=r.get('distance_m'),

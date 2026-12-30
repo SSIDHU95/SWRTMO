@@ -84,7 +84,7 @@ from sources import (
     swr_machine_details, cumulative_progress, daily_positions, double_shift_roster,
     exception_reports, indent_position, ioh_poh_planning, monthly_machine,
     shortfall_reasons, sidings_rest_house, tenders_contracts, unit_cost,
-    action_plan_53, cumulative_failure, rdps_points, rdps_stations, network_map,
+    action_plan_53, cumulative_failure, rdps_points, rdps_stations, new_lines, network_map,
     block_planning, camping_coaches, daily_progress_srden, infra_map, machine_history, assistant_pack, depot_locations, map_layers_cache,
 )
 # hq_summary is deliberately NOT imported/fetched here - see the module
@@ -633,6 +633,7 @@ def _sheet_stations(rdps_by_div):
         return None
     log(f"Stations from the RDPS sheets: {', '.join(note['used'])}; {note['new']} new, {note['corrected']} row(s) corrected, {note['gone']} no longer in the sheet"
         + (f", {note['mistakes']} row(s) with a doubtful position" if note['mistakes'] else '')
+        + (f", {note['opened']} from the new lines" if note.get('opened') else '')
         + (f"; {', '.join(note['kept'])} from the survey table" if note['kept'] else '') + '.')
     return stations
 
@@ -891,8 +892,19 @@ def extract_infra_map():
         log(f"WARN: could not read {_INFRA_SUPPLEMENT_FILE} ({e}) - 'infraMap' will still be built "
             f"from live data only (KPI figures fall back to the live, confirmed-incomplete "
             f"masterSummary; strikeouts/depot/RB-target sections omitted).")
+    lines = None
     try:
-        return infra_map.build_infra_map(payload, rdps_by_div, supplement, layers=survey['layers'])
+        lines = new_lines.build(_cached_payload(rdps_stations), survey['layers'])
+        if lines:
+            log(f"New lines: {len(lines['lines'])} line(s), {len(lines['doubling'])} doubling work(s)"
+                + (f", {len(lines['notDrawn'])} doubling stretch(es) not drawn" if lines['notDrawn'] else '') + '.')
+    except Exception as e:
+        log(f"WARN: new lines not used ({type(e).__name__}).")
+    try:
+        built = infra_map.build_infra_map(payload, rdps_by_div, supplement, layers=survey['layers'], new_places=new_lines.places(lines))
+        if built and lines:
+            built['newLines'] = lines
+        return built
     except Exception as e:
         log(f"WARN: infra_map.build_infra_map() failed ({e}) - 'infraMap' omitted from payload.")
         return None
