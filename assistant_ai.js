@@ -330,7 +330,7 @@ zone`.split(/\s+/));
     const side = k => sum(r.rows.filter(q => q.side === k), q => q.days), top = r.rows.slice(0, 2), notes = [cal(`${top.map(q => q.label).join(' and ')} make up ${pc(sum(top, q => q.share))} of ${n(r.total, 0)} lost machine-days.`), cal(`Division side ${n(side('Division'), 0)} days (${pc(side('Division') / r.total)}), machine side ${n(side('Machine'), 0)} days (${pc(side('Machine') / r.total)}).`)];
     const key = r.rows[0].key, w = l.slice().sort((a, b) => (b[key] || 0) - (a[key] || 0)).slice(0, 3).filter(m => m[key] > 0); if (w.length > 1) notes.push(rec(`${r.rows[0].label} is highest for ${w.map(m => `${m.matchedMachine || m.name} (${n(m[key], 0)} days)`).join(', ')}.`));
     if (['thismonth', 'lastmonth'].includes(p.period)) notes.push(gap(`The sheet gives totals for ${period()}, not month by month, so one month cannot be separated.`));
-    return { title: `Reasons for lost days: ${label(p.sc)}`, lead: s.asOf ? `Period of the sheet: ${period()}. ${plural(l.length, 'machine')}.` : '', chart: { type: 'bar', labels: r.rows.slice(0, 8).map(q => q.label), data: r.rows.slice(0, 8).map(q => q.days), unit: ' days', name: 'Lost machine-days' }, table: p.show === 'table' ? { head: ['Reason', 'Days', 'Share', 'Side'], rows: r.rows.map(q => [q.label, n(q.days, 0), pc(q.share), q.side]), num: [1, 2] } : null, notes: notes.concat(p.brief ? [] : advice(p.sc, ['shortfall'], 2)), tabs: ['shortfall'], lines: notes.map(q => q.t), ask: p.sc.div ? [] : [['Compare the divisions', { fn: 'compare', sc: {} }]] };
+    return { say: [`${label(p.sc)} lost ${n(r.total, 0)} machine-days. Main reasons: ${r.rows.slice(0, 3).map(q => `${q.label} ${n(q.days, 0)} (${pc(q.share)})`).join(', ')}.`].concat(notes.filter(q => /month by month/.test(q.t)).map(q => q.t)), title: `Reasons for lost days: ${label(p.sc)}`, lead: s.asOf ? `Period of the sheet: ${period()}. ${plural(l.length, 'machine')}.` : '', chart: { type: 'bar', labels: r.rows.slice(0, 8).map(q => q.label), data: r.rows.slice(0, 8).map(q => q.days), unit: ' days', name: 'Lost machine-days' }, table: p.show === 'table' ? { head: ['Reason', 'Days', 'Share', 'Side'], rows: r.rows.map(q => [q.label, n(q.days, 0), pc(q.share), q.side]), num: [1, 2] } : null, notes: notes.concat(p.brief ? [] : advice(p.sc, ['shortfall'], 2)), tabs: ['shortfall'], lines: notes.map(q => q.t), ask: p.sc.div ? [] : [['Compare the divisions', { fn: 'compare', sc: {} }]] };
   };
 
   // What contributes most to the gap against target, and what is recorded for those machines.
@@ -402,13 +402,105 @@ zone`.split(/\s+/));
     if (can('progress') && a) k.push(['Achieved', pc(a.p), `${n(a.a)} of ${n(a.t)} ${units(a.unit)}`]);
     if (L) k.push(['Availability', n(L.pctMachineAvailability, 1) + '%', `${n(L.totalDownDays, 0)} days lost`], ['Utilisation', n(L.pctUtilisation, 1) + '%', 'of available days']);
     const fr = can('history') && DATA.failureHistory ? failRows(sc) : null; if (fr) k.push(['Failures this year', fr.length, `${n(sum(fr, r => r.days))} days lost`]);
-    if (can('exceptions')) { const e = openExc(sc)[0]; if (e) notes.push(rec(`Open exception: ${e.CategoryLabel || e.Category}${e.DaysUnder != null ? `, ${e.DaysUnder} days` : ''}${e.Location ? `, at ${e.Location}` : ''}.`)); }
+    if (can('exceptions')) { const e = openExc(sc)[0]; if (e) notes.push(rec(`Open exception: ${e.CategoryLabel || e.Category}${e.DaysUnder != null ? `, ${e.DaysUnder} days` : ''}${e.Location ? `, at ${String(e.Location).replace(/^at\s+/i, '')}` : ''}.`)); }
     if (L) { const r = reasons([L]).rows.slice(0, 3); if (r.length) notes.push(rec(`Lost days: ${r.map(q => `${q.label} ${n(q.days, 0)}`).join(', ')}.`)); }
     if (can('fleet')) overhaul(sc).slice(0, 2).forEach(e => notes.push(rec(`${e.type} ${e.month || ''}: ${e.status}${e.completionDate ? `, done ${e.completionDate}` : ''}.`)));
     if (can('progress') && a) { const o = achieved({ type: m.type }).filter(working), i = o.slice().sort((q, w) => w.p - q.p).findIndex(q => q.name === name); if (i >= 0 && o.length > 2) notes.push(cal(`Position among ${o.length} working ${m.type} machines: ${i + 1}.`)); const y = (x.machines[name] || {}).yoy; if (y && y.status === 'comparable' && y.prior) notes.push(cal(`Year on year (${x.yoyWindow}): ${n(y.cur)} against ${n(y.prior)} ${units(y.unit)} (${sg(100 * (y.cur - y.prior) / y.prior)}).`)); }
     const pl = place(name); if (!k.length && !notes.length) return needs('progress');
-    return { title: name, lead: [m.typeFullName || m.type, pl.key || DIV[pl.div || m.div], m.status].filter(Boolean).join(', '), kpis: k, chart: can('progress') && mode.length > 1 ? { type: 'month', o: typeMonthOpts([m], m.unit) } : null, notes, tabs: ['progress'], drawer: can('progress') ? name : null, lines: k.map(q => `${q[0]}: ${q[1]} (${q[2]})`).concat(notes.map(q => q.t)) };
+    const say = [], has = re => notes.filter(q => re.test(q.t)).map(q => q.t), M = p.metric, lostT = L ? `${n(L.totalDownDays, 0)} days lost this year${reasons([L]).rows.length ? `: ${reasons([L]).rows.slice(0, 3).map(q => `${q.label} ${n(q.days, 0)}`).join(', ')}` : ''}.` : '';
+    if (p.ioh) say.push(...(has(/^(IOH|POH)/).length ? has(/^(IOH|POH)/) : [`No IOH or POH is planned for ${name} this year.`]));
+    else if (M === 'availability' && L) say.push(`${name} was available for ${n(L.pctMachineAvailability, 1)}% of its days.`, lostT);
+    else if (M === 'utilisation' && L) say.push(`${name} was used on ${n(L.pctUtilisation, 1)}% of its available days.`, lostT);
+    else if (M === 'downdays' && L) say.push(lostT);
+    else if (M === 'failures' && fr) say.push(fr.length ? `${name} had ${plural(fr.length, 'failure')} this year, with ${plural(Math.round(sum(fr, r => r.days)), 'day')} lost.` : `No failure is recorded for ${name} this year.`);
+    else { if (p.why && lostT) say.push(lostT); if (a) say.push(`${name} is at ${pc(a.p)} of its target to date: ${n(a.a)} of ${n(a.t)} ${units(a.unit)}.${has(/^Position/).length ? ' ' + has(/^Position/)[0] : ''}`); if (lostT && !p.why) say.push(lostT); say.push(...has(/^Open exception/)); }
+    return { say, links: machineLinks(name), title: name, lead: [m.typeFullName || m.type, pl.key || DIV[pl.div || m.div], m.status].filter(Boolean).join(', '), kpis: k, chart: can('progress') && mode.length > 1 ? { type: 'month', o: typeMonthOpts([m], m.unit) } : null, notes, tabs: ['progress'], drawer: can('progress') ? name : null, lines: k.map(q => `${q[0]}: ${q[1]} (${q[2]})`).concat(notes.map(q => q.t)) };
   };
+
+  // ------------------------------------------------------------ a period of days, from the Monthly Progress sheet
+  const DAY = 86400000, dt = s => new Date(s + 'T00:00:00'), iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, MNAME = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], dl = s => `${Number(s.slice(8))} ${MNAME[Number(s.slice(5, 7)) - 1]}`;
+  const lastDay = () => machines().reduce((a, m) => { const L = m.dailyLog || [], d = L.length ? L[L.length - 1].date : ''; return d > a ? d : a; }, '');
+  // Period named in the question -> {from, to, text}, else null.
+  function windowOf(l) {
+    const end = lastDay(); if (!end) return null;
+    const W = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, ten: 10, fifteen: 15, thirty: 30 }, E = dt(end), span = k => { k = Math.min(Math.max(k, 1), 260); return { from: iso(new Date(E.getTime() - (k - 1) * DAY + 3600000)), to: end, text: k === 1 ? 'latest day' : `last ${k} days` }; };
+    let m = l.match(/(?:last|past|previous|recent)\s+(\d{1,3}|one|two|three|four|five|six|seven|ten|fifteen|thirty)\s*(day|week|month)s?/);
+    if (m) { const k = W[m[1]] || Number(m[1]); return span(k * (m[2] === 'week' ? 7 : m[2] === 'month' ? 30 : 1)); }
+    if (/(last|past|this) week/.test(l)) return span(7); if (/fortnight/.test(l)) return span(15); if (/\b(yesterday|today|latest day)\b/.test(l)) return span(1); if (/\b(recently|lately|recent days)\b/.test(l)) return span(30);
+    const month = (y, k) => { const a = new Date(y, k, 1), b = new Date(y, k + 1, 0); return a > E ? null : { from: iso(a), to: b > E ? end : iso(b), text: `${MNAME[a.getMonth()]} ${a.getFullYear()}`, month: true }; };
+    if (/(last|previous) month/.test(l)) return month(E.getFullYear(), E.getMonth() - 1); if (/(this|current) month/.test(l)) return month(E.getFullYear(), E.getMonth());
+    m = l.match(/\b(?:in|during|for|of) (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/);
+    if (m) { const k = MNAME.findIndex(q => q.toLowerCase() === m[1]); return month(E.getFullYear() - (k > E.getMonth() ? 1 : 0), k); }
+    return null;
+  }
+  // Why a day has no output: the remark of the sheet, put in a group.
+  const CAUSE = [
+    ['IOH/POH', /\b(ioh|poh)\b/], ['Block not planned', /not planned|no sanctioned|not (been )?utili|not utile|site not ready|waiting for (prc|20rp|sleeper|new bfr)/], ['Waiting for programme', /program/],
+    ['Heavy traffic or block not given', /traffic|not permitted|not given|not granted|refus|controller|cancel+ed by/], ['Bad weather or wet muck', /rain|weather|\bwet\b|muck|cyclone|flood/], ['Shifting', /shift(?!ed to night)|shifing|movement|transit|on run|planned to move|direction change|reached/],
+    ['Repair or schedule', /repair|sch?e[cd]h?[ud]*le|attention|txr|bpc|depot|prepar|fail|break ?down|defect|commission/], ['Staff or holiday', /\bnh\b|\bcl\b|holiday|festival|fesitival|staff|crew|sunday|\brest\b/], ['Moved to night block', /night/],
+  ];
+  const causeOf = t => { const l = String(t).toLowerCase(); return (CAUSE.find(c => c[1].test(l)) || ['Other'])[0]; };
+  const DO = {
+    'IOH/POH': 'Agree the release date with the workshop, so that the machine returns on time.', 'Block not planned': 'Give P.Way and Traffic a weekly block programme and confirm each block the day before.', 'Waiting for programme': 'Fix the next site before the present work ends.',
+    'Heavy traffic or block not given': 'Ask Operating for a fixed block time for this section, or a night block.', 'Bad weather or wet muck': 'Keep a dry section ready for wet days.', Shifting: 'Finish the nearby work before moving, and fix the path and loco in advance.',
+    'Repair or schedule': 'Do schedule attention on days without a block.', 'Staff or holiday': 'Arrange relief staff before holidays.', 'Moved to night block': 'Confirm the night block and crew in advance.',
+  };
+  // One machine in one period.
+  function dayRows(m, w) {
+    const k = m.dailyLogUnit === 'm' && m.unit === 'Km' ? 0.001 : 1, turn = /T\/O|unit/i.test(m.unit || ''), L = (m.dailyLog || []).filter(e => e.date >= w.from && e.date <= w.to);
+    return L.map(e => {
+      if (typeof e.value === 'number') return { d: e.date, v: e.value * k, on: e.value > 0, cause: e.value > 0 ? null : 'Other', t: '' };
+      const q = String(e.value).replace(/\s+/g, ' ').trim(), a = q.match(/^(\d+(?:\.\d+)?)\s*(\+|t\s*\/|u\b|units?\b)/i);      // "1.0+100", "1 T/O": turnouts done
+      return a ? { d: e.date, v: turn ? Number(a[1]) : 0, on: true, cause: null, t: q } : { d: e.date, v: 0, on: false, cause: causeOf(q), t: q };
+    });
+  }
+  function causes(rows) { const o = {}; rows.filter(r => !r.on).forEach(r => { (o[r.cause] = o[r.cause] || []).push(r); }); return Object.entries(o).map(([label, l]) => ({ label, l, days: l.length })).sort((a, b) => b.days - a.days); }
+  const before = w => { const a = dt(w.from), b = dt(w.to), k = Math.round((b - a) / DAY) + 1; if (w.month) { const p = new Date(a.getFullYear(), a.getMonth() - 1, 1); return { from: iso(p), to: iso(new Date(a.getFullYear(), a.getMonth() - 1, k >= 28 ? new Date(a.getFullYear(), a.getMonth(), 0).getDate() : k)) }; } return { from: iso(new Date(a.getTime() - k * DAY + 3600000)), to: iso(new Date(a.getTime() - DAY + 3600000)) }; };
+  const tell = c => c.slice(0, 3).map(q => `${q.label.replace(/^[A-Z](?=[a-z])/, z => z.toLowerCase())} ${q.days}`).join(', ');
+  const advise = c => c.filter(q => DO[q.label]).slice(0, 3).map(q => `${q.label}, ${plural(q.days, 'day')}: ${DO[q.label]}`);
+
+  F.recent = function (p) {
+    if (!can('progress')) return needs('progress');
+    const w = p.win, name = (p.sc.names || [])[0]; if (!w) return null;
+    if (name) {
+      const m = machines().find(q => q.machine === name); if (!m) return null;
+      const R = dayRows(m, w); if (!R.length) { const r = F.machine(p); if (r && !r.none) { const g = `There is no day-by-day entry for ${name} in ${w.month ? '' : 'the '}${w.text}, so the year's figures are given.`; r.notes = [gap(g)].concat(r.notes || []); r.say = [g].concat(r.say || []); } return r; }
+      const u = units(m.unit), dg = 2, out = sum(R, r => r.v), on = R.filter(r => r.on), off = R.length - on.length, c = causes(R), rate = m.targetMonth > 0 ? m.targetMonth * R.length / 30 : null, B = dayRows(m, before(w)), was = sum(B, r => r.v), notes = [], say = [], avg = on.length ? out / on.length : 0;
+      const partial = R.length < Math.round((dt(w.to) - dt(w.from)) / DAY) + 1, some = on.some(r => r.t && !/T\/O|unit/i.test(m.unit || ''));
+      say.push(out > 0 || !on.length ? `${name} gave ${n(out, dg)} ${u} in ${w.month ? '' : 'the '}${w.text} (${dl(w.from)} to ${dl(w.to)})${rate ? `, ${pc(out / rate)} of its target for ${plural(R.length, 'day')}` : ''}. It had output on ${on.length} of ${plural(R.length, 'day')}.` : `${name} had output on ${on.length} of ${plural(R.length, 'day')} (${dl(w.from)} to ${dl(w.to)}).`);
+      if (off) say.push(`No output on ${plural(off, 'day')}: ${tell(c)}.`);
+      const adv = advise(c); if (rate && out < rate && avg > 0 && avg < m.targetMonth / 30) adv.unshift(`Output per day: ${n(avg, dg)} ${u} on a day with output, ${n(m.targetMonth / 30, dg)} ${u} needed every day. Ask for longer blocks.`);
+      if (p.improve && adv.length) say.push('To improve:\n' + adv.map((q, i) => `${i + 1}. ${q}`).join('\n'));
+      if (B.length >= R.length * 0.8 && was > 0) notes.push(cal(`${w.month ? 'The month before' : `The ${plural(B.length, 'day')} before`}: ${n(was, dg)} ${u}, so the change is ${sg(100 * (out - was) / was)}.`));
+      if (R.length >= 14 && out > 0) { const h = Math.floor(R.length / 2), a = sum(R.slice(0, h), r => r.v), b = out - a; if (a > 2 * b || b > 2 * a) notes.push(cal(`${pc(Math.max(a, b) / out)} of the output came ${a > b ? `up to ${dl(R[h - 1].d)}` : `after ${dl(R[h - 1].d)}`}.`)); }
+      if (off && avg > 0) notes.push(cal(`On a day with output it gives ${n(avg, dg)} ${u} on average. Five more such days would add about ${n(5 * avg, dg)} ${u}.`));
+      if (m.annualTarget > 0 && m.actualToDate != null) { const E = dt(lastDay()), left = (new Date(E.getMonth() > 2 ? E.getFullYear() + 1 : E.getFullYear(), 2, 31) - E) / DAY / 30.4; if (left > 0.3) { const need = (m.annualTarget - m.actualToDate) / left; notes.push(cal(need > 0 ? `To reach the annual target of ${n(m.annualTarget)} ${u} it needs ${n(need, dg)} ${u} a month from now.` : 'It has already reached its annual target.')); } }
+      const bp = ((DATA.blockPlan || {}).machines || {})[name], nx = bp ? (bp.days || []).filter(q => q.d > lastDay() && q.plan && !q.done).slice(0, 2) : []; if (nx.length) notes.push(rec(`Block plan: ${nx.map(q => `${dl(q.d)}, ${String(q.plan).replace(/\s+/g, ' ').trim()}`).join('; ')}.`));
+      if (partial) notes.push(gap(`Entries are there for ${R.length} of the ${Math.round((dt(w.to) - dt(w.from)) / DAY) + 1} days.`)); if (some) notes.push(gap('Turnouts done on some days are written as text and are not in the total.'));
+      const k = [['Output', `${n(out, dg)} ${u}`, rate ? `${pc(out / rate)} of target` : ''], ['Days with output', `${on.length} of ${R.length}`, off ? `${off} without` : ''], ['Average a working day', `${n(avg, dg)} ${u}`, '']]; if (B.length) k.push([w.month ? 'Month before' : 'Period before', `${n(was, dg)} ${u}`, was > 0 ? sg(100 * (out - was) / was) : '']);
+      return { title: `${name}: ${w.text}`, lead: `${dl(w.from)} to ${dl(w.to)}, ${m.typeFullName || m.type}`, kpis: k, chart: R.length > 1 && out > 0 ? { type: 'days', labels: R.map(r => dl(r.d)), data: R.map(r => r.v), name: `Output each day, ${u}` } : null,
+        table: c.length ? { head: ['Days without output', 'Days', 'As written in the sheet'], rows: c.map(q => [q.label, String(q.days), [...new Set(q.l.map(r => r.t.replace(/[.\s]+$/, '')).filter(Boolean))].slice(0, 3).join('; ') || 'Zero entered']), num: [1] } : null,
+        notes: (p.improve ? adv.map(sug).concat(notes) : notes.concat(adv.map(sug))), say, drawer: name, links: machineLinks(name), tabs: ['progress'], lines: say.concat(notes.map(q => q.t)), ask: [[`Year so far of ${name}`, { fn: 'machine', sc: p.sc }]].concat(p.improve ? [] : [['How can it improve?', { fn: 'recent', sc: p.sc, win: w, improve: true }]]) };
+    }
+    // Several machines: only one unit can be added, so tamping km unless a type is named.
+    let sc = Object.assign({}, p.sc); if (!sc.type && (!sc.cat || sc.cat === 'all')) sc.cat = 'tamping';
+    let l = inScope(sc).filter(m => (m.dailyLog || []).length && (sc.type || m.unit === 'Km')); const u0 = (l[0] || {}).unit; l = l.filter(m => m.unit === u0); if (!l.length) return { title: `${label(sc)}: ${w.text}`, notes: [gap(`There is no day-by-day entry for ${label(sc)}.`)], say: [`There is no day-by-day entry for ${label(sc)}.`] };
+    const u = units(u0), P = before(w), T = l.map(m => { const R = dayRows(m, w), on = R.filter(r => r.on).length; return { m, R, on, out: sum(R, r => r.v), c: causes(R), was: sum(dayRows(m, P), r => r.v), rate: m.targetMonth > 0 ? m.targetMonth * R.length / 30 : 0 }; }).filter(t => t.R.length), out = sum(T, t => t.out), was = sum(T, t => t.was), rate = sum(T, t => t.rate), c = causes([].concat(...T.map(t => t.R))), off = sum(c, q => q.days), all = sum(T, t => t.R.length), days = [...new Set([].concat(...T.map(t => t.R.map(r => r.d))))].sort(), S1 = T.filter(t => t.rate > 0).sort((a, b) => (a.out / a.rate - b.out / b.rate) * (p.order === 'best' ? -1 : 1)), adv = advise(c); { const on = all - off, a = on ? out / on : 0, need = all ? rate / all : 0; if (rate && a > 0 && a < need) adv.unshift(`Output per day: ${n(a, 2)} ${u} for a machine on a day with output, ${n(need, 2)} ${u} needed every day. Ask for longer blocks.`); }
+    const say = [`${label(sc).replace(/, (non-)?tamping$/, ' $1tamping machines')} gave ${n(out)} ${u} in ${w.month ? '' : 'the '}${w.text} (${dl(w.from)} to ${dl(w.to)})${rate ? `, ${pc(out / rate)} of the target for these days` : ''}${was > 0 ? `. The period before gave ${n(was)} ${u} (${sg(100 * (out - was) / was)})` : ''}.`]; if (off) say.push(`Machine-days without output: ${n(off, 0)} of ${n(all, 0)}; ${tell(c)}.`); if (p.improve && adv.length) say.push('To improve:\n' + adv.map((q, i) => `${i + 1}. ${q}`).join('\n'));
+    else if (S1.length > 2) say.push(`${p.order === 'best' ? 'Highest' : 'Lowest'}: ${S1.slice(0, 3).map(t => `${t.m.machine} ${pc(t.out / t.rate)}`).join(', ')}.`);
+    return { title: `${label(sc)}: ${w.text}`, lead: `${dl(w.from)} to ${dl(w.to)}, ${plural(T.length, 'machine')}`, kpis: [['Output', `${n(out)} ${u}`, rate ? `${pc(out / rate)} of target` : ''], ['Period before', `${n(was)} ${u}`, was > 0 ? sg(100 * (out - was) / was) : ''], ['Days with output', pc((all - off) / all), `${n(all - off, 0)} of ${n(all, 0)} machine-days`]],
+      chart: days.length > 1 ? { type: 'days', labels: days.map(dl), data: days.map(d => sum(T, t => sum(t.R.filter(r => r.d === d), r => r.v))), name: `Output each day, ${u}` } : null, table: { head: ['Machine', `Output, ${u}`, 'Of target', 'Days with output', 'Main reason for the other days'], rows: S1.slice(0, p.top || 10).map(t => [mlink(t.m.machine), n(t.out), pc(t.out / t.rate), `${t.on} of ${t.R.length}`, t.c[0] ? `${t.c[0].label}, ${plural(t.c[0].days, 'day')}` : '']), num: [1, 2, 3] }, more: S1.length - Math.min(S1.length, p.top || 10),
+      notes: adv.map(sug).concat(c.length ? [cal(`Days without output: ${c.map(q => `${q.label} ${q.days}`).join(', ')}.`)] : [], sc.cat === 'tamping' && !p.sc.type && !p.sc.cat ? [gap('Tamping machines measured in km only, as other units cannot be added.')] : []), say, tabs: ['progress', 'shortfall'], lines: say };
+  };
+  // Drawers and places that show more on one machine.
+  function openAt(name, id) { openMachineDetailDrawer(name); if (id) setTimeout(() => { const s = el('mdsec-' + id); if (s) { s.open = true; s.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }); } }, 260); }
+  function machineLinks(name) {
+    const m = machines().find(q => q.machine === name), o = []; if (!m || !can('progress')) return o;
+    o.push(['Machine details', () => openAt(name)]); if ((m.dailyLog || []).length) o.push(['Daily entries', () => openAt(name, 'last15')]); if (((DATA.blockPlan || {}).machines || {})[name]) o.push(['Block plan', () => openAt(name, 'plan')]);
+    if (can('history') && DATA.failureHistory && failRows({ names: [name] }).length) o.push(['Failures', () => openAt(name, 'fail')]);
+    const pk = C.pack(), e = pk && Object.values(pk.machines || {}).find(q => findMachineByName(q.name) === name), st = e && ((e.parts || {}).loc || {}).station; if (st && can('overview') && window.NM && window.NM.focusStation) o.push(['Show on map', () => window.NM.focusStation(st)]);
+    return o;
+  }
 
   // Main findings, most significant first: what is short or worsening goes before what is in order.
   function findings(sc) {
@@ -439,7 +531,7 @@ zone`.split(/\s+/));
   F.recommend = function (p) {
     const a = advice(p.sc, ['progress', 'shortfall', 'exceptions', 'fleet', 'doubleshift', 'livesources'], 7), seen1 = new Set(), l = a.filter(q => !seen1.has(q.t) && seen1.add(q.t)), f = findings(p.sc).slice(0, 3);
     if (!l.length) return { title: `What can be done: ${label(p.sc)}`, notes: [gap('The recorded figures do not point to a specific action.')], tabs: ['progress'] };
-    return { title: `What can be done: ${label(p.sc)}`, lead: 'Suggestions worked out from the recorded figures, for discussion.', notes: f.concat(l), tabs: ['shortfall', 'progress'], lines: l.map(q => q.t), ask: [['Machines needing attention', { fn: 'attention', sc: p.sc }]] };
+    return { say: l.slice(0, 3).map((q, i) => `${i + 1}. ${q.t}`), title: `What can be done: ${label(p.sc)}`, lead: 'Suggestions worked out from the recorded figures, for discussion.', notes: l.concat(f), tabs: ['shortfall', 'progress'], lines: l.map(q => q.t), ask: [['Machines needing attention', { fn: 'attention', sc: p.sc }]] };
   };
   // "Explain this": what stands behind the last answer, or behind the open tab.
   F.explain = function (p) {
@@ -480,7 +572,8 @@ zone`.split(/\s+/));
 
   // ------------------------------------------------------------ understanding, with fixed rules
   function typesIn(text) { const u = ' ' + text.toUpperCase().replace(/[^A-Z0-9 ]/g, ' ') + ' ', o = []; C.types().concat(Object.keys(C.typeAlias)).forEach(t => { const v = t in C.typeAlias ? C.typeAlias[t] : t; if (v && new RegExp('\\b' + t + 'S?\\b(?! ?\\d)').test(u) && !o.includes(v)) o.push(v); }); return o; }
-  function machinesIn(text) { const o = []; (C.pack() ? C.packFindMachines(text) : []).forEach(k => { const p = C.pack().machines[k], m = p && findMachineByName(p.name); if (m && !o.includes(m)) o.push(m); }); if (!o.length) (text.match(/\b\d{4,6}\b/g) || []).forEach(q => { const h = machines().filter(m => new RegExp('(^|\\D)' + q + '$').test(m.machine)); if (h.length === 1) o.push(h[0].machine); }); return o; }
+  function machinesIn(text) { const o = []; (C.pack() ? C.packFindMachines(text) : []).forEach(k => { const p = C.pack().machines[k], m = p && findMachineByName(p.name); if (m && !o.includes(m)) o.push(m); }); if (!o.length) (text.match(/\b\d{4,6}\b/g) || []).forEach(q => { const h = machines().filter(m => new RegExp('(^|\\D)' + q + '$').test(m.machine)); if (h.length === 1) o.push(h[0].machine); });
+    if (!o.length) { const z = q => q.toUpperCase().replace(/[^A-Z0-9]/g, ''), t = z(text); machines().forEach(q => { if (/&/.test(q.machine) && t.includes(z(q.machine))) o.push(q.machine); }); } return o; }
   function divsIn(l) { return C.divWords.filter(([, re]) => re.test(l)).map(q => q[0]); }
   function srdensIn(text) {
     const l = ' ' + text.toLowerCase() + ' ', K = C.jurKeys(), o = [], re = /(?:\b(ubl|sbc|mys|hubballi|hubli|bengaluru|bangalore|mysuru|mysore)\b[\s,\-]*)?sr\.?\s*den\s*[\/\-. ]?\s*(hq|n|s|e|w|c)\b(?:[\s,\-]*(?:of|in)?\s*\b(ubl|sbc|mys|hubballi|hubli|bengaluru|bangalore|mysuru|mysore)\b)?/g; let m;
@@ -509,10 +602,15 @@ zone`.split(/\s+/));
     const q = entities(text), l = q.l, words = l.trim().split(/\s+/).length;
     const p = { fn: null, sc: q.sc, groups: q.groups, metric: metricOf(l), by: /sr\.? ?den/.test(l) && !q.sc.srden ? 'srden' : /\b(types?)\b/.test(l) ? 'type' : /division|divisional/.test(l) && !q.sc.div ? 'division' : 'none', order: q.e.best && !q.e.worst ? 'best' : 'worst', top: q.e.topN || wordNumber(l), show: /\btable\b|tabular/.test(l) ? 'table' : /\b(chart|graph|plot)\b/.test(l) ? 'chart' : 'auto', period: /this month|current month/.test(l) ? 'thismonth' : /last month|previous month/.test(l) ? 'lastmonth' : 'none', detail: /detail|full|complete|in depth/.test(l) ? 'detailed' : /short|brief|concise|quick/.test(l) ? 'brief' : 'none', purpose: purposeOf(l), empty: q.empty };
     const deck = /presentation|power ?point|\bppts?\b|\bslides?\b|\bdeck\b/.test(l), is = (fn, x) => Object.assign(p, { fn }, x || {});
-    if (last && last.plan) { const f = follow(l, q, p, words); if (f) return f; }
+    if (last && last.plan) { const f = follow(l, q, p, words, text); if (f) return f; }
     if (/\b(prepare|make|create|generate|build|give|need|want)\b.*\breview\b|\breview (for|of|report|note)\b|\breview meeting\b/.test(l) && !/action point|review date/.test(l) || (deck && (p.purpose || !q.empty) && words > 3)) return is('review', { purpose: p.purpose || (q.sc.div || q.sc.srden ? 'division' : 'cetmc') });
     if (deck) return null;
     if (/this (chart|graph|table|figure|tab|page)|these figures/.test(l)) return is('explain');
+    p.improve = /improv|increas|better|boost|raise|speed up|what (should|can|could|must) (we|be|i|it)\b/.test(l); p.ioh = /\b(ioh|poh|overhaul)\b/.test(l); p.why = /\bwhy\b|reason/.test(l); const win = windowOf(l), other = /exception|overdue|\bioh\b|\bpoh\b|contract|expir|tender|indent|fail|breakdown|not working|shift|cost|siding|camping|where is|draft|message|review/;
+    // A machine or an area with a period of days, or a machine with a wish to improve: from the day-by-day entries.
+    if (q.sc.names && !q.groups.length && !/where|\bcost\b/.test(l) && (p.ioh || ['availability', 'utilisation', 'downdays', 'failures'].includes(p.metric))) return is('machine', { win });
+    if (q.sc.names && !q.groups.length && !other.test(l) && (win || p.improve)) return is('recent', { win: win || windowOf('last 30 days') });
+    if (win && !win.month && !q.groups.length && !other.test(l) && !['availability', 'utilisation'].includes(p.metric) && (q.sc.div || q.sc.srden || q.sc.type || q.sc.cat || /perform|progress|output|work|tamp|how|achiev|best|worst|lowest|highest|improv|give|gave/.test(l))) return is('recent', { win });
     if (/(executive|management|overall) (summary|position|performance|status|view)|key (points|findings)|main findings|highlights|how are we doing|where do we stand|overall picture/.test(l)) return is('summary');
     if (/(immediate|urgent|needs?|needing|requir\w*|first|priorit\w*|critical).{0,30}(attention|action|focus|priority)|\battention\b|at risk|most critical|critical machines|problem machines|worry|serious/.test(l)) return is('attention');
     if (/anomal|unusual|abnormal|outlier|sudden|irregular|strange|odd one/.test(l)) return is('anomalies');
@@ -531,8 +629,9 @@ zone`.split(/\s+/));
   const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
   function wordNumber(l) { const m = l.match(/\b(one|two|three|four|five|six|seven|eight|nine|ten)\b (?:\w+[- ]){0,2}(machines?|types?|worst|best|lowest|highest|poorest)/); return m && !/three divisions/.test(l) ? NUM[m[1]] : null; }
   // A short question that changes one thing of the last one: "what about Mysuru", "only tamping", "as a table", "why".
-  function follow(l, q, p, words) {
+  function follow(l, q, p, words, text) {
     const o = last.plan, keep = x => Object.assign({}, o, { sc: Object.assign({}, o.sc), top: o.top, groups: o.groups }, x), t = l.trim().replace(/[?.!]+$/, ''), F1 = /^(and|also|now|what about|how about|only|just|same|for|in|show|then|but|ok|okay)\b/.test(t);
+    { const w = windowOf(l), up = /improv|increas|better|boost|raise/.test(l), m = !q.sc.names && (o.sc.names || []).length === 1 && /\b(it|its|it's|this machine|this)\b|^\s*(and|how|what about|in|for|last|past|this)\b/.test(l); if (q.empty && !/compar|which|division|type|machines\b|reason|why|review|exception|fail|contract|indent|tender|\bioh\b|\bpoh\b|shift/.test(l) && !strange(text).length && ((w && (m || (words < 7 && o.fn === 'recent'))) || (up && m))) return Object.assign(p, { fn: 'recent', sc: Object.assign({}, o.sc), groups: [], win: w || o.win || windowOf('last 30 days'), improve: up }); }
     if (words > 9) return null;
     if (/^(why|why so|why is (that|this|it).*|reasons?|the reason|explain|explain (this|that|it)|what is the reason|how come)$/.test(t)) return Object.assign(p, { fn: 'explain', empty: true });
     if (/^(make it|in) (more )?(detail|detailed|short|brief)/.test(t) && o.fn === 'review') return keep({ detail: /detail/.test(t) ? 'detailed' : 'brief' });
@@ -592,13 +691,14 @@ zone`.split(/\s+/));
     const m = mask(text); if (whyNotSafe(m.text, WORDS)) return other();
     const before = last && last.plan ? plain(last.plan) : null, key = m.text + JSON.stringify(before); let a = seen.get(key);
     if (!a) {
-      const w = document.createElement('div'); w.className = 'sam-msg bot sai-wait'; w.textContent = 'Reading the question…'; C.elMsgs.appendChild(w); C.scroll(); C.busy(true);
+      const w = dots('Reading the question'); C.busy(true);
       const r = await server({ q: m.text, before }); w.remove(); C.busy(false);
       if (r.code !== 'ok') { if (r.code !== 'blocked') quietUntil = Date.now() + (r.code === 'off' || r.which === 'all_day' || r.which === 'user_day' ? 3600000 : 60000); return other(); }
       a = cleanPlan(r.plan); if (!a) return other(); seen.set(key, a); if (seen.size > 60) seen.delete(seen.keys().next().value);
     }
     if (a.fn === 'unclear') return other();
     const p = resolve(a, m.ref);
+    { const l = ' ' + text.toLowerCase() + ' ', w = windowOf(l); if (w && !p.groups.length && ['machine', 'rank', 'summary', 'recommend', 'trend', 'compare'].includes(p.fn) && (p.sc.names || !w.month)) { p.fn = 'recent'; p.win = w; p.improve = /improv|increas|better|boost|raise/.test(l); } }
     if (p.fn === 'topic') return C.topic(p.topic, text) || other();
     if (!run(p)) other();
   }
@@ -609,6 +709,7 @@ zone`.split(/\s+/));
     if (p.fn === 'review') return review(p);
     let r = null; try { r = F[p.fn] ? F[p.fn](p) : null; } catch (e) { if (window.console) console.warn('assistant analysis', e); }
     if (!r) return false;
+    if (p.strange) p.strange = p.strange.filter(w => !(p.sc.names || []).some(q => q.toUpperCase().includes(w.toUpperCase())));
     if (p.strange && p.strange.length && !r.none) r.notes = [gap(`Not recognised in the question: ${p.strange.join(', ')}. The answer is for ${label(p.sc) || 'SWR'}.`)].concat(r.notes || []);
     show(r, p); if (!r.none) last = { plan: p, out: r };
     return true;
@@ -616,6 +717,17 @@ zone`.split(/\s+/));
   const cell = (c, i, num) => c && c.m ? `<td><button type="button" class="sai-m" data-m="${h(c.m)}">${h(c.m)}</button></td>` : `<td${num && num.includes(i) ? ' class="n"' : ''}>${h(c)}</td>`;
   // ---- results pane: the chat keeps a short reply and a card, the full result opens beside it
   const el = id => document.getElementById(id);
+  // ---- motion: dots while it works, the reply word by word, then the card and the result. None if the device asks for less motion.
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let lag = 0, freshT = 0;
+  function dots(text) { const w = document.createElement('div'); w.className = 'sam-msg bot sai-wait'; w.setAttribute('role', 'status'); w.innerHTML = `<i></i><i></i><i></i><span>${h(text)}</span>`; C.elMsgs.appendChild(w); C.scroll(); return w; }
+  function think(go) { if (!ready() || calm()) { lag = 0; return go(); } lag = 0; const w = dots(''); setTimeout(() => { if (!w.isConnected) return; w.remove(); go(); }, 480); }
+  function type(node, text) {
+    if (!ready() || calm()) { lag = 0; return; }
+    const parts = String(text).split(/(\s+)/), N = parts.filter(q => q.trim()).length, step = Math.min(34, 1300 / Math.max(N, 1)), from = lag; let i = 0;
+    node.textContent = ''; parts.forEach(q => { if (!q.trim()) return node.append(q); const s = document.createElement('span'); s.className = 'sai-w'; s.textContent = q; s.style.animationDelay = Math.round(from + step * i++) + 'ms'; node.append(s); });
+    lag = from + step * N;
+  }
   let now = null;
   function open(it, byHand) {
     if (!el('saiB')) return; if (now) now.y = el('saiB').scrollTop;
@@ -630,9 +742,11 @@ zone`.split(/\s+/));
     if (!quiet) {
       const c = it.card = document.createElement('button'); c.type = 'button'; c.className = 'sai-card';
       c.innerHTML = `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">${{ chart: '<path d="M4 16V9M10 16V4M16 16v-5"/>', slides: '<path d="M3 4h14v9H3zM10 13v3M7 16h6"/>', message: '<path d="M3 4h14v9H8l-4 3v-3H3z"/>' }[it.kind] || '<path d="M3 4h14v12H3zM3 8h14M8 8v8"/>'}</svg><span>${h(it.title)}</span>`;
+      if (!calm()) { c.classList.add('in'); c.style.animationDelay = Math.round(lag) + 'ms'; }
       c.addEventListener('click', () => open(it, true)); C.elMsgs.appendChild(c);
     }
     open(it); C.scroll();
+    if (!calm()) { const b = el('saiSide'); b.classList.remove('fresh'); void b.offsetWidth; b.classList.add('fresh'); clearTimeout(freshT); freshT = setTimeout(() => b.classList.remove('fresh'), 1900); }
   }
   // A block the existing Assistant has written in the chat (long answer, message draft, slide list) goes to the pane.
   function toPane(node, title, kind) { if (!ready() || !el('saiB')) return; node.remove(); const q = [...C.elMsgs.querySelectorAll('.sam-msg.user')].pop(); put({ node, title: title || (q ? q.textContent.replace(/^./, z => z.toUpperCase()) : 'Result'), kind }); }
@@ -654,6 +768,8 @@ zone`.split(/\s+/));
     b.querySelectorAll('.sai-m').forEach(q => q.addEventListener('click', () => { const m = findMachineByName(q.dataset.m); if (m && can('progress')) openMachineDetailDrawer(m); else run({ fn: 'machine', sc: { names: [m || q.dataset.m] } }); }));
     if (!quiet) C.botSay(reply(r, p));
     put({ node: b, title: r.title, acts, chart: r.chart, kind: r.chart ? 'chart' : '' }, quiet);
+    const lk = quiet ? [] : r.links || (r.tabs || []).filter((t, i, a) => can(t) && a.indexOf(t) === i).slice(0, 2).map(t => { const q = C.openTab(t); return [q.label, q.fn]; });
+    if (lk.length) { const w = document.createElement('div'); w.className = 'sam-actions sai-ln'; if (!calm()) { w.classList.add('in'); w.style.animationDelay = Math.round(lag + 90) + 'ms'; } lk.forEach(([t, f]) => { const q = document.createElement('button'); q.type = 'button'; q.textContent = t; q.addEventListener('click', f); w.appendChild(q); }); C.elMsgs.appendChild(w); C.scroll(); }
     if (!quiet) chips(r);
   }
   function chips(r) { C.clearChips(); if (r.ask && r.ask.length) C.showChips(r.ask.map(q => q[0]), t => { const q = r.ask.find(z => z[0] === t); if (q) run(q[1]); }); C.scroll(); }
@@ -661,8 +777,9 @@ zone`.split(/\s+/));
   function reply(r, p) {
     const N = (r.notes || []).filter(q => q.k !== 'Suggestion' && !/^(Order:|Complete months|Period of)/.test(q.t)).map(q => q.t), o = [], end = t => /[.?!]$/.test(t) ? t : t + '.';
     if (N[0] && /^Not recognised/.test(N[0])) o.push(N.shift());
+    if (r.say && r.say.length) return o.concat(r.say.filter(Boolean)).join('\n');
     if (r.lead && !(N.length && /^(\w{3} – \d|Behind the last|Period of)/.test(r.lead))) o.push(r.lead);
-    if (p.fn === 'attention' && r.table) o.push('First: ' + r.table.rows.slice(0, 3).map(q => `${q[0].m || q[0]} (${q[2]})`).join('; '));
+    if (p.fn === 'attention' && r.table) o.push(...r.table.rows.slice(0, 3).map((q, i) => `${i + 1}. ${q[0].m || q[0]}: ${q[2]}`));
     else if (p.fn === 'rank' && r.chart && r.chart.labels) o.push(r.chart.labels.slice(0, 5).map((q, i) => `${q} ${n(r.chart.data[i], 1)}${r.chart.unit === '%' ? '%' : r.chart.unit ? ' ' + r.chart.unit : ''}`).join(', '));
     else if (p.fn === 'anomalies' && r.table) o.push('First: ' + r.table.rows.slice(0, 3).map(q => `${q[0].m || q[0]} (${q.slice(1).join(', ')})`).join('; '));
     else o.push(...N.slice(0, r.lead && r.lead.length > 60 ? 1 : 2));
@@ -672,6 +789,7 @@ zone`.split(/\s+/));
   function draw(el, c) {
     try {
       if (c.type === 'bar') { el.style.height = Math.max(110, 30 * c.labels.length + 16) + 'px'; svgBar(el, { labels: c.labels, series: [{ name: c.name, data: c.data.map(v => Math.round(v * 10) / 10) }], horizontal: true, minHeight: 100, valueFmt: v => n(v, 1) + (c.unit === '%' ? '%' : ''), showValues: true }); }
+      else if (c.type === 'days') { el.style.height = '210px'; svgBar(el, { labels: c.labels.map((q, i) => c.labels.length <= 16 || i % Math.ceil(c.labels.length / 12) === 0 ? q : ''), series: [{ name: c.name, data: c.data.map(v => Math.round(v * 1000) / 1000) }], minHeight: 190, showValues: c.labels.length <= 16, valueFmt: v => n(v, 2) }); }
       else if (c.type === 'line') { el.style.height = '210px'; svgLine(el, { labels: c.labels, series: c.series.map(s => ({ label: s.name, color: divTone(s.name), data: s.data.map(v => Math.round(v * 10) / 10) })) }); }
       else if (c.type === 'month') { el.style.height = '220px'; svgMonthTarget(el, c.o); }
       else if (c.type === 'pct') { svgBar(el, { labels: [], series: [] }); el.innerHTML = `<div class="sai-p">${c.rows.map(r => { const m = Math.max(...c.rows.map(q => Math.abs(q.pctChange))) || 1, w = 50 * Math.abs(r.pctChange) / m; return `<div><span>${h(r.type)}</span><i><u style="${r.pctChange < 0 ? `right:50%` : `left:50%`};width:${w}%" class="${r.pctChange < 0 ? 'd' : ''}"></u></i><b>${sg(r.pctChange)}</b></div>`; }).join('')}</div>`; }
@@ -702,7 +820,7 @@ zone`.split(/\s+/));
     take(text, other) {
       if (!ready()) return false;
       const t = tidy(text), l = t.toLowerCase();
-      if (/^(ai|gemini|token) usage$/.test(l.trim())) { usage(); return true; }
+      if (/^((ai|gemini|token) usage|(is |check )?(gemini|ai|it) (is )?(switched |turned )?(on|off|working|status)|gemini status|is gemini (on|off).*)[?!. ]*$/.test(l.trim())) { usage(); return true; }
       let p = null, x = []; try { x = strange(t); p = x.length > 3 ? null : read(t); } catch (e) { if (window.console) console.warn('assistant reading', e); return false; }
       if (p) { p.strange = x; if (run(p)) return true; }
       if (deep(l) && !/draft|message|presentation|where is|\bppt\b/.test(l)) { ask(t, () => other(false)); return true; }
@@ -710,7 +828,7 @@ zone`.split(/\s+/));
     },
     // Called when the existing Assistant has no answer.
     second(text, other) { if (!ready() || !SET.gemini) return false; ask(tidy(text), other); return true; },
-    reset() { last = null; }, start, place: toPane,
-    test: { read, mask, run, findings, plain, resolve, near, tidy, F, get last() { return last; }, set last(v) { last = v; } },
+    reset() { last = null; }, think, type, start, place: toPane,
+    test: { windowOf, read, mask, run, findings, plain, resolve, near, tidy, F, get last() { return last; }, set last(v) { last = v; } },
   };
 })();
