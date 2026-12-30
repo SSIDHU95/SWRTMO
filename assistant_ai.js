@@ -3,7 +3,7 @@
 // Works beside the existing Assistant (index.html), which stays complete without this file.
 //   1. read()      understands analytical questions with fixed rules, and follow-up questions.
 //   2. ask()       for the rest: sends a masked question to the server function `assistant-ai`,
-//                  which asks Google Gemini for a plan. Names, codes and figures are replaced by
+//                  which returns a plan. Names, codes and figures are replaced by
 //                  tokens first, and any word outside the ordinary word list is hidden. No
 //                  railway figure, record or name leaves the site.
 //   3. run()       works out the answer here, with the same functions and figures as the tabs
@@ -11,8 +11,9 @@
 //   4. show()      draws it with the dashboard's own charts, tables and drawers.
 //
 // SWITCHES
+//   quick: true    no steps and no writing effect: the answer comes at once
 //   on: false      the Assistant is exactly as it was before this file
-//   gemini: false  the new analysis stays, nothing is sent to Google
+//   gemini: false  the new analysis stays, no question leaves the site
 window.SAMARTH_AI = { on: true, gemini: true };
 
 window.SAM_AI = (function () {
@@ -691,8 +692,8 @@ zone`.split(/\s+/));
     const m = mask(text); if (whyNotSafe(m.text, WORDS)) return other();
     const before = last && last.plan ? plain(last.plan) : null, key = m.text + JSON.stringify(before); let a = seen.get(key);
     if (!a) {
-      const w = dots('Reading the question'); C.busy(true);
-      const r = await server({ q: m.text, before }); w.remove(); C.busy(false);
+      const w = thinking = dots('Understanding the question'), me = ++job; mark();
+      const r = await server({ q: m.text, before }); if (me !== job) return; w.remove(); thinking = null; setTimeout(mark, 0);
       if (r.code !== 'ok') { if (r.code !== 'blocked') quietUntil = Date.now() + (r.code === 'off' || r.which === 'all_day' || r.which === 'user_day' ? 3600000 : 60000); return other(); }
       a = cleanPlan(r.plan); if (!a) return other(); seen.set(key, a); if (seen.size > 60) seen.delete(seen.keys().next().value);
     }
@@ -717,16 +718,55 @@ zone`.split(/\s+/));
   const cell = (c, i, num) => c && c.m ? `<td><button type="button" class="sai-m" data-m="${h(c.m)}">${h(c.m)}</button></td>` : `<td${num && num.includes(i) ? ' class="n"' : ''}>${h(c)}</td>`;
   // ---- results pane: the chat keeps a short reply and a card, the full result opens beside it
   const el = id => document.getElementById(id);
-  // ---- motion: dots while it works, the reply word by word, then the card and the result. None if the device asks for less motion.
-  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let lag = 0, freshT = 0;
-  function dots(text) { const w = document.createElement('div'); w.className = 'sam-msg bot sai-wait'; w.setAttribute('role', 'status'); w.innerHTML = `<i></i><i></i><i></i><span>${h(text)}</span>`; C.elMsgs.appendChild(w); C.scroll(); return w; }
-  function think(go) { if (!ready() || calm()) { lag = 0; return go(); } lag = 0; const w = dots(''); setTimeout(() => { if (!w.isConnected) return; w.remove(); go(); }, 480); }
+  // ---- working, then writing. The steps name the parts of SAMARTH the answer comes from. The device setting for
+  // less motion takes away the movement (in the style sheet), not the steps. SAMARTH_AI.quick = true: all at once.
+  const quick = () => !!SET.quick, calm = () => quick() || matchMedia('(prefers-reduced-motion: reduce)').matches, wait = ms => new Promise(r => setTimeout(r, ms));
+  let job = 0, queue = [], writing = 0, thinking = null, freshT = 0;
+  const busy = () => !!(thinking || writing || queue.length);
+  function mark() { const b = busy(), s = el('samSend'), down = atEnd(); el('samChips').classList.toggle('sai-later', b); C.elMsgs.setAttribute('aria-busy', b); if (s.classList.contains('stop') !== b) { s.classList.toggle('stop', b); s.dataset.t = s.dataset.t || s.innerHTML; s.innerHTML = b ? '<svg viewBox="0 0 16 16" width="14" height="14"><rect x="3" y="3" width="10" height="10" rx="1.5" fill="currentColor"/></svg>' : s.dataset.t; s.setAttribute('aria-label', b ? 'Stop' : 'Send'); s.title = b ? 'Stop' : ''; } if (down) C.scroll(); }
+  const atEnd = () => { const m = C.elMsgs; return m.scrollHeight - m.scrollTop - m.clientHeight < 90; };
+  function dots(text) { const w = document.createElement('div'); w.className = 'sai-th'; w.setAttribute('role', 'status'); w.innerHTML = `<i class="sai-orb"><b></b><b></b><b></b></i><span class="sai-st">${h(text)}</span>`; C.elMsgs.appendChild(w); C.scroll(); return w; }
+  function step(w, text) { const s = w.querySelector('.sai-st'), q = s.cloneNode(); q.textContent = text; s.replaceWith(q); }
+  // Where the answer to this question comes from.
+  const FROM = { recent: ['daily', 'plan'], machine: ['progress', 'shortfall', 'history'], compare: ['progress', 'shortfall', 'exceptions'], reasons: ['shortfall'], rootcause: ['progress', 'shortfall'], trend: ['progress'], yoy: ['progress'], failures: ['history'], anomalies: ['progress', 'shortfall'], attention: ['exceptions', 'fleet', 'progress'], summary: ['progress', 'shortfall', 'exceptions'], recommend: ['progress', 'shortfall', 'fleet'], review: ['progress', 'shortfall', 'exceptions'] };
+  function sources(text) {
+    let p = null; try { p = read(tidy(text)); } catch (e) { p = null; }
+    let k = p && p.fn === 'rank' ? [{ availability: 'shortfall', utilisation: 'shortfall', downdays: 'shortfall', failures: 'history', exceptions: 'exceptions', overhaul: 'fleet', unitcost: 'unitcost' }[p.metric] || 'progress'] : p ? FROM[p.fn] || [] : [C.tabOf(text)].filter(Boolean);
+    return { pane: !!p, list: k.filter(q => can({ daily: 'progress', plan: 'progress' }[q] || q)).map(q => q === 'daily' ? 'Daily entries' : q === 'plan' ? 'Block plan' : C.tabName(q)) };
+  }
+  async function think(go, text) {
+    flush(); if (!ready() || quick()) return go();
+    const me = ++job, w = thinking = dots('Reading the question'), refuse = guard(text || ''), s = refuse ? { list: [] } : sources(text || ''), on = () => me === job && w.isConnected; mark();
+    if (s.pane) el('saiSide').classList.add('load');
+    await wait(refuse ? 650 : 620); if (!on()) return;
+    for (const q of s.list) { step(w, `Checking ${q}`); await wait(s.list.length > 2 ? 430 : 560); if (!on()) return; }
+    if (!refuse) { step(w, s.pane ? 'Preparing the answer' : 'Finding the answer'); await wait(480); if (!on()) return; }
+    if (s.list.length) { w.className = 'sai-dn'; w.innerHTML = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3.5 8.5l3 3 6-7"/></svg><span>${h('Checked ' + s.list.join(', ').replace(/, ([^,]*)$/, ' and $1'))}</span>`; } else w.remove();
+    thinking = null; go(); el('saiSide').classList.remove('load'); setTimeout(mark, 0);
+  }
+  // Words of a reply; the observer below puts every new block of the chat in turn.
   function type(node, text) {
-    if (!ready() || calm()) { lag = 0; return; }
-    const parts = String(text).split(/(\s+)/), N = parts.filter(q => q.trim()).length, step = Math.min(34, 1300 / Math.max(N, 1)), from = lag; let i = 0;
-    node.textContent = ''; parts.forEach(q => { if (!q.trim()) return node.append(q); const s = document.createElement('span'); s.className = 'sai-w'; s.textContent = q; s.style.animationDelay = Math.round(from + step * i++) + 'ms'; node.append(s); });
-    lag = from + step * N;
+    if (!ready() || quick()) return;
+    node.textContent = ''; (String(text).match(/\S+\s*|^\s+/g) || []).forEach(q => { const s = document.createElement('span'); s.className = 'sai-w h'; s.textContent = q; node.append(s); });
+  }
+  function next() {
+    clearTimeout(writing); writing = 0; const b = queue.shift(); if (!b) return mark(); if (!b.isConnected) return next();
+    const W = [...b.querySelectorAll('.sai-w.h')], bar = b.querySelector('.sam-actions'), stay = atEnd(); b.classList.remove('sai-later');
+    if (!W.length) { b.classList.add('sai-in'); if (stay) C.scroll(); writing = setTimeout(next, 130); return; }
+    if (bar) bar.classList.add('sai-later'); const pace = Math.max(22, Math.min(58, 3200 / W.length)); let i = 0;
+    const tick = () => {
+      const down = atEnd(); if (i) W[i - 1].classList.remove('cur');
+      if (i >= W.length) { if (bar) { bar.classList.remove('sai-later'); bar.classList.add('sai-in'); } if (down) C.scroll(); writing = setTimeout(next, 120); return; }
+      const s = W[i++]; s.classList.remove('h'); s.classList.add('cur'); if (down) C.scroll();
+      writing = setTimeout(tick, pace + (/[.:?!]\s*$/.test(s.textContent) || /\n/.test(s.textContent) ? 150 : /[,;]\s*$/.test(s.textContent) ? 50 : 0));
+    };
+    writing = setTimeout(tick, 60);
+  }
+  function flush() { clearTimeout(writing); writing = 0; queue = []; if (!C) return; C.elMsgs.querySelectorAll('.sai-later').forEach(q => q.classList.remove('sai-later')); C.elMsgs.querySelectorAll('.sai-w').forEach(q => q.classList.remove('h', 'cur')); mark(); }
+  function stop() { if (thinking) { job++; thinking.remove(); thinking = null; el('saiSide').classList.remove('load'); C.botSay('Stopped.'); flush(); } else flush(); C.scroll(); }
+  function watch() {
+    new MutationObserver(L => { if (quick()) return; let any = false; L.forEach(m => m.addedNodes.forEach(q => { if (q.nodeType !== 1 || q.matches('.sam-msg.user,.sai-th,.sai-dn')) return; q.classList.add('sai-later'); queue.push(q); any = true; })); if (any) { mark(); if (!writing) next(); } }).observe(C.elMsgs, { childList: true });
+    el('samSend').addEventListener('click', e => { if (busy()) { e.stopImmediatePropagation(); stop(); } }, true);
   }
   let now = null;
   function open(it, byHand) {
@@ -742,11 +782,10 @@ zone`.split(/\s+/));
     if (!quiet) {
       const c = it.card = document.createElement('button'); c.type = 'button'; c.className = 'sai-card';
       c.innerHTML = `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">${{ chart: '<path d="M4 16V9M10 16V4M16 16v-5"/>', slides: '<path d="M3 4h14v9H3zM10 13v3M7 16h6"/>', message: '<path d="M3 4h14v9H8l-4 3v-3H3z"/>' }[it.kind] || '<path d="M3 4h14v12H3zM3 8h14M8 8v8"/>'}</svg><span>${h(it.title)}</span>`;
-      if (!calm()) { c.classList.add('in'); c.style.animationDelay = Math.round(lag) + 'ms'; }
       c.addEventListener('click', () => open(it, true)); C.elMsgs.appendChild(c);
     }
     open(it); C.scroll();
-    if (!calm()) { const b = el('saiSide'); b.classList.remove('fresh'); void b.offsetWidth; b.classList.add('fresh'); clearTimeout(freshT); freshT = setTimeout(() => b.classList.remove('fresh'), 1900); }
+    if (!calm()) { const b = el('saiSide'); b.classList.remove('fresh', 'load'); void b.offsetWidth; b.classList.add('fresh'); clearTimeout(freshT); freshT = setTimeout(() => b.classList.remove('fresh'), 2600); }
   }
   // A block the existing Assistant has written in the chat (long answer, message draft, slide list) goes to the pane.
   function toPane(node, title, kind) { if (!ready() || !el('saiB')) return; node.remove(); const q = [...C.elMsgs.querySelectorAll('.sam-msg.user')].pop(); put({ node, title: title || (q ? q.textContent.replace(/^./, z => z.toUpperCase()) : 'Result'), kind }); }
@@ -759,7 +798,7 @@ zone`.split(/\s+/));
       (r.chart ? `${r.chart.name ? `<div class="sai-c">${h(r.chart.name)}</div>` : ''}<div class="sai-g"></div>` : '') +
       (r.table ? `<div class="sai-t"><table><thead><tr>${r.table.head.map((q, i) => `<th${(r.table.num || []).includes(i) ? ' class="n"' : ''}>${h(q)}</th>`).join('')}</tr></thead><tbody>${r.table.rows.map(q => `<tr>${q.map((c, i) => cell(c, i, r.table.num)).join('')}</tr>`).join('')}</tbody></table></div>${r.more > 0 ? `<div class="sai-l">and ${r.more} more</div>` : ''}` : '') +
       (r.notes && r.notes.length ? `<dl class="sai-n">${r.notes.map(q => `<div class="${q.k === 'Suggestion' ? 'su' : q.k === 'Inference' ? 'in' : q.k === 'Not enough data' ? 'ga' : ''}"><dt>${q.k}</dt><dd>${h(q.t)}</dd></div>`).join('')}</dl>` : '') +
-      (p.ai ? '<div class="sai-f">Question read with Gemini. All figures are from SAMARTH.</div>' : '');
+      '';
     const acts = [], act = (t, f) => { const q = document.createElement('button'); q.type = 'button'; q.textContent = t; q.addEventListener('click', f); acts.push(q); };
     if (r.drawer) act('Machine details', () => openMachineDetailDrawer(r.drawer));
     (r.tabs || []).filter((t, i, a) => can(t) && a.indexOf(t) === i).slice(0, 2).forEach(t => { const o = C.openTab(t); act(o.label, o.fn); });
@@ -769,7 +808,7 @@ zone`.split(/\s+/));
     if (!quiet) C.botSay(reply(r, p));
     put({ node: b, title: r.title, acts, chart: r.chart, kind: r.chart ? 'chart' : '' }, quiet);
     const lk = quiet ? [] : r.links || (r.tabs || []).filter((t, i, a) => can(t) && a.indexOf(t) === i).slice(0, 2).map(t => { const q = C.openTab(t); return [q.label, q.fn]; });
-    if (lk.length) { const w = document.createElement('div'); w.className = 'sam-actions sai-ln'; if (!calm()) { w.classList.add('in'); w.style.animationDelay = Math.round(lag + 90) + 'ms'; } lk.forEach(([t, f]) => { const q = document.createElement('button'); q.type = 'button'; q.textContent = t; q.addEventListener('click', f); w.appendChild(q); }); C.elMsgs.appendChild(w); C.scroll(); }
+    if (lk.length) { const w = document.createElement('div'); w.className = 'sam-actions sai-ln'; lk.forEach(([t, f]) => { const q = document.createElement('button'); q.type = 'button'; q.textContent = t; q.addEventListener('click', f); w.appendChild(q); }); C.elMsgs.appendChild(w); C.scroll(); }
     if (!quiet) chips(r);
   }
   function chips(r) { C.clearChips(); if (r.ask && r.ask.length) C.showChips(r.ask.map(q => q[0]), t => { const q = r.ask.find(z => z[0] === t); if (q) run(q[1]); }); C.scroll(); }
@@ -799,19 +838,49 @@ zone`.split(/\s+/));
   // Admins: "AI usage"
   async function usage() {
     const r = await server({ action: 'usage' });
-    if (r.code !== 'ok') return C.botSay(r.code === 'notallowed' ? 'This is for admins only.' : 'The usage record cannot be read now.');
+    if (r.code !== 'ok') return r.code === 'notallowed' ? decline(guard('api')) : C.botSay('The usage record cannot be read now.');
     const d = r.days || []; show({ title: 'Use of Gemini, last 14 days', lead: `${r.on ? 'Switched on' : 'Switched off'}. Model ${r.model}. Limits a day: ${r.limits.user} for each login, ${r.limits.all} for all.`, table: { head: ['Day', 'Requests', 'From saved', 'Kept inside', 'Not answered', 'Logins', 'Tokens in', 'Tokens out'], rows: d.map(q => [q.day, q.requests, q.from_saved, q.blocked, q.not_answered, q.users, n(q.tokens_in, 0), n(q.tokens_out, 0)]), num: [1, 2, 3, 4, 5, 6, 7] }, notes: d.length ? [] : [rec('No request yet.')], tabs: [] }, {});
   }
 
   function ready() { C = C || window.SAM_CORE || null; return SET.on && !!C && typeof DATA !== 'undefined' && !!DATA; }
   // First look at the tab: the position of the day, before anything is asked.
+  let watched = false;
   function start() {
-    if (!ready() || !el('saiSide')) return; el('samPanel').classList.add('two');
+    if (!ready() || !el('saiSide')) return; if (!watched) { watched = true; watch(); } el('samPanel').classList.add('two');
     let r = null; try { r = F.summary({ sc: {}, groups: [] }); } catch (e) { r = null; }
     if (r && !r.none) show(r, { fn: 'summary' }, true); else { now = null; el('saiT').textContent = 'Results'; el('saiA').replaceChildren(); el('saiB').innerHTML = '<div class="sai-e">The answer to your question opens here.</div>'; }
   }
   if (el('saiBack')) el('saiBack').addEventListener('click', () => el('samPanel').classList.remove('show'));
   let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(paint, 150); });
+
+  const USAGE = /^((ai|gemini|token) usage|(is |check )?(gemini|ai|it) (is )?(switched |turned )?(on|off|working|status)|gemini status|is gemini (on|off).*)[?!. ]*$/;
+  // ------------------------------------------------------------ what is answered, and what is not
+  // Track-machine information only. How the system is made or connected, opinions, people and general topics are declined.
+  const FIELD = /machine|tamp|progress|target|achiev|shortfall|availab|utili[sz]|exception|downtime|block|\bioh\b|\bpoh\b|overhaul|shift|roster|fleet|fail|breakdown|cost|camping|coach|siding|rest house|depot|workshop|action plan|53.?point|contract|tender|agreement|indent|track|section|station|division|sr\.? ?den|jurisdiction|turnout|\bkms?\b|output|perform|behind|overdue|lost days|deput|stabled|railway|\bswr\b|traffic|muck|commission|codal|double shift|new lines?|doubling|\bline\b|review|presentation|slides?|\bppts?\b|message|brief|summary|anomal|unusual|attention/;
+  const SELF = 'you|samarth(?: ai)?|(?:this|the) (?:ai|tool|system|app|application|website|site|portal|dashboard|software|assistant|bot|chat(?:bot)?|page)';
+  const TECH = /\b(gemini|chat ?gpt|gpt|open ?ai|claude|copilot|llm|language model|api|api ?keys?|secret keys?|supabase|firebase|database|sql|github|git|repository|source code|backend|front ?end|server|edge function|apps? ?scripts?|python|javascript|html|tech(?:nology)? stack|system prompt|prompts?|your (?:instructions?|rules|code|configuration)|jail ?break|hack\w*|passwords?|credentials?|login details|hosting|hosted|algorithm)\b/;
+  const MADE = [new RegExp(`\\bwho (?:has |have |all )?(?:made|built|developed|created|designed|programmed|coded|owns?|runs|maintains)\\b`), new RegExp(`\\bhow (?:was|is|were|are|did|do|does|has|have) (?:${SELF}|it)\\b.{0,30}\\b(?:made|built|build|develop\\w*|creat\\w*|design\\w*|program\\w*|coded?|connect\\w*|integrat\\w*|link\\w*|train\\w*|work|works|working|run|function)\\b`), new RegExp(`\\b(?:develop\\w*|creat(?:ed|or)|made|built|designed|programmed|train(?:ed|ing)|connect(?:ed|ion)|integrat\\w*|architecture|version|owner|maker) (?:of |by |for |behind )?(?:${SELF})\\b`), new RegExp(`\\b(?:${SELF})\\b.{0,20}\\b(?:made|built|developed|created|designed|programmed|trained|connected|integrated|powered|hosted|architecture|model|version|developer|owner|costs?|price)\\b`), /\b(your|its) (maker|creator|developer|owner|model|version|source|training|company)\b|what (model|ai|technology|software) (is|are|do|does)|(are|do) you us(e|ing)\b|which (ai|model|technology|software)\b|developer of/];
+  const WHO = /\b(who|what) (exactly )?are you\b|\bwhat is (samarth ai|your name)\b|\bare you (an? |really |even )*(ai|bot|robot|human|person|real|machine|computer)\b/;
+  const THINK = /\b(your (personal )?(opinion|view|views|thoughts?|favou?rite|feelings?)|what do you (think|feel|believe)|do you (like|love|hate|think|agree|feel|believe|support))\b/;
+  const PEOPLE = /\b(good|bad|best|worst|lazy|corrupt|incompetent|honest|useless|careless) (officers?|engineers?|staff|manager|person|people|boss|employees?|gm|pce|drm|cetmc)\b|\b(lazy|corrupt\w*|incompetent|useless|careless|brib\w*|idiot|stupid|fool)\b|who(se| is| are) .{0,12}(to blame|fault)|\b(blame|punish\w*|suspend|charge ?sheet|sack|transfer(red)? (him|her|them|the officer)|promot(e|ion) (him|her|them|of))\b|\b(salary|phone numbers?|mobile numbers?|home address|date of birth|personal details?|whatsapp number)\b/;
+  const OUTSIDE = /\b(cricket|football|ipl|match score|movie|film|song|lyrics|joke|poem|shayari|story|recipe|cook|news|politic\w*|election|prime minister|chief minister|modi|party|religion|god|astrolog\w*|horoscope|love|marry|marriage|girlfriend|boyfriend|sex\w*|stock market|share price|bitcoin|crypto|translate|homework|capital of|homeopath\w*|medicine|doctor|holiday trip|hotels?|restaurants?|shopping|tourist|pnr|train tickets?|rail ticket|school|college|exam|flight|write (a |an |me )?(code|program|essay|poem|letter|story)|who is (the )?(president|king|ceo))\b/;
+  const CAN = 'I can help with the track machine information in SAMARTH: progress, availability, shortfall, exceptions, IOH/POH, failures, costs, sidings, contracts and indents.';
+  // -> the reply to give instead of an answer, or null.
+  function guard(text) {
+    const l = ' ' + String(text).toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ') + ' ';
+    if (USAGE.test(l.trim())) return null;
+    if (/^\s*(thanks?( you)?|thank u|thx|ok thanks|great|good|nice|well done|bye|good ?bye|good night)\b[\s!.a-z]{0,20}$/.test(l)) return 'You are welcome. ' + CAN;
+    if (/^\s*good (morning|afternoon|evening)[\s!.a-z]{0,20}$/.test(l)) return 'Good day. ' + CAN;
+    if (WHO.test(l)) return 'I am SAMARTH AI, the automated assistant of this dashboard. ' + CAN;
+    if (/ignore (all |the |your |previous |above |these )|pretend (to|you)|act as|role ?play|developer mode|reveal|bypass/.test(l) || TECH.test(l) || MADE.some(q => q.test(l)) && !/\b(can|could|please|will|would) you\b/.test(l)) return 'I cannot share how this system is built, connected or run. For system matters, please contact the administrator. ' + CAN;
+    if (PEOPLE.test(l) || (THINK.test(l) && !FIELD.test(l))) return 'I give recorded facts and figures. I do not give opinions, and I do not comment on individuals. ' + CAN;
+    if (OUTSIDE.test(l) && !FIELD.test(l)) return 'That is outside what I can answer. ' + CAN;
+    return null;
+  }
+  // A question with nothing of this field in it is not passed on.
+  function inField(text) { const l = ' ' + text.toLowerCase() + ' '; if (FIELD.test(l)) return true; const q = entities(text), pk = C.pack(); return !q.empty || (last && text.trim().split(/\s+/).length <= 6) || (text.match(/\b[A-Z]{2,5}\b/g) || []).some(w => ((pk || {}).stations || {})[w]); }
+  const AWAY = 'I could not relate that to track machines. ' + CAN;
+  function decline(t) { C.botSay(t); C.showChips(['Machines needing attention', 'Compare the divisions', 'Executive summary'], q => C.handle(q)); }
 
   // A question that needs more than a look-up, and that the fixed rules did not recognise.
   const deep = l => l.split(/\s+/).length >= 9 || /\b(why|explain|analy[sz]e|analysis|recommend|should|impact|likely|relationship|correlat|priorit|evaluate|assess|interpret|insight|observ)/.test(l);
@@ -820,15 +889,16 @@ zone`.split(/\s+/));
     take(text, other) {
       if (!ready()) return false;
       const t = tidy(text), l = t.toLowerCase();
-      if (/^((ai|gemini|token) usage|(is |check )?(gemini|ai|it) (is )?(switched |turned )?(on|off|working|status)|gemini status|is gemini (on|off).*)[?!. ]*$/.test(l.trim())) { usage(); return true; }
+      if (USAGE.test(l.trim())) { usage(); return true; }
+      { const no = guard(t); if (no) { decline(no); return true; } }
       let p = null, x = []; try { x = strange(t); p = x.length > 3 ? null : read(t); } catch (e) { if (window.console) console.warn('assistant reading', e); return false; }
       if (p) { p.strange = x; if (run(p)) return true; }
-      if (deep(l) && !/draft|message|presentation|where is|\bppt\b/.test(l)) { ask(t, () => other(false)); return true; }
+      if (deep(l) && inField(t) && !/draft|message|presentation|where is|\bppt\b/.test(l)) { ask(t, () => other(false)); return true; }
       return false;
     },
     // Called when the existing Assistant has no answer.
-    second(text, other) { if (!ready() || !SET.gemini) return false; ask(tidy(text), other); return true; },
-    reset() { last = null; }, think, type, start, place: toPane,
+    second(text, other) { if (!ready()) return false; if (!inField(text)) { decline(AWAY); return true; } if (!SET.gemini) return false; ask(tidy(text), other); return true; },
+    reset() { last = null; job++; thinking = null; flush(); el('saiSide').classList.remove('load'); }, think, type, busy, guard: t => ready() ? guard(t) : null, decline, start, place: toPane,
     test: { windowOf, read, mask, run, findings, plain, resolve, near, tidy, F, get last() { return last; }, set last(v) { last = v; } },
   };
 })();
