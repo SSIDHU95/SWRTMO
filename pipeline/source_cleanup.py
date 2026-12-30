@@ -53,6 +53,8 @@ TABLES = [
     "double_shift_roster", "ioh_poh_planning", "swr_machine_details",
     "unit_cost", "action_plan_53", "indent_position", "sidings_rest_house",
     "tenders_contracts", "hq_summary", "depot_locations", "exception_reports",
+    # added 30-Dec-2026
+    "camping_coaches", "camping_inspections", "machine_history", "block_planning",
 ]
 
 

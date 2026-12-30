@@ -211,8 +211,8 @@ class TableList(unittest.TestCase):
     push_to_supabase.py already keeps at one copy."""
 
     def test_list(self):
-        self.assertEqual(len(sc.TABLES), 17)
-        self.assertEqual(len(set(sc.TABLES)), 17)
+        self.assertEqual(len(sc.TABLES), 21)
+        self.assertEqual(len(set(sc.TABLES)), 21)
         for t in ('rdps_points', 'dashboard_payload', 'dashboard_parts', 'map_layers_cache',
                   'admin_users', 'user_permissions', 'login_log'):
             self.assertNotIn(t, sc.TABLES)
@@ -223,9 +223,7 @@ class TableList(unittest.TestCase):
         here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         names = set()
         for f in glob.glob(os.path.join(here, 'sources', '*.py')):
-            m = re.search(r'^TABLE = "([a-z0-9_]+)"', open(f, encoding='utf-8').read(), re.M)
-            if m:
-                names.add(m.group(1))
+            names.update(re.findall(r"""^(?:INSPECTION_)?TABLE = ["']([a-z0-9_]+)["']""", open(f, encoding='utf-8').read(), re.M))
         self.assertTrue(set(sc.TABLES) <= names, set(sc.TABLES) - names)
 
 
