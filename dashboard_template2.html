@@ -9013,15 +9013,17 @@ function renderWsMode(){
 }
 
 // ---------------------------------------------------------------------
-// NEW LINES AND DOUBLING (30-Dec-2026). Source: DATA.infraMap.newLines (pipeline/sources/new_lines.py).
+// NEW LINES AND DOUBLING (30-Dec-2026). Source: newLines (pipeline/sources/new_lines.py), sent
+// with each of the three maps: Overview, Infrastructure Planning, Camping Coaches.
 // A layer of the same map: division colour and width of the present track, broken where the
 // line is not open yet. It can be switched off; all other filters keep working. The status
 // of a stretch is written in the sheet at the station where it ends.
 // ---------------------------------------------------------------------
 const NL_ST = {C:['Commissioned','#1F7A4D',null], T:['Target 2026-27','#C76A00','11 4'], W:['Work in progress','#1E3A8A','6 4'], B:['Yet to start','#64748B','2 5'], P:['Proposed','#8B5CB8','2 5'], N:['Stage not given','#111827','2 5']};
-let nlOn = true, nlLayer = null;
-function nlData(){ const n = (DATA.infraMap || {}).newLines; return n ? [...n.lines, ...n.doubling] : []; }
-function nlList(){ return nlData().filter(p=> p.divs.some(d=> infraMapActiveDivs.has(d))); }
+let nlOn = true, nlOverview = true, nlCamping = true, nlMapNow = null;   // nlMapNow: the map the drawer was opened from
+function nlData(){ const n = (DATA.infraMap || {}).newLines || (DATA.networkMap || {}).newLines || (DATA.campingCoaches || {}).newLines; return n ? [...n.lines, ...n.doubling] : []; }
+function nlDivOn(d){ return nlMapNow && nlMapNow._nlDiv ? nlMapNow._nlDiv(d) : true; }
+function nlList(){ return nlData().filter(p=> p.divs.some(nlDivOn)); }
 function nlPieces(p){ return p.stations ? p.stations.slice(1).map((s, i)=> [s.st, s.km - p.stations[i].km]) : p.parts.map(q=> [q.st, q.km || 0]); }
 function nlKm(p, k){ return nlPieces(p).reduce((a, [s, n])=> a + (!k || s === k ? n : 0), 0); }
 function nlStages(p){ return Object.keys(NL_ST).filter(k=> nlKm(p, k) > .05); }
@@ -9035,42 +9037,63 @@ function nlOpen(p, back){
 }
 function nlListOpen(){
   const list = nlList(), lines = list.filter(p=> p.stations), dbl = list.filter(p=> p.parts);
-  const go = p=>{ const pts = p.stations ? p.stations.filter(s=> s.lat != null).map(s=> [s.lat, s.lon]) : p.parts.flatMap(q=> q.pts); if (pts.length && document.fullscreenElement == null) infraMapInstance.fitBounds(pts, {padding:[40,40], maxZoom:11, animate:false}); nlOpen(p, true); };
+  const go = p=>{ const pts = p.stations ? p.stations.filter(s=> s.lat != null).map(s=> [s.lat, s.lon]) : p.parts.flatMap(q=> q.pts); if (pts.length && nlMapNow && document.fullscreenElement == null) nlMapNow.fitBounds(pts, {padding:[40,40], maxZoom:11, animate:false}); nlOpen(p, true); };
   const group = (t, a)=> a.length ? `<div class="ws-g"><b>${t}</b><span>${a.length}</span></div>` + a.map(p=> `<button type="button" class="nl-r" id="${clickLater(()=> go(p), 'nl')}"><em>${esc(p.divs.join(', '))} ${nlKm(p).toFixed(1)} km</em><b>${esc(p.name)}</b>${nlBar(p)}<span>${nlStages(p).map(k=> `${NL_ST[k][0]} ${nlKm(p, k).toFixed(1)} km`).join(', ')}</span></button>`).join('') : '';
   openDrawer('New lines and doubling', `${lines.length} new lines &bull; ${dbl.length} doubling works`, `<div class="ws-tools"><button type="button" class="btn dc-csv" id="nlCsv" title="Download this list">${DL_SVG} CSV</button></div><div class="ws-dl">${group('New lines', lines) + group('Doubling, 3rd and 4th line', dbl) || '<div class="emptynote">No line in this division.</div>'}</div>`);
   document.getElementById('nlCsv').addEventListener('click', e=>{ const b = e.currentTarget;
     saveBlob('new-lines-and-doubling.csv', new Blob([tableToCsv(['Line or work','Type','Division','Station or stretch','Station code','KM','Status','Place'], list.flatMap(p=> p.stations ? p.stations.map((s, i)=> [p.name, 'New line', p.divs.join(', '), s.name, s.code, s.km, i ? NL_ST[s.st][0] : '', s.lat == null ? 'Not filled' : s.approx ? 'Approximate' : 'Confirmed']) : p.parts.map(q=> [p.name, p.kind, p.divs.join(', '), q.a + ' to ' + q.b, '', q.km ?? '', NL_ST[q.st][0], ''])))], {type:'text/csv'})).then(r=>{ if (!r.ok) flashNear(b, 'download unavailable here'); }); });
 }
-function nlDraw(){
-  const m = infraMapInstance; if (!m) return;
-  if (!nlLayer){ nlLayer = L.layerGroup().addTo(m); m.on('zoomend', nlDraw); }
-  nlLayer.clearLayers(); m._nlIds = new Set(); if (!nlOn) return;
+// on: shown or not. divOn(division). named: codes that have a marker of their own. dots: station points.
+function nlPaint(m, on, divOn, named, dots){
+  if (!m._nl){ m._nl = L.layerGroup().addTo(m); }
+  const nlLayer = m._nl; m._nlDiv = divOn; nlLayer.clearLayers(); m._nlIds = new Set(); if (!on) return;
   const z = m.getZoom(), mpp = 40075016.686 * Math.cos(m.getCenter().lat * Math.PI / 180) / Math.pow(2, z + 8), half = Math.max(TRACK_DBL_PX, TRACK_HALF_SPACING_M / mpp);
   const line = (pts, k, p, div, w, px)=>{
-    if (pts.length < 2 || !infraMapActiveDivs.has(div)) return;
+    if (pts.length < 2 || !divOn(div)) return;
     const at = px ? trackOffsetLatLngs(m, pts, px) : pts, c = wsColor(div), put = o=> L.polyline(at, Object.assign({interactive:false}, o)).addTo(nlLayer);
     if (px || k !== 'C' || pts.length === 2){   // an open single line with a survey is on the map already
       put({color:'#fff', weight:w + (px ? 2 : 3), opacity:.9});
       if (k === 'C') put({color:c, weight:w, opacity: px ? .8 : .55});
       else { put({color:c, weight:w, opacity:.28}); put({color:c, weight:w, opacity:1, dashArray:NL_ST[k][2], lineCap:'butt'}); }
     }
-    L.polyline(at, {color:c, weight:px ? 7 : 14, opacity:0}).bindTooltip(`<b>${esc(p.name)}</b><br>${NL_ST[k][0]}`, {className:'swr-tip', sticky:true}).on('click', ()=> nlOpen(p)).addTo(nlLayer);
+    L.polyline(at, {color:c, weight:px ? 7 : 14, opacity:0}).bindTooltip(`<b>${esc(p.name)}</b><br>${NL_ST[k][0]}`, {className:'swr-tip', sticky:true}).on('click', ()=>{ nlMapNow = m; nlOpen(p); }).addTo(nlLayer);
   };
-  const named = new Set(); infraMapMarkerLayer.eachLayer(x=>{ if (x._im) named.add(x._im.code); }); if (wsOn) wsList().forEach(w=> named.add(w.at));
   nlData().forEach(p=>{
     if (p.parts) return p.parts.forEach(q=>{ const div = (mapStation(q.b) || mapStation(q.a) || {}).div || p.divs[0]; (/3rd|4th|quad/i.test(p.kind) ? [-3 * half - .5, 3 * half + .5] : [2 * half]).forEach(px=> line(q.pts, q.st, p, div, 2, px)); });
     p.stations.forEach((s, i)=>{
       const a = p.stations[i - 1], div = s.div || p.divs[0]; if (s.lat == null) return;
       if (i && a.lat != null) line(s.trk || [[a.lat, a.lon], [s.lat, s.lon]], s.st, p, div, 3, 0);
-      const id = s.code || s.name; if (z <= 10 || !infraMapActiveDivs.has(div) || named.has(s.code) || m._nlIds.has(id)) return; m._nlIds.add(id);
+      const id = s.code || s.name; if (!dots || z <= 10 || !divOn(div) || named.has(id.toUpperCase()) || m._nlIds.has(id)) return; m._nlIds.add(id);
       L.marker([s.lat, s.lon], {interactive:false, keyboard:false, zIndexOffset:-500, icon: L.divIcon({className:'', iconSize:[12,12], iconAnchor:[6,6], html:`<div class="nm-pstn"><span class="d"></span><span class="nm-pslabel">${esc(id)}${z >= 12 && s.code ? ' &middot; ' + esc(s.name) : ''}${z >= 13 ? `<br><span class="nm-ch">Km ${s.km}</span>` : ''}</span></div>`})}).addTo(nlLayer);
     });
   });
 }
+function nlDraw(){
+  const m = infraMapInstance; if (!m) return; const named = new Set();
+  infraMapMarkerLayer.eachLayer(x=>{ if (x._im) named.add(x._im.code); }); if (wsOn) wsList().forEach(w=> named.add(w.at));
+  if (!m._nl) m.on('zoomend', nlDraw);
+  nlPaint(m, nlOn, d=> infraMapActiveDivs.has(d), named, true);
+}
+function nlDrawCamping(){
+  if (!ccMap) return; if (!ccMap._nl) ccMap.on('zoomend', nlDrawCamping);
+  nlPaint(ccMap, nlCamping, d=> ccDiv === 'ALL' || d === ccDiv, new Set([...ccAt, ...mapStations().map(s=> s.code)]), !document.getElementById('ccMapQ').value.trim());
+}
+function nlLegend(row, on){
+  if (!on || !nlData().length) return '';
+  const dash = (l, k)=> row(`<svg class="nl-x" viewBox="0 0 22 3"><path d="M0 1.5h22" stroke="#334155" stroke-width="3" stroke-dasharray="${NL_ST[k][2]}"/></svg>`, l);
+  return '<h4 style="margin-top:8px;">New lines and doubling</h4>' + dash('Target 2026-27', 'T') + dash('Work in progress', 'W') + dash('Yet to start or proposed', 'B');
+}
+// Rows for the Layers menu of the Overview and Camping Coaches maps.
+function nlMenu(menu, map, get, set){
+  if (!nlData().length) return; menu.querySelectorAll('.nl-menu').forEach(x=> x.remove());
+  const d = document.createElement('div'); d.className = 'nl-menu'; d.innerHTML = `<div class="nm-lyr-h">Construction</div><label class="nm-lyr"><input type="checkbox" ${get() ? 'checked' : ''}> New lines and doubling</label><div class="nm-lyr-jumps"><button type="button">List of new lines and doubling</button></div>`;
+  d.querySelector('input').onchange = e=> set(e.target.checked); d.querySelector('button').onclick = ()=>{ menu.classList.remove('open'); nlMapNow = map(); nlListOpen(); };
+  menu.querySelector('.nm-lyr-styles').after(d);
+}
 function renderNlTools(){
   const box = document.getElementById('infraNl'); if (!box) return; const k = nlData().length;
   box.innerHTML = (k ? `<div class="nm-seg"><button type="button" id="nlToggle" class="${nlOn ? 'on' : ''}" aria-pressed="${nlOn}" title="${nlOn ? 'Hide' : 'Show'} on the map">New lines and doubling</button><button type="button" id="nlDetails">Details</button></div>` : '') + (wsOn ? '<div class="nm-seg"><button type="button" id="wsDetails">List of works</button></div>' : '');
-  if (k){ document.getElementById('nlToggle').onclick = ()=>{ nlOn = !nlOn; renderNlTools(); renderInfraMapLegend(); nlDraw(); infraMapStations(); }; document.getElementById('nlDetails').onclick = nlListOpen; }
+  if (k){ document.getElementById('nlToggle').onclick = ()=>{ nlOn = !nlOn; renderNlTools(); renderInfraMapLegend(); nlDraw(); infraMapStations(); }; document.getElementById('nlDetails').onclick = ()=>{ nlMapNow = infraMapInstance; nlListOpen(); }; }
   if (wsOn) document.getElementById('wsDetails').onclick = wsListOpen;
 }
 
@@ -9301,7 +9324,7 @@ function renderInfraMapLegend(){
   const row = (b, l)=> `<div class="nm-leg-row">${b}<span class="nm-leg-label">${l}</span></div>`, sym = (c, sq)=> `<span class="nm-leg-badge${sq?' square':''}" style="background:#334155;">${imGlyphSvg(c)}</span>`, dot = c=> `<span class="nm-leg-ring" style="border-color:${c}"></span>`;
   const col = (DATA.infraMap && DATA.infraMap.divColor) || {};
   const lgDiv = '<h4 style="margin-top:8px;">Division</h4><div class="nm-leg-row" style="flex-wrap:wrap;">' + ['MYS','SBC','UBL'].map(d=>`<span class="nm-leg-line" style="border-color:${col[d]||'#334155'}"></span><span class="nm-leg-label" style="margin-right:6px;">${d}</span>`).join('') + '</div>';
-  const dash = (l, k)=> row(`<svg class="nl-x" viewBox="0 0 22 3"><path d="M0 1.5h22" stroke="#334155" stroke-width="3"${k ? ` stroke-dasharray="${k}"` : ''}/></svg>`, l), nlLeg = nlOn && nlData().length ? '<h4 style="margin-top:8px;">New lines and doubling</h4>' + dash('Target 2026-27', NL_ST.T[2]) + dash('Work in progress', NL_ST.W[2]) + dash('Yet to start or proposed', NL_ST.B[2]) : '';
+  const nlLeg = nlLegend(row, nlOn);
   if (wsOn){
     const st = p=> `<span class="leg-st" style="--p:${p * 20}%"></span>`;
     box.innerHTML = `<button type="button" class="nm-leg-toggle" aria-expanded="${infraLegendOpen}">Legend ${infraLegendOpen ? '&#9662;' : '&#9652;'}</button>` + (infraLegendOpen ? '<div class="nm-leg-body">' + row(sym('siding'), 'Siding') + row(sym('resthouse'), 'Rest house') + '<h4 style="margin-top:8px;">Ring</h4>' + ['estimate','tender','start','progress','finishing'].map(k=> row(st(WS_POS[k][1]), WS_POS[k][0])).join('') + row('<span class="leg-held"></span>', 'Agency terminated') + lgDiv + nlLeg + '</div>' : '');
@@ -9897,7 +9920,7 @@ function openCampingImprestDrawer(div){
 function openCampingCoachDrawer(c, back){
   const d = ccData(), self = ()=> openCampingCoachDrawer(c, back), row = (l, o)=> [[`<b>${l}</b>`, esc(o.done || '—'), esc(o.due || '—'), ccTag(CC_STATE[o.state]) + (o.why ? `<small>${esc(o.why)}</small>` : '')]];
   let mach = null; try { mach = c.machine && DATA.progress ? openKnownMachine(c.machineOnMap || c.machine, ['Back to ' + c.coach, self]) : null; } catch(e){}
-  const facts = [['Division', DIV_LABEL[c.div] || c.div], ['Location', ccWhere(c) || 'Not filled'], ['Machine', ccOwner(c)], ['Year built', c.built || '—']];
+  const facts = [['Division', DIV_LABEL[c.div] || c.div], ['Location', (ccWhere(c) || 'Not filled') + (c.approxPlace ? ', approximate place on the map' : '')], ['Machine', ccOwner(c)], ['Year built', c.built || '—']];
   openDrawer(c.coach, (CC_POS[c.position] || CC_POS.unknown)[0], (back ? backBtn(back[0], back[1]) : '') + statRow(facts.map(f=>({l: f[0], v: esc(f[1])}))) +
     (mach ? `<button type="button" class="btn cc-mbtn" id="${clickLater(mach, 'cm')}">Open ${esc(c.machine)}</button>` : '') +
     dcard('Overhaul', '', dcTable([{h:'', w:'44px'}, {h:'Done', w:'1fr'}, {h:'Next due', w:'1fr'}, {h:'Position', w:'1.5fr'}], [[[`<b>TXR</b>`, esc(c.txr.done || '—'), '—', c.txr.done ? ccTag(['Recorded','good']) : ccTag(['Not recorded',''])]], row('IOH', c.ioh), row('POH', c.poh)])) +
@@ -9996,6 +10019,7 @@ function drawCampingStations(){ mapPlainStations(ccMap, ccAt, v=> ccDiv === 'ALL
 function drawCampingMarkers(){
   const d = ccData(), q = document.getElementById('ccMapQ').value.trim().toLowerCase(), at = {};
   ccLayer.clearLayers(); ccAt = new Set();
+  setTimeout(nlDrawCamping, 0);   // after the markers, so that their stations are not named twice
   d.coaches.filter(c=> c.lat != null && ccMatches(c) && (!q || [c.coach, c.machine, c.oldMachine, c.station, c.stationName].filter(Boolean).join(' ').toLowerCase().includes(q))).forEach(c=> (at[c.station] = at[c.station] || []).push(c));
   const groups = Object.values(at);
   if (!q && ccMap.getZoom() <= 7){
@@ -10036,6 +10060,7 @@ function renderCampingMap(){
   const b = document.getElementById('ccLayersBtn'), m = document.getElementById('ccLayersMenu'), f = document.getElementById('ccFsBtn'), w = document.getElementById('ccMapWrap');
   m.innerHTML = '<div class="nm-lyr-h">Map style</div><div class="nm-lyr-styles">' + Object.entries(INFRA_BASE).map(([k, v])=> `<label class="nm-lyr"><input type="radio" name="ccStyle" value="${k}" ${k === ccBaseKey ? 'checked' : ''}> ${v[0]}</label>`).join('') + '</div>';
   m.querySelectorAll('input').forEach(r=> r.addEventListener('change', ()=> setCampingBase(r.value)));
+  nlMenu(m, ()=> ccMap, ()=> nlCamping, v=>{ nlCamping = v; nlDrawCamping(); });
   b.addEventListener('click', e=>{ e.stopPropagation(); m.classList.toggle('open'); }); m.addEventListener('click', e=> e.stopPropagation()); document.addEventListener('click', ()=> m.classList.remove('open'));
   if (!document.fullscreenEnabled) f.style.display = 'none';
   f.addEventListener('click', ()=> document.fullscreenElement ? document.exitFullscreen() : w.requestFullscreen());
@@ -12867,10 +12892,16 @@ function divisionSummaryHtml(d, ms, nStations){
 // Division summaries sit at the centre of the division's track, nudged so
 // they don't cover the shared depots at Hubballi and Yesvantpur.
 const NM_SUM_NUDGE = {MYS:[0,0], SBC:[0.25,0.35], UBL:[-0.35,0.15]};
+// The lines under construction, drawn by nlPaint() as on the other maps.
+function nlDrawOverview(){
+  if (!nmMap) return; if (!nmMap._nl) nmMap.on('zoomend', nlDrawOverview);
+  nlPaint(nmMap, nlOverview, d=> activeDiv === 'ALL' || d === activeDiv, new Set([...Object.keys(NMDATA.stations), ...(NMDATA.allStations || []).map(s=> s.code)]), nmLayersOn.stations && !nmSearchQ);
+}
 function buildMarkers(){
   if (!markerLayer) return;
   markerLayer.clearLayers();
   allMarkers = [];
+  nlDrawOverview();
   const band = nmBand();
   if (band === 'net' && !nmSearchQ){
     NM_DIVS.forEach(d=>{
@@ -13051,6 +13082,7 @@ function renderSrdenJump(){
     <div class="nm-lyr-jumps">${keys.length ? keys.map(k=>{ const g = groups[k]; return `<button type="button" data-div="${esc(g.div)}" data-code="${esc(g.code)}"><span class="dot" style="background:${NMDATA.divColor[g.div]}"></span>${esc(g.div)} Sr.DEN/${esc(g.code)} (${g.count})</button>`; }).join('') : '<span class="hint">No Sr.DEN data in today\'s Daily Progress.</span>'}</div>
     <div class="nm-lyr-h">Jump to depot / workshop</div>
     <div class="nm-lyr-jumps">${depots.map(([c,s])=>`<button type="button" data-station="${esc(c)}"><span class="dot" style="background:#B45309"></span>${esc(c)} (${s.machines.length})</button>`).join('')}</div>`;
+  nlMenu(menu, ()=> nmMap, ()=> nlOverview, v=>{ nlOverview = v; renderLegend(); nlDrawOverview(); });
   menu.querySelectorAll('input[name="nmStyle"]').forEach(r=> r.addEventListener('change', ()=> setBasemap(r.value)));
   menu.querySelectorAll('[data-layer]').forEach(cb=> cb.addEventListener('change', ()=>{ nmLayersOn[cb.dataset.layer] = cb.checked; if (nmMap) applyFilters(); }));
   menu.querySelectorAll('[data-code]').forEach(b=> b.addEventListener('click', ()=>{ closeLayersMenu(); flyToSrden(b.dataset.div, b.dataset.code); }));
@@ -13087,7 +13119,7 @@ function renderLegend(){
       NM_DIVS.forEach(d=>{ html += `<span class="nm-leg-line" style="border-color:${NMDATA.divColor[d]}"></span><span class="nm-leg-label" style="margin-right:6px;">${esc(d)}</span>`; });
       html += '</div>';
     }
-    html += '</div>';
+    html += nlLegend((b, l)=> `<div class="nm-leg-row">${b}<span class="nm-leg-label">${l}</span></div>`, nlOverview) + '</div>';
   }
   box.innerHTML = html;
   box.querySelector('.nm-leg-toggle').addEventListener('click', ()=>{ nmLegendOpen = !nmLegendOpen; renderLegend(); });
@@ -13261,7 +13293,7 @@ function closeDrawer(){
   if (nmSelected){ nmSelected = null; if (nmMap) buildMarkers(); }
 }
 
-const CONF_LABEL = {surveyed:'RDPS-surveyed', confirmed:'Confirmed (non-RDPS source)', approximate:'Approximate'};
+const CONF_LABEL = {surveyed:'RDPS-surveyed', confirmed:'Confirmed (non-RDPS source)', approximate:'Approximate place'};
 
 // Added 13-Nov-2026 alongside the live networkMap payload
 // (sources/network_map.py): that live source (daily_positions) only

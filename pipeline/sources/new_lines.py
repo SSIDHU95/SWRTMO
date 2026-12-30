@@ -187,13 +187,51 @@ def opened_stations(payload):
 
 
 def places(built):
-    """{code: {...}} of every station of the new lines that has a place."""
+    """{code: {...}} of every station of the new lines that has a place. A station without a
+    code is found by its name in capitals, the only way it can be written in another sheet."""
     out = {}
     for line in (built or {}).get('lines') or []:
         for s in line['stations']:
-            if s['code'] and s['lat'] is not None:
-                out.setdefault(s['code'], dict(lat=s['lat'], lon=s['lon'], code=s['code'], div=line['divs'][0], approx=s['approx']))
+            if s['lat'] is not None:
+                key = s['code'] or re.sub(r'\s*\(H\)$', '', s['name']).upper()
+                out.setdefault(key, dict(lat=s['lat'], lon=s['lon'], code=key, name=s['name'], div=s.get('div') or line['divs'][0], approx=s['approx'], line=line['name']))
     return out
+
+
+def chain_routes(built):
+    """(chain index, station chainages) of the new lines, in the shape work_stretch.py uses for
+    the survey, so that the km worked in a construction stretch can be placed as well."""
+    index, stations = {}, {}
+    for line in (built or {}).get('lines') or []:
+        route, pts = 'New line ' + line['name'], []
+        for a, b in zip(line['stations'], line['stations'][1:]):
+            if a['lat'] is None or b['lat'] is None:
+                continue
+            way = _dense(b.get('trk') or [[a['lat'], a['lon']], [b['lat'], b['lon']]])
+            total, done = _length(way) or 1, 0.0
+            n = max(1, math.ceil((b['km'] - a['km']) / 0.2))
+            at = 0
+            for i in range(0 if not pts else 1, n + 1):       # a point every 200 m of chainage
+                want = total * i / n
+                while at < len(way) - 2 and done + _km(way[at], way[at + 1]) < want:
+                    done += _km(way[at], way[at + 1])
+                    at += 1
+                t = min(1.0, max(0.0, (want - done) / (_km(way[at], way[at + 1]) or 1)))
+                pts.append([round(way[at][0] + t * (way[at + 1][0] - way[at][0]), 6), round(way[at][1] + t * (way[at + 1][1] - way[at][1]), 6), round((a['km'] + (b['km'] - a['km']) * i / n) * 1000, 1)])
+        if len(pts) > 1:
+            index[route] = dict(div=line['divs'][0], pts=pts)
+            for s in line['stations']:
+                if s['code'] and s['lat'] is not None:
+                    stations.setdefault(s['code'], []).append(dict(route=route, ch=s['km'] * 1000))
+    return index, stations
+
+
+def light(built, thin):
+    """The same lines with fewer points, for the logins that have no other map."""
+    if not built:
+        return None
+    return dict(lines=[dict(x, stations=[dict(s, trk=thin(s['trk'])) if s.get('trk') else s for s in x['stations']]) for x in built['lines']],
+                doubling=[dict(w, parts=[dict(p, pts=thin(p['pts'])) for p in w['parts']]) for w in built['doubling']])
 
 
 def build(payload, layers):

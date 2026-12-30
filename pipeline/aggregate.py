@@ -745,6 +745,25 @@ def _fetch_depots_payload():
     return payload
 
 
+_NEW_LINES = None
+
+
+def _new_lines():
+    """Lines under construction and doubling (sources/new_lines.py), built once for the three
+    maps. {} if the sheets have none, or they cannot be read."""
+    global _NEW_LINES
+    if _NEW_LINES is None:
+        _NEW_LINES = {}
+        try:
+            _NEW_LINES = new_lines.build(_cached_payload(rdps_stations), _survey()['layers']) or {}
+            if _NEW_LINES:
+                log(f"New lines: {len(_NEW_LINES['lines'])} line(s), {len(_NEW_LINES['doubling'])} doubling work(s)"
+                    + (f", {len(_NEW_LINES['notDrawn'])} doubling stretch(es) not drawn" if _NEW_LINES['notDrawn'] else '') + '.')
+        except Exception as e:
+            log(f"WARN: new lines not used ({type(e).__name__}).")
+    return _NEW_LINES
+
+
 def extract_map_history():
     """Added 21-Dec-2026: the machine drawer's last 15 working Daily Progress
     records per machine (sources/daily_progress_history.py). Optional: if the
@@ -763,7 +782,7 @@ def extract_map_history():
     st_chain = {c.upper(): st.get('chainages') for c, st in (layers.get('stations') or {}).items()
                 if st.get('chainages')} if chain else None
     try:
-        hist = daily_progress_history.build_history(rows, chain, st_chain)
+        hist = daily_progress_history.build_history(rows, chain, st_chain, new_lines.chain_routes(_new_lines()) if _new_lines() else None)
     except Exception as e:
         log(f"WARN: daily_progress_history.build_history() failed ({e}) - 'mapHistory' omitted.")
         return None
@@ -800,7 +819,10 @@ def extract_network_map():
     depots_payload = _fetch_depots_payload()
     try:
         nm = network_map.build_network_map(None, positions_payload, srden_payload,
-                                           depots_payload, layers=survey['layers'])
+                                           depots_payload, layers=survey['layers'], lines=_new_lines() or None)
+        on_new = sum(len(s['machines']) for s in nm['stations'].values() if s.get('kind') == 'new_line')
+        if on_new:
+            log(f"Machines placed at stations of new lines: {on_new}.")
         if survey['source'] == 'saved':
             nm['surveyLayers'] = dict(source='saved copy', builtAt=survey['builtAt'])
         return nm
@@ -892,14 +914,7 @@ def extract_infra_map():
         log(f"WARN: could not read {_INFRA_SUPPLEMENT_FILE} ({e}) - 'infraMap' will still be built "
             f"from live data only (KPI figures fall back to the live, confirmed-incomplete "
             f"masterSummary; strikeouts/depot/RB-target sections omitted).")
-    lines = None
-    try:
-        lines = new_lines.build(_cached_payload(rdps_stations), survey['layers'])
-        if lines:
-            log(f"New lines: {len(lines['lines'])} line(s), {len(lines['doubling'])} doubling work(s)"
-                + (f", {len(lines['notDrawn'])} doubling stretch(es) not drawn" if lines['notDrawn'] else '') + '.')
-    except Exception as e:
-        log(f"WARN: new lines not used ({type(e).__name__}).")
+    lines = _new_lines()
     try:
         built = infra_map.build_infra_map(payload, rdps_by_div, supplement, layers=survey['layers'], new_places=new_lines.places(lines))
         if built and lines:

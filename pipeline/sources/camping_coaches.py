@@ -25,6 +25,7 @@ import re
 
 import pipeline_helpers as ph
 import supabase_client
+from sources import new_lines
 
 TABLE = "camping_coaches"
 INSPECTION_TABLE = "camping_inspections"
@@ -217,12 +218,16 @@ def _stations(network_map):
         codes.setdefault(s.get("code"), s)
         for m in s.get("machines") or []:
             machines.setdefault(machine_join_key(m.get("machine")), (m.get("machine"), s))
+    for code, s in new_lines.places(nm.get("newLines")).items():      # lines under construction
+        codes.setdefault(code, s)
     return codes, machines
 
 
 def _place(text, codes):
     """First station code of the text that is on the map, and the code as written."""
-    first = None
+    first, whole = None, re.sub(r"^AT ", "", _txt(text).upper())
+    if len(whole) > 5 and whole in codes:              # a station written with its full name
+        return whole, codes[whole]
     for tok in re.findall(r"[A-Z]{2,5}", _txt(text).upper()):
         if tok in ("NIL", "WITH", "THE"):
             continue
@@ -300,6 +305,8 @@ def build(coaches, inspections, network_map=None, today=None):
             c["place"] = written or ""
             if station:
                 c.update(station=station["code"], stationName=station.get("name") or "", lat=station["lat"], lon=station["lon"], how=how)
+                if station.get("approx") or station.get("kind") == "new_line" and station.get("confidence") == "approximate":
+                    c["approxPlace"] = True
             out.append(c)
             for k in keys:
                 by_key.setdefault(k, c)
@@ -377,4 +384,5 @@ def build(coaches, inspections, network_map=None, today=None):
     tracks = {d: [{"pts": simplify(s["pts"]), "dbl": bool(s.get("dbl"))} for s in segs if s.get("pts")] for d, segs in ((network_map or {}).get("tracksByDiv") or {}).items()}
     return {"asOf": as_on.strftime("%d.%m.%Y"), "coaches": out, "months": months, "monthly": monthly, "inspectionOnly": unmatched,
             "condemned": {"asOf": (coaches.get("condemned") or {}).get("asOf"), "rows": condemned}, "requirement": coaches.get("requirement"),
-            "sheetSummary": coaches.get("summaries") or [], "issues": issues, "tracksByDiv": tracks, "divColor": (network_map or {}).get("divColor") or {}}
+            "sheetSummary": coaches.get("summaries") or [], "issues": issues, "tracksByDiv": tracks, "divColor": (network_map or {}).get("divColor") or {},
+            "newLines": new_lines.light((network_map or {}).get("newLines"), simplify)}

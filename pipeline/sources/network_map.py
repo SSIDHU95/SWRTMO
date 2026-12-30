@@ -142,6 +142,7 @@ from . import daily_progress_srden
 from . import track_network
 from . import work_stretch
 from . import depot_locations
+from . import new_lines
 
 # ---------------------------------------------------------------------
 # Static reference tables -- copied verbatim from the last baked
@@ -649,7 +650,7 @@ def build_survey_layers(rdps_rows, stations_by_div=None):
 
 
 def build_network_map(rdps_rows, positions_payload, srden_payload=None, depots_payload=None,
-                      layers=None):
+                      layers=None, lines=None):
     """Pure function: combines already-fetched `rdps_points` rows (as
     rdps_points.fetch_rows() returns them), an already-fetched
     `daily_positions` payload (as daily_positions.fetch_payload()
@@ -707,6 +708,11 @@ def build_network_map(rdps_rows, positions_payload, srden_payload=None, depots_p
     # the module docstring's "DEPOTS FROM THE OFFICE'S OWN SHEET").
     sheet_depots = depot_locations.extract_depots(depots_payload)['depots']
     stations_geo = merge_supplement_stations(stations_geo, sheet_depots)
+    # Stations of lines under construction (`lines`, from sources/new_lines.py), only where
+    # nothing else is known. No division: the station takes the one of the machine placed there.
+    for code, info in new_lines.places(lines).items():
+        stations_geo.setdefault(code, dict(lat=info['lat'], lon=info['lon'], code=code, div=None, name=info['name'], kind='new_line',
+                                           confidence='approximate' if info['approx'] else 'confirmed', source=f"Station of the new line {info['line']}"))
     tracks_by_div = layers['tracksByDiv']
 
     positions = daily_positions.extract_positions(positions_payload)
@@ -755,6 +761,8 @@ def build_network_map(rdps_rows, positions_payload, srden_payload=None, depots_p
                 div=(found_info.get('div') or div), confidence=found_info['confidence'],
                 kind=found_info['kind'], depotLabel=found_info.get('depotLabel'),
                 machines=[]))
+            if found_info['kind'] == 'new_line':
+                st['name'] = found_info['name']
             st['machines'].append(entry)
         else:
             entry['reason'] = 'no_code' if not stabled_at else 'station_not_found'
@@ -765,10 +773,11 @@ def build_network_map(rdps_rows, positions_payload, srden_payload=None, depots_p
     # download failed (no chainage index in the saved copy) -- never guessed.
     chain_index = layers.get('chainIndex')
     if chain_index:
+        new_chain = new_lines.chain_routes(lines) if lines else None
         st_chain = {c.upper(): st.get('chainages') for c, st in layers['stations'].items() if st.get('chainages')}
         for st in stations_out.values():
             for m in st['machines']:
-                m['work'] = work_stretch.locate_work(m, chain_index, st_chain)
+                m['work'] = work_stretch.locate_work(m, chain_index, st_chain, new_chain)
 
     all_entries = [m for st in stations_out.values() for m in st['machines']] + unmatched
     as_of_date = positions.get('asOfDate')
@@ -784,6 +793,7 @@ def build_network_map(rdps_rows, positions_payload, srden_payload=None, depots_p
         divName=_div_names(sheet_depots),
         typeGroup=TYPE_GROUP,
         kpi=_compute_kpi(stations_out, unmatched, as_of_date),
+        newLines=lines,
         # Added 21-Dec-2026 (user: "whenever I zoom in, if there is a nearby
         # station, even if the machine is not stabled there, I should be able
         # to see it"): every RDPS-surveyed station, for the map's zoomed-in

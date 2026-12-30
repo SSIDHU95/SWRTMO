@@ -151,7 +151,18 @@ def _extract(pts, a, b):
     return lines
 
 
-def locate_work(machine, chain_index, st_chain):
+def locate_work(machine, chain_index, st_chain, new_lines=None):
+    """locate_on() on the survey first. If that gives no stretch, the lines under construction
+    are tried: `new_lines` is (chain index, station chainages) from new_lines.chain_routes()."""
+    out = locate_on(machine, chain_index, st_chain)
+    if new_lines and out['kind'] != 'section':
+        other = locate_on(machine, *new_lines)
+        if other['kind'] == 'section':
+            return dict(other, line='line under construction')
+    return out
+
+
+def locate_on(machine, chain_index, st_chain):
     """-> {"kind": "section"|"yard"|"none", ...} for one Daily Progress row."""
     block = str(machine.get('block') or machine.get('blockSection') or '')
     linetxt = block + ' ' + str(machine.get('line') or machine.get('majorSection') or '')

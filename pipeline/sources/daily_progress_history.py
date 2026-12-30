@@ -35,7 +35,7 @@ def fetch_rows(today=None):
                                       params=f"&tab_date=gte.{since}", order="tab_date.desc")
 
 
-def build_history(rows, chain_index=None, st_chain=None):
+def build_history(rows, chain_index=None, st_chain=None, new_lines=None):
     """rows: [{"tab_date": "2026-12-20", "payload": {...}}, ...] (any order)."""
     days = []
     per_machine = {}
@@ -57,7 +57,7 @@ def build_history(rows, chain_index=None, st_chain=None):
                 if m.get(f) is not None:
                     rec[f] = m[f]
             if chain_index and st_chain:
-                w = work_stretch.locate_work(rec, chain_index, st_chain)
+                w = work_stretch.locate_work(rec, chain_index, st_chain, new_lines)
                 if w.get('kind') == 'section':
                     w['pts'] = [[[round(p[0], 5), round(p[1], 5)] for p in line] for line in w['pts']]
                 rec['work'] = w
