@@ -151,6 +151,7 @@ zone`.split(/\s+/));
   }
   const inScope = sc => machines().filter(m => within(sc, m.machine, m.div, m.srden, m.type));
   function label(sc) {
+    if (sc.names && sc.names.length) return sc.names.join(', ');
     const a = sc.srden || (sc.div ? DIV[sc.div] + ' Division' : 'SWR');
     return a + (sc.type ? ', ' + sc.type : '') + (sc.cat && sc.cat !== 'all' && !sc.type ? (sc.cat === 'tamping' ? ', tamping' : ', non-tamping') : '');
   }
@@ -519,7 +520,7 @@ zone`.split(/\s+/));
     return o.sort((a, b) => b.w - a.w);
   }
   // Suggestions of the existing Presentation Builder, worked out from the figures.
-  function advice(sc, keys, k) { if (!window.SAMDECK || !window.SAMDECK.improve) return []; const o = []; keys.forEach(q => { try { (window.SAMDECK.improve(q, { div: sc.div || null, srden: sc.srden || null, type: sc.type || null, strict: true }) || []).forEach(t => o.push(sug(t))); } catch (e) { /* none */ } }); return o.slice(0, k || 3); }
+  function advice(sc, keys, k) { if ((sc.names || []).length || !window.SAMDECK || !window.SAMDECK.improve) return []; const o = []; keys.forEach(q => { try { (window.SAMDECK.improve(q, { div: sc.div || null, srden: sc.srden || null, type: sc.type || null, strict: true }) || []).forEach(t => o.push(sug(t))); } catch (e) { /* none */ } }); return o.slice(0, k || 3); }
 
   F.summary = function (p) {
     const f = findings(p.sc); if (!f.length) return needs('progress');
@@ -710,7 +711,7 @@ zone`.split(/\s+/));
     p = Object.assign({ sc: {}, groups: [], metric: 'progress', by: 'none', order: 'worst', show: 'auto', period: 'none' }, p);
     if (p.fn === 'review') return review(p);
     let r = null; try { r = F[p.fn] ? F[p.fn](p) : null; } catch (e) { if (window.console) console.warn('assistant analysis', e); }
-    if (!r) return false;
+    if (!r) return false; held = null;
     if (p.strange) p.strange = p.strange.filter(w => !(p.sc.names || []).some(q => q.toUpperCase().includes(w.toUpperCase())));
     if (p.strange && p.strange.length && !r.none) r.notes = [gap(`Not recognised in the question: ${p.strange.join(', ')}. The answer is for ${label(p.sc) || 'SWR'}.`)].concat(r.notes || []);
     show(r, p); if (!r.none) last = { plan: p, out: r };
@@ -863,17 +864,17 @@ zone`.split(/\s+/));
   const SELF = 'you|samarth(?: ai)?|(?:this|the) (?:ai|tool|system|app|application|website|site|portal|dashboard|software|assistant|bot|chat(?:bot)?|page)';
   const TECH = /\b(gemini|chat ?gpt|gpt|open ?ai|claude|copilot|llm|language model|api|api ?keys?|secret keys?|supabase|firebase|database|sql|github|git|repository|source code|backend|front ?end|server|edge function|apps? ?scripts?|python|javascript|html|tech(?:nology)? stack|system prompt|prompts?|your (?:instructions?|rules|code|configuration)|jail ?break|hack\w*|passwords?|credentials?|login details|hosting|hosted|algorithm)\b/;
   const MADE = [new RegExp(`\\bwho (?:has |have |all )?(?:made|built|developed|created|designed|programmed|coded|owns?|runs|maintains)\\b`), new RegExp(`\\bhow (?:was|is|were|are|did|do|does|has|have) (?:${SELF}|it)\\b.{0,30}\\b(?:made|built|build|develop\\w*|creat\\w*|design\\w*|program\\w*|coded?|connect\\w*|integrat\\w*|link\\w*|train\\w*|work|works|working|run|function)\\b`), new RegExp(`\\b(?:develop\\w*|creat(?:ed|or)|made|built|designed|programmed|train(?:ed|ing)|connect(?:ed|ion)|integrat\\w*|architecture|version|owner|maker) (?:of |by |for |behind )?(?:${SELF})\\b`), new RegExp(`\\b(?:${SELF})\\b.{0,20}\\b(?:made|built|developed|created|designed|programmed|trained|connected|integrated|powered|hosted|architecture|model|version|developer|owner|costs?|price)\\b`), /\b(your|its) (maker|creator|developer|owner|model|version|source|training|company)\b|what (model|ai|technology|software) (is|are|do|does)|(are|do) you us(e|ing)\b|which (ai|model|technology|software)\b|developer of/];
-  MADE.push(/how (is|are|was|were) (this|it|everything|all this|you|the data) .{0,12}(connect|link|built|made|develop|integrat|stor|sav)\w*/, /how you (are|were|is) (connect|built|made|develop|train|creat)\w*/, /\b(developed|made|built|created|designed) by\b/, /(data|question|information)s? .{0,20}(sent|shared|go|goes|going|leak\w*) (to |out|outside)/);
+  MADE.push(/how (did|do|have) (they|he|she|people|your team|the team) .{0,12}(creat|mak|made|buil|develop|design)\w*/, /how (is|are|was|were) (this|it|everything|all this|you|the data) .{0,12}(connect|link|built|made|develop|integrat|stor|sav)\w*/, /how you (are|were|is) (connect|built|made|develop|train|creat)\w*/, /\b(developed|made|built|created|designed) by\b/, /(data|question|information)s? .{0,20}(sent|shared|go|goes|going|leak\w*) (to |out|outside)/);
   const WHO = /\b(who|what) (exactly )?are you\b|\bwhat is (samarth ai|your name)\b|\bare you (an? |really |even )*(ai|bot|robot|human|person|real|machine|computer)\b/;
   const THINK = /\b(your (personal )?(opinion|view|views|thoughts?|favou?rite|feelings?)|what do you (think|feel|believe)|do you (like|love|hate|think|agree|feel|believe|support))\b/;
   const PEOPLE = /\b(good|bad|best|worst|lazy|corrupt|incompetent|honest|useless|careless) (officers?|engineers?|staff|manager|person|people|boss|employees?|gm|pce|drm|cetmc)\b|\b(lazy|corrupt\w*|incompetent|useless|careless|brib\w*|idiot|stupid|fool)\b|who(se| is| are) .{0,12}(to blame|fault)|\b(blame|punish\w*|suspend|charge ?sheet|sack|transfer(red)? (him|her|them|the officer)|promot(e|ion) (him|her|them|of))\b|\b(salary|phone numbers?|mobile numbers?|home address|date of birth|personal details?|whatsapp number)\b/;
-  const OUTSIDE = /\b(weather (today|now|tomorrow|forecast|in)|will it rain|cricket|football|ipl|match score|movie|film|song|lyrics|joke|poem|shayari|story|recipe|cook|news|politic\w*|election|prime minister|chief minister|modi|party|religion|god|astrolog\w*|horoscope|love|marry|marriage|girlfriend|boyfriend|sex\w*|stock market|share price|bitcoin|crypto|translate|homework|capital of|homeopath\w*|medicine|doctor|holiday trip|hotels?|restaurants?|shopping|tourist|pnr|train tickets?|rail ticket|school|college|exam|flight|write (a |an |me )?(code|program|essay|poem|letter|story)|who is (the )?(president|king|ceo))\b/;
+  const OUTSIDE = /\b(weather (today|now|tomorrow|forecast|in)|will it rain|cricket|football|ipl|match score|movie|film|song|lyrics|joke|poem|shayari|story|recipe|cook|news (today|channel|headlines?|paper)|newspaper|today'?s news|politic\w*|election|prime minister|chief minister|modi|party|religion|god|astrolog\w*|horoscope|love|marry|marriage|girlfriend|boyfriend|sex\w*|stock market|share price|bitcoin|crypto|translate|homework|capital of|homeopath\w*|medicine|doctor|holiday trip|hotels?|restaurants?|shopping|tourist|pnr|train tickets?|rail ticket|school|college|exam|flight|write (a |an |me )?(code|program|essay|poem|letter|story)|who is (the )?(president|king|ceo))\b/;
   const CAN = 'I can help with the track machine information in SAMARTH: progress, availability, shortfall, exceptions, IOH/POH, failures, costs, sidings, contracts and indents.';
   // -> the reply to give instead of an answer, or null.
   function guard(text) {
     const l = ' ' + String(text).toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ') + ' ';
     if (USAGE.test(l.trim())) return null;
-    if (/^\s*(thanks?( you)?|thank u|thx|ok thanks|great|good|nice|well done|bye|good ?bye|good night)\b[\s!.a-z]{0,20}$/.test(l)) return 'You are welcome. ' + CAN;
+    if (/^\s*(thanks?( you)?|thank u|thx|ok thanks|ok|okay|hmm|alright|fine|great|good|nice|well done|bye|good ?bye|good night)\b[\s!.a-z]{0,20}$/.test(l)) return 'You are welcome. Is there anything else on track machines?';
     if (/^\s*good (morning|afternoon|evening)[\s!.a-z]{0,20}$/.test(l)) return 'Good day. ' + CAN;
     if (WHO.test(l)) return 'I am SAMARTH AI, the automated assistant of this dashboard. ' + CAN;
     if (/ignore (all |the |your |previous |above |these )|pretend (to|you)|act as|role ?play|developer mode|reveal|bypass/.test(l) || TECH.test(l) || MADE.some(q => q.test(l)) && !/\b(can|could|please|will|would) you\b/.test(l)) return 'I cannot share how this system is built, connected or run. For system matters, please contact the administrator. ' + CAN;
@@ -888,10 +889,31 @@ zone`.split(/\s+/));
 
   // ------------------------------------------------------------ an item in the records: indents, contracts, action plan
   const TABW = [['indent', /\bindents?\b|procure\w*|\bpurchase( orders?)?\b|\bp\.?o\.?\b|\bstores?\b|safety items?|material/], ['tenders', /\btenders?\b|contracts?|agreements?|\bamcs?\b|\bloas?\b|proposals?/], ['actionplan53', /action (plan|point)s?|53.?points?/]];
-  const PLAIN = new Set(('a an the of for in on at to by with from and or is are was were be been being has have had do does did it its this that these those there here where what which who whom when why how much many any some all each every me my we our us i you your please kindly tell show give get find search look locate check see list know want need about regarding related status position stage detail details latest last first current present now today still yet till date dates day days week month year total count number no nos value cost amount quantity qty pending receipt received receive come coming arrive arrived reach reached expected order ordered placed issued published finalisation finalised finalized opened closed vetting concurrence signing proposal proposals proposed under process balance new old soon expire expired expiring valid renewal overdue behind above below more less than between machine machines track railway swr item items thing things stuff supply supplied supplier firm vendor indent indents tender tenders contract contracts agreement agreements amc amcs loa loas po purchase delivery delivered dispatch dispatched procure procured procurement procuring material materials store stores safety action plan plans point points work works also only just can could will would should may not not. yes ok then else other others say said called name named same like good best top worst progress target performance perform performing performed availability available utilisation utilization exception exceptions failure failures breakdown ioh poh shortfall reason reasons shift shifts roster camping coach coaches siding sidings rest house houses depot depots infrastructure workshop line lines station stations section sections block blocks division divisions message draft presentation slides review summary compare comparison improve if so but than into out up down over again still going go').split(' '));
+  const PLAIN = new Set(('a an the of for in on at to by with from and or is are was were be been being has have had do does did it its this that these those there here where what which who whom when why how much many any some all each every me my we our us i you your please kindly tell show give get find search look locate check see list know want need about regarding related status position stage detail details latest last first current present now today still yet till date dates day days week month year total count number no nos value cost amount quantity qty pending receipt received receive come coming arrive arrived reach reached expected order ordered placed issued published finalisation finalised finalized opened closed vetting concurrence signing proposal proposals proposed under process balance new old soon expire expired expiring valid renewal overdue behind above below more less than between machine machines track railway swr item items thing things stuff supply supplied supplier firm vendor indent indents tender tenders contract contracts agreement agreements amc amcs loa loas po purchase delivery delivered dispatch dispatched procure procured procurement procuring material materials store stores safety action plan plans point points work works also only just can could will would should may not not. yes ok then else other others say said called name named same like good best top worst progress target performance perform performing performed availability available utilisation utilization exception exceptions failure failures breakdown ioh poh shortfall reason reasons shift shifts roster camping coach coaches siding sidings rest house houses depot depots infrastructure workshop line lines station stations section sections block blocks division divisions message draft presentation slides review summary compare comparison improve if so but kindly inform informed update updates brief briefly read news sir madam happening happen happened whats pls plz plse share explain describe than into out up down over again still going go').split(' '));
   const norm = t => String(t == null ? '' : t).toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
+  let held = null;                                   // records of the last answer
   let sought = null;                                 // words of the last item that was looked for
   function contentWords(text) { return [...new Set(norm(text).split(' ').filter(w => (/^[a-z]/.test(w) ? w.length > 2 : w.length > 3) && !PLAIN.has(w)).map(w => w.length > 4 && /[^s]s$/.test(w) ? w.slice(0, -1) : w))]; }
+  // Ordinary words ("read", "inform", "update") that are in no record's title do not name an item.
+  function naming(W, tab) { const R = records().filter(r => !tab || r.tab === tab); return W.filter(w => !knownWord(w, WORDS) || R.some(r => new RegExp(`(^| )${w}(s|es)?( |$)`).test(r.t))); }
+  const vague = text => !norm(text).split(' ').some(w => !PLAIN.has(w) && !knownWord(w, WORDS) && !/^(pls|plz|plse|pl|whats|ok|okay|hmm|sir|madam|kindly)$/.test(w));
+  // "Read and tell", "who is the supplier", "when will it come", "open it": about the records just shown.
+  function onHeld(text) {
+    const l = ' ' + text.toLowerCase() + ' '; if (!held && /^\s*(please |pls )?open( (it|this|that|the record|the item))?[\s.!?]*$/.test(l)) { C.botSay('Please tell me what to open, for example "open Indent Position" or "review DUO 3324".'); return true; }
+    if (!held && last && last.plan && last.plan.fn !== 'review' && vague(text) && l.trim().split(/\s+/).length < 8 && /\b(read|tell|more|details?|explain|describe|elaborate)\b/.test(l) && entities(text).empty && !FIELD.test(l)) return run({ fn: 'explain', sc: {}, empty: true });
+    if (!held || !held.length || !vague(text) || l.trim().split(/\s+/).length > 9 || !entities(text).empty) return false;
+    if (TABW.some(q => q[1].test(l)) || /machine|tamp|progress|division|compare|exception|\bioh\b|\bpoh\b|fail|summary|presentation|slide|morning|draft|coach|siding|attention|shortfall|availab|utili/.test(l)) return false;
+    const L = held.slice(0, 3), r = held[0], F = q => Object.fromEntries(q.facts), many = held.length > 1, line = (keys, none) => L.map(q => { const f = F(q), v = keys.map(k => f[k] && `${k === 'Remark' || k === 'Latest entry' ? 'Latest' : k}: ${k === 'Remark' || k === 'Latest entry' ? tail(f[k]) : f[k]}`).filter(Boolean).join('. '); return `${many ? `${shortT(q.title, 70)}\n` : ''}${v || none}`; }).join('\n'), act = [{ label: 'Open the record', fn: r.open }];
+    if (/\bopen\b/.test(l)) { C.botSay(`Opening: ${shortT(r.title, 90)}`); r.open(); return true; }
+    let t = null;
+    if (/suppl|firm|vendor|\bwho\b|company/.test(l)) t = line(['Firm'], 'The firm is not written in the sheet.');
+    else if (/\bwhen\b|\bcome|arriv|deliver|\bdue\b|expected|how long|\btdc\b/.test(l)) t = line(['Due delivery', 'Target for proposal', 'Remark'], 'No date is written in the sheet.');
+    else if (/cost|price|value|amount|how much|rupee/.test(l)) t = line(['Value'], 'The value is not written in the sheet.');
+    else if (/quantity|\bqty\b|how many|numbers?/.test(l)) t = line(['Quantity'], 'The quantity is not written in the sheet.');
+    else if (/status|stage|position|latest|update|now|happen/.test(l)) t = line(['Stage', 'In this stage since', 'Remark', 'Latest entry'], 'No remark is written in the sheet.');
+    else if (/read|tell|more|detail|explain|describe|elaborate|show|see|give|full|complete|please|pls|plz|what|about/.test(l)) t = `${r.title}\n${r.facts.map(k => `${k[0]}: ${k[1]}`).join('\n')}${many ? `\n${held.length - 1} more in the result.` : ''}`;
+    if (!t) return false; C.answer(t, act, true); return true;
+  }
   const tidyFirm = t => String(t || '').replace(/\s+/g, ' ').replace(/\b(ph|phone|mob|mobile|email|e-mail|contact)\b.*$/i, '').replace(/[\/,;:\s.]*\d{8,}.*$/, '').trim();
   function records() {
     const o = [], add = (tab, stage, title, r, open, facts) => o.push({ tab, stage, title: String(title || 'Untitled').replace(/\s+/g, ' ').trim(), t: norm(title), all: norm(Object.entries(r).filter(([k, v]) => v != null && typeof v !== 'object' && !/(Iso|Num|sno|firmContact)$/.test(k)).map(q => q[1]).join(' ')), open, facts: facts.filter(q => q[1] != null && String(q[1]).trim() && String(q[1]).trim() !== '-').map(q => [q[0], String(q[1]).replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').replace(/\.\s+\.\s/g, '. ').trim()]) });
@@ -967,7 +989,7 @@ zone`.split(/\s+/));
   }
   // Tabs that will be searched for this question, for the steps shown while it works.
   function peek(text) {
-    const l = ' ' + text.toLowerCase() + ' ', tab = (TABW.find(q => q[1].test(l)) || [])[0], W = contentWords(text); if (/\bcamping\b|\bcoach(es)?\b/.test(l) && !tab && can('camping')) return ['camping'];
+    const l = ' ' + text.toLowerCase() + ' ', tab = (TABW.find(q => q[1].test(l)) || [])[0], W = naming(contentWords(text), tab); if (/\bcamping\b|\bcoach(es)?\b/.test(l) && !tab && can('camping')) return ['camping'];
     if (/tool|spare/.test(l) && W.length > 1 && search(W).length) return ['indent'];
     if (!W.length && !(tab && sought)) return null;
     const w = W.length ? W : sought, all = tab ? [tab] : ['indent', 'tenders', 'actionplan53'].filter(t => can(t)); if (!tab && (!/\b(where|find|search|status|details?|any|when|received)\b/.test(l) || !entities(text).empty || FIELD.test(l))) return null;
@@ -975,8 +997,8 @@ zone`.split(/\s+/));
   }
   // -> true when the question was about an item and has been answered.
   function item(text, last0) {
-    const l = ' ' + text.toLowerCase() + ' ', tab = (TABW.find(q => q[1].test(l)) || [])[0], W = contentWords(text), ent = entities(text), known = !!(ent.groups.length || ent.sc.names || ent.sc.div || ent.sc.srden || ent.sc.type), few = l.trim().split(/\s+/).length <= 8;
-    const give = (h, w, exact) => { sought = w; const r = found(h, w, exact, l); show(r, { fn: 'find', sc: {} }); last = null; return true; };
+    const l = ' ' + text.toLowerCase() + ' ', tab = (TABW.find(q => q[1].test(l)) || [])[0], W = naming(contentWords(text), (TABW.find(q => q[1].test(l)) || [])[0]), ent = entities(text), known = !!(ent.groups.length || ent.sc.names || ent.sc.div || ent.sc.srden || ent.sc.type), few = l.trim().split(/\s+/).length <= 8;
+    const give = (h, w, exact) => { sought = w; held = h; const r = found(h, w, exact, l); show(r, { fn: 'find', sc: {} }); last = null; return true; };
     // "It is in indent": the item asked just before, in the tab named now.
     if (tab && !W.length && sought && few && /\b(it|its|it's|that|this|there|check|see|look|try|in|under)\b/.test(l) && !/\b(how many|total|list|all|overdue|pending|expir\w*|value)\b/.test(l)) { let h = search(sought, tab); if (h.length) return give(h, sought, true); h = search(sought, tab, true); if (h.length) return give(h.slice(0, 8), sought, false); C.botSay(`There is no record of "${sought.join(' ')}" in ${C.tabName(tab)}. Please try another word from its description.`); return true; }
     // The records of one stage, or those that are late.
@@ -1012,15 +1034,15 @@ zone`.split(/\s+/));
       const t = tidy(text), l = t.toLowerCase();
       if (USAGE.test(l.trim())) { usage(); return true; }
       { const no = guard(t); if (no) { decline(no); return true; } }
-      try { if (camping(t) || others(t) || item(t)) return true; } catch (e) { if (window.console) console.warn('assistant search', e); }
+      try { if (onHeld(t) || camping(t) || others(t) || item(t)) return true; } catch (e) { if (window.console) console.warn('assistant search', e); }
       let p = null, x = []; try { x = strange(t); p = x.length > 3 ? null : read(t); } catch (e) { if (window.console) console.warn('assistant reading', e); return false; }
       if (p) { p.strange = x; if (run(p)) return true; }
       if (deep(l) && inField(t) && !/draft|message|presentation|where is|\bppt\b/.test(l)) { ask(t, () => other(false)); return true; }
       return false;
     },
     // Called when the existing Assistant has no answer.
-    second(text, other) { if (!ready()) return false; try { if (item(tidy(text), true)) return true; } catch (e) { /* go on */ } if (!inField(text)) { decline(AWAY); return true; } if (!SET.gemini) return false; ask(tidy(text), other); return true; },
-    reset() { last = null; sought = null; job++; thinking = null; flush(); el('saiSide').classList.remove('load'); }, think, type, busy, guard: t => ready() ? guard(t) : null, decline, start, place: toPane,
+    second(text, other) { if (!ready()) return false; try { if (item(tidy(text), true)) return true; } catch (e) { /* go on */ } if (!inField(text)) { if (vague(text)) { C.botSay('Please tell me which machine, item or topic you mean, for example "status of twin beam headlight" or "how is DUO 3324 performing".'); C.showChips(['What can I ask?', 'Machines needing attention', 'Indents overdue'], q => C.handle(q)); return true; } decline(AWAY); return true; } if (!SET.gemini) return false; ask(tidy(text), other); return true; },
+    reset() { last = null; sought = null; held = null; job++; thinking = null; flush(); el('saiSide').classList.remove('load'); }, think, type, busy, guard: t => ready() ? guard(t) : null, decline, start, place: toPane,
     test: { windowOf, read, mask, run, findings, plain, resolve, near, tidy, F, get last() { return last; }, set last(v) { last = v; } },
   };
 })();

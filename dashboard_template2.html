@@ -14300,7 +14300,7 @@ window.NM = { closeDrawer, initMap, focusStation, setData: function(d){
   function pack(){ return (typeof DATA !== 'undefined' && DATA && DATA.assistant) ? DATA.assistant : null; }
   function packAllowed(tab){ return (typeof tabAllowed !== 'function') || tabAllowed(tab); }
   function packNoAccess(tab){ botSay(`That information is on the ${PACK_TAB[tab]||tab} tab, which isn't switched on for your login.`); }
-  function botAnswer(text, actions){
+  function botAnswer(text, actions, inChat){
     const wrap = document.createElement('div');
     wrap.className = 'sam-draftwrap';
     const box = document.createElement('div');
@@ -14321,8 +14321,8 @@ window.NM = { closeDrawer, initMap, focusStation, setData: function(d){
       wrap.appendChild(bar);
     }
     const L = String(text).split('\n').filter(q=> q.trim());
-    if (L.length <= 4 && window.SAM_AI && window.SAM_AI.type) window.SAM_AI.type(box, text);
-    if (L.length > 4 && window.SAM_AI && window.SAM_AI.place){ botSay(/:$/.test(L[0].trim()) ? L.slice(0, 3).join('\n') : L[0]); elMsgs.appendChild(wrap); window.SAM_AI.place(wrap); return; }
+    if ((inChat || L.length <= 4) && window.SAM_AI && window.SAM_AI.type) window.SAM_AI.type(box, text);
+    if (!inChat && L.length > 4 && window.SAM_AI && window.SAM_AI.place){ botSay(/:$/.test(L[0].trim()) ? L.slice(0, 3).join('\n') : L[0]); elMsgs.appendChild(wrap); window.SAM_AI.place(wrap); return; }
     elMsgs.appendChild(wrap);
     scrollMsgs();
   }
