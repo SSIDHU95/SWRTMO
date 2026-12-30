@@ -1,0 +1,716 @@
+// SAMARTH Assistant: analysis and presentation layer (30-Dec-2026)
+//
+// Works beside the existing Assistant (index.html), which stays complete without this file.
+//   1. read()      understands analytical questions with fixed rules, and follow-up questions.
+//   2. ask()       for the rest: sends a masked question to the server function `assistant-ai`,
+//                  which asks Google Gemini for a plan. Names, codes and figures are replaced by
+//                  tokens first, and any word outside the ordinary word list is hidden. No
+//                  railway figure, record or name leaves the site.
+//   3. run()       works out the answer here, with the same functions and figures as the tabs
+//                  (PMX, SFRAW, EXC_KPI_TYPES, SAMDECK ...), only from tabs this login may see.
+//   4. show()      draws it with the dashboard's own charts, tables and drawers.
+//
+// SWITCHES
+//   on: false      the Assistant is exactly as it was before this file
+//   gemini: false  the new analysis stays, nothing is sent to Google
+window.SAMARTH_AI = { on: true, gemini: true };
+
+window.SAM_AI = (function () {
+  'use strict';
+  const SET = window.SAMARTH_AI;
+  // The functions Gemini may choose from, and the only values each field may take. Used by the page
+  // and by the server function: anything else in a reply is thrown away.
+  const PLAN = {
+    fn: ['attention', 'compare', 'rank', 'reasons', 'rootcause', 'trend', 'yoy', 'failures', 'anomalies', 'machine', 'summary', 'recommend', 'review', 'explain', 'topic', 'unclear'],
+    metric: ['progress', 'availability', 'utilisation', 'downdays', 'exceptions', 'failures', 'overhaul', 'unitcost', 'all'],
+    by: ['machine', 'type', 'division', 'srden', 'none'],
+    order: ['worst', 'best', 'none'],
+    cat: ['tamping', 'nontamping', 'all'],
+    period: ['latest', 'thismonth', 'lastmonth', 'monthly', 'year', 'lastyear', 'none'],
+    show: ['auto', 'table', 'chart', 'number'],
+    purpose: ['cetmc', 'pce', 'division', 'monthly', 'exceptions', 'utilisation', 'board', 'none'],
+    detail: ['brief', 'detailed', 'none'],
+    topic: ['progress', 'shortfall', 'exceptions', 'fleet', 'doubleshift', 'actionplan53', 'unitcost', 'infra', 'tenders', 'indent', 'camping', 'history', 'overview', 'none'],
+  };
+  const TOKEN = /^\[(?:[DSTMP][1-6]|[NXY])\]$/;
+  function cleanPlan(p) {
+    if (!p || typeof p !== 'object' || !PLAN.fn.includes(p.fn)) return null;
+    const out = { fn: p.fn };
+    Object.keys(PLAN).forEach(k => { if (k !== 'fn') out[k] = PLAN[k].includes(p[k]) ? p[k] : (k === 'show' ? 'auto' : k === 'metric' || k === 'cat' ? 'all' : 'none'); });
+    out.top = Number.isInteger(p.top) && p.top > 0 && p.top <= 25 ? p.top : null;
+    out.scope = (Array.isArray(p.scope) ? p.scope : []).filter(t => typeof t === 'string' && /^\[[DSTMP][1-6]\]$/.test(t)).slice(0, 6);
+    out.follow = p.follow === true;
+    return out;
+  }
+  // A word may leave the site only if it is an ordinary word of this list, in any of its usual endings.
+  function knownWord(w, V) {
+    if (V.has(w)) return true;
+    const cut = [[/'s$/, ''], [/s$/, ''], [/es$/, ''], [/ies$/, 'y'], [/ed$/, ''], [/ed$/, 'e'], [/ied$/, 'y'], [/ing$/, ''], [/ing$/, 'e'], [/(.)\1(ed|ing)$/, '$1'], [/ly$/, ''], [/er$/, ''], [/er$/, 'e'], [/est$/, ''], [/est$/, 'e']];
+    return cut.some(([re, to]) => re.test(w) && V.has(w.replace(re, to)));
+  }
+  // '' if the masked question may be sent, otherwise the reason.
+  function whyNotSafe(text, V) {
+    if (typeof text !== 'string' || !text.trim() || text.length > 320) return 'length';
+    const parts = text.trim().split(/\s+/);
+    let hidden = 0;
+    for (const p of parts) {
+      const w = p.replace(/^[("']+|[)"',.?!;:]+$/g, '');
+      if (!w || TOKEN.test(w)) { if (w === '[X]') hidden++; continue; }
+      if (/^\d{1,2}$/.test(w)) continue;
+      if (!/^[a-z]+(?:'[a-z]+)?$/.test(w) || !knownWord(w, V)) return 'word';
+    }
+    return hidden > 2 || hidden > parts.length / 3 ? 'unknown' : '';
+  }
+
+  // Ordinary words that may leave the site. Same list on the page and in the server function.
+  const WORDS = new Set(`a abnormal about above absolute accept accepted according account achieve achievement across action action's active activity actual add adequate
+adjust advance advice affect after again against age ago agree ahead alarm all allot allotment allow almost alone along already also although always
+am among amount an analyse analysis analyst analytical analyze and annual anomaly another answer any anything apart appear apply approve april are
+area aren't around arrange arrive as ask assess assessment at attend attention august automatic avail availability available average avoid aware away
+back bad badly balance bar bars based basis be bear became because become been before begin behind being below best better between big block board
+both bottom break breakdown brief bring broad build bullet burst but by calculate calendar call came camping can can't cannot card case category cause
+ce central ceo certain chance change chart charts check chief choose clear clearly close cn coach coaches collect column combine come comment
+commission commissioning committee common company compare comparison complete completion component concentrate concern concise conclude conclusion
+condition consider consistent constant construction contain continue contract contractor contribute contribution control correct cost costliest costly
+could count course cover cpoh create crew critical crore cross csv cumulative current daily damage dashboard data date day dead deal december decide
+decision deck decline decrease defect deficiency deficit define degree delay deliver demand den depend deploy deployed deployment depot depute deputy
+describe detail detailed deteriorate develop deviate deviation did didn't differ difference different difficult direct direction director discuss
+discussion display distribute distribution divide division divisional divisionwise do does doesn't doing don't done donut double doubt down downtime
+draft draw drawer drill driver drop due duration during dy each earlier early easily east easy effect effective efficiency efficient effort either
+electrical else emerge emphasis enable end engine engineer engineering enough ensure entire equal error especially estimate even event ever every
+everything evidence evident exact examine example exceed excellent except exception executive exist expect expensive experience expiring explain
+explanation extend extent extra extreme face fact factor fail failure fair fall far fast fatigue fault february few figure fill final finance
+financial find finding fine finish first fiscal five fix fleet focus follow for force forecast form former forward found four frequent frequently from
+front full further future fy gain gap general get give given gm go goal going good grade gradual graph great group grow growth had half halt hand
+handle happen hard has have having he head health heavy hello help her here hi high highest highlight him his history hold home hour house how how's
+however hydraulic i idea identify idle if image immediate immediately impact implement important improve improvement in include incomplete increase
+indent independent indicate indicator individual inefficient information infrastructure initial inspect inspection instead insufficient intend
+interest into investigate involve ioh iohpoh iohs irpsm is isn't issue it it's item its january job join july june jurisdiction just keep key
+kilometer kilometre kind kindly km know known kpi kpis lack lag lagging lakh large last late later latest lead leading learn least leave left length
+less let level lie life light like likely limit line list little loa local locate location long longer look lose losing loss lost lot low lower lowest
+machine machine's machinery machinewise made main mainly maintain maintenance major majority make making man manage management manager manner manpower
+many map march mark matter maximum may maybe me mean measure mechanical median meet meeting member mention message method middle might minimum minor
+minus minute miss missing mode moderate monitor month monthly monthwise more morning most mostly move movement mtd much must my name narrow near
+nearly necessary need negative neither never new next night nine no non none nor norm normal north not note nothing notice november now number
+observation observe occur october of off offer office officer official often ok okay old on once one ongoing only open operate operation operational
+opinion opportunity or order organisation organization other otherwise our out outlier outliers output outside outstanding over overall overdue
+overhaul overview own page part particular particularly past pattern pce pending people per percent percentage perform performance performer period
+permit persist person pick picture pie place plan planning please pls plus plz pneumatic poh pohs point points poor poorest poorly portion position
+positive possible power powerpoint ppt pptx present presentation preserve prevent previous primary principal prior prioritise prioritize priority
+probable probably problem procedure process procure produce productive productivity profile progress project proper properly proportion proposal
+propose prove provide pull purchase purpose put quality quantity quarter quarterly question quick quickly quite railway raise range rank ranking rapid
+rate ratio reach reached read ready real really reason receive recent recently recommend recommendation record recover recovery recur recurrence
+recurring reduce reduction refer reflect regard regarding region regular regularly related relative release relevant reliable remain remaining remark
+remember remind remove repair repeat repeated repeatedly replace report representation request require requirement resolve resource respect respective
+respond responsibility responsible rest result resume return review right rise risk role root roster round run running rupees rvnl ryp safe safety
+same sanction satisfactory say scale schedule scope score second section see seem select send senior separate september serious serve service set
+seven several severe shall share sharp sharply she shift short shortage shortcoming shortfall should show side siding sign significant significantly
+similar simple since single site situation six size slide slight slightly slip slow small smooth so software some something soon sort source south
+spare speak special specific specify spend split sr staff stage stalled stand standard start state statement status stay steady step still stock stop
+store straight strategy strength stress strong structure study sudden suddenly suffer sufficient suggest suggestion suitable sum summarise summarize
+summary supervise supervisor supply support sure surprise swr system tab table take taking talk tamping target task team technical tell ten tend
+tender than thank thanks that the their them themselves then there therefore these they thing think third this those though three through throughout
+time timeline tip tmc tmo to today together tomorrow too took top topic total touch toward track train transit travel treat trend trouble true try
+turn turnout turnover twice two txr type typewise typical under underlying underperform underperforming understand undertake unit until unusual
+unusually up upcoming update upon upper urgent urgently us use used useful usual utilisation utilise utilization utilize value variance variation
+various vary verify versus very via view visible visit volume vs wait want warning was waste way we weak weakness weather week weekly weekwise well
+went were west what what's whatever when where whether which while who who's whole whom whose why wide will wise wish with within without won won't
+wonder word work worker working workload workshop worse worsen worst worth would write wrong wrt year yearly yes yesterday yet you your yoy ytd zero
+zone`.split(/\s+/));
+  let C = null;                       // tools of the existing Assistant (window.SAM_CORE)
+  let last = null;                    // last plan and answer, for follow-up questions
+  let quietUntil = 0;                 // no request until then (limit reached or not reachable)
+  const seen = new Map();             // plans of this visit
+
+  // ------------------------------------------------------------ small tools
+  const DIV = { UBL: 'Hubballi', SBC: 'Bengaluru', MYS: 'Mysuru' }, DIVS = ['UBL', 'SBC', 'MYS'];
+  const MON = ['apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec', 'jan', 'feb', 'mar'];
+  const MONL = { apr: 'Apr', may: 'May', jun: 'Jun', jul: 'Jul', aug: 'Aug', sep: 'Sep', oct: 'Oct', nov: 'Nov', dec: 'Dec', jan: 'Jan', feb: 'Feb', mar: 'Mar' };
+  const h = s => esc(s == null ? '' : String(s));
+  const n = (v, d) => v == null || !isFinite(v) ? '—' : Number(v).toLocaleString('en-IN', { maximumFractionDigits: d == null ? (Math.abs(v) >= 100 ? 0 : 1) : d });
+  const pc = p => p == null || !isFinite(p) ? '—' : (Math.round(p * 1000) / 10).toFixed(1) + '%';
+  const sg = v => v == null || !isFinite(v) ? '—' : (v >= 0 ? '+' : '−') + Math.abs(Math.round(v * 10) / 10).toFixed(1) + '%';
+  const sum = (a, f) => a.reduce((t, x) => t + (Number(f(x)) || 0), 0);
+  const can = t => C.allowed(t);
+  const X = () => (typeof PMX === 'function' ? PMX() : null);
+  const S = () => C.shortfall();
+  const plural = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
+  const isare = k => k === 1 ? 'is' : 'are';
+  const mkey = s => (typeof machineKeyJs === 'function' ? machineKeyJs(s) : C.packKey(s));
+  const machines = () => (DATA.progress || {}).machines || [];
+  const units = u => u === 'T/O' ? 'turnouts' : u === 'Km' ? 'km' : (u || '');
+
+  // Where a machine works now, as in Progress vs Target.
+  function place(name) { const x = X(), m = x && x.machines[name]; return (m && m.placement) || {}; }
+  function within(sc, name, div, srden, type) {
+    const m = typeof findMachineByName === 'function' ? findMachineByName(name) : name, r = m && machines().find(q => q.machine === m), p = m ? place(m) : {};
+    return (!sc.div || (p.div || div || (r || {}).div) === sc.div) && (!sc.srden || (p.key || srden) === sc.srden) &&
+      (!sc.type || (r ? r.type : String(type || '').toUpperCase()) === sc.type) && (!sc.cat || sc.cat === 'all' || (r ? r.tamping === (sc.cat === 'tamping' ? 'Tamping' : 'Non-Tamping') : true)) &&
+      (!sc.names || sc.names.includes(m));
+  }
+  const inScope = sc => machines().filter(m => within(sc, m.machine, m.div, m.srden, m.type));
+  function label(sc) {
+    const a = sc.srden || (sc.div ? DIV[sc.div] + ' Division' : 'SWR');
+    return a + (sc.type ? ', ' + sc.type : '') + (sc.cat && sc.cat !== 'all' && !sc.type ? (sc.cat === 'tamping' ? ', tamping' : ', non-tamping') : '');
+  }
+  // The machine's main measure against its target to date, as in Progress vs Target.
+  function achieved(sc) {
+    const x = X(); if (!x) return [];
+    return inScope(sc).map(m => {
+      const e = x.machines[m.machine] || {}, ms = (e.measures || []).find(q => q.main) || (e.measures || [])[0];
+      return ms && ms.p != null && ms.t ? { name: m.machine, type: m.type, div: (e.placement || {}).div || m.div, srden: (e.placement || {}).key || '', p: ms.p, a: ms.a, t: ms.t, unit: ms.unit, status: m.status } : null;
+    }).filter(Boolean);
+  }
+  const working = r => /active/i.test(r.status || '');
+  const lostRows = sc => { const s = S(); return s ? s.machineShortfall.filter(m => !m.noType && within(sc, m.matchedMachine || m.name, m.div, m.srden, m.type)) : []; };
+  // Availability and utilisation as the Reason for Shortfall tab gives them: the sheet's own figure for a
+  // division, for SWR and for a machine type; the sheet's formula on summed days for any other selection.
+  function sheetRow(sc, l) {
+    const s = S(), only = !sc.names && (!sc.cat || sc.cat === 'all'); if (!s || !only) return null;
+    if (sc.srden && !sc.type) return s.srdenRollup.find(q => q.srden === sc.srden) || null;
+    if (sc.type && !sc.div && !sc.srden) { const t = [...new Set(l.map(m => m.type))], q = t.length === 1 && s.typeRollup.find(z => z.type === t[0]); return q && q.machineCount === l.length ? q : null; }
+    return null;
+  }
+  function util(sc) { const l = lostRows(sc), q = sheetRow(sc, l); if (q) return q.pctUtilisation == null ? null : q.pctUtilisation / 100; const d = sum(l, m => m.mcAvailableDays); return d ? sum(l, m => m.blockGranted) / d : null; }
+  function avail(sc) {
+    const l = lostRows(sc), q = sheetRow(sc, l), s = S(); if (q) return q.pctMachineAvailability == null ? null : q.pctMachineAvailability / 100;
+    if (s && !sc.srden && !sc.type && !sc.names && (!sc.cat || sc.cat === 'all')) { const v = ((s.availability.rows.find(z => new RegExp('^' + (sc.div || 'total'), 'i').test(z.division || '')) || {}).pctAvailability); if (v != null) return v <= 1.5 ? v : v / 100; }
+    const d = sum(l, m => m.totalDays); return d ? sum(l, m => m.mcAvailableDays) / d : null;
+  }
+  // The dashboard's own total for a selection (km for tamping, or one machine type), if it has one.
+  function official(sc) {
+    const x = X(), s = x && !sc.names && x.scopes[sc.srden || (sc.div ? 'W:' + sc.div : 'fleet')]; if (!s) return null;
+    if (sc.type) return s.tamping.types.concat((s.nonTamping || {}).types || []).find(q => q.type === sc.type && q.main && q.p != null) || null;
+    return sc.cat === 'nontamping' ? null : s.tamping.km || null;
+  }
+  const period = () => String((S() || {}).asOf || 'its whole period').replace(/^\s*period\s*:?\s*/i, '').replace(/\bDAYS\b/, 'days');
+  function reasons(list) {
+    const div = new Set(SFRAW_DIV_CATS.map(c => c[0]));
+    const r = SFRAW_CATS_ALL.map(c => ({ key: c[0], label: c[1], side: div.has(c[0]) ? 'Division' : 'Machine', days: sum(list, m => m[c[0]]) })).filter(q => q.days > 0).sort((a, b) => b.days - a.days);
+    const t = sum(r, q => q.days); r.forEach(q => q.share = q.days / t); return { rows: r, total: t };
+  }
+  // Exceptions and overhaul by the division written in their own sheet, as on their tabs.
+  const own = (sc, l, name, div) => sc.srden || !sc.div ? null : l.filter(e => div(e) === sc.div && within(Object.assign({}, sc, { div: null }), name(e), null, null, null));
+  const openExc = sc => { const l = (DATA.exceptions || {}).latest || []; if (sc.srden && !sc.names && !sc.type) return exceptionsForSrden(sc.srden); return own(sc, l, e => e.Machine, e => e.Division) || l.filter(e => within(sc, e.Machine, e.Division, e.SrDEN, null)); };
+  const excDay = () => (DATA.exceptions || {}).latestDayLabel || 'the latest day';
+  const overhaul = sc => { const c = ((DATA.fleet || {}).iohPohSchedule || {}).currentYear; const l = c ? c.events || [] : []; return own(sc, l, e => e.machine, e => e.division) || l.filter(e => within(sc, e.machine, e.division, e.srden, null)); };
+  // Failure register (TMC), this year and the same dates of last year.
+  function failRows(sc, back) {
+    const d = DATA.failureHistory; if (!d) return [];
+    const y = d.years.slice(-1 - (back || 0))[0], cut = fhCutoff(), ix = fhIndex();
+    return fhTmc(y).filter(r => { const q = fhDay(r); return !back || !q || q[1] <= cut; }).filter(r => { const m = ix.get(r); return within(sc, (m && m.machine) || r.machine, m && m.div, null, m && m.type); })
+      .map(r => { const m = ix.get(r); return { machine: (m && m.machine) || r.machine, cat: r.cat || 'Not stated', days: Number(r.days) || 0, date: r.date }; });
+  }
+  // Months of the year with progress; the current, incomplete month is marked.
+  function months(sc, unit) {
+    const rows = inScope(sc).filter(m => (m.unit || '') === unit), o = typeMonthOpts(rows, unit), out = [];
+    MON.forEach(k => { const i = o.keys.indexOf(k), v = o.actuals[i], st = chMonthState(k); if (v != null && st !== 'future') out.push({ k, label: MONL[k], v, open: st === 'open', target: o.targets[i], rows }); });
+    return out;
+  }
+  // The unit in which a scope can be added up: km for tamping, otherwise only within one type.
+  function unitOf(sc) {
+    if (!sc.type) return { sc: Object.assign({}, sc, { cat: 'tamping' }), unit: 'Km', what: 'tamping km' };
+    const m = inScope(sc).find(q => q.unit); return { sc, unit: m ? m.unit : '', what: `${sc.type} progress in ${units(m && m.unit)}` };
+  }
+
+  // ------------------------------------------------------------ answer parts
+  const rec = t => ({ k: 'Recorded', t }), cal = t => ({ k: 'Calculated', t }), inf = t => ({ k: 'Inference', t }), sug = t => ({ k: 'Suggestion', t }), gap = t => ({ k: 'Not enough data', t });
+  const mlink = name => ({ m: name });
+  const needs = tab => ({ none: true, title: 'Not available for your login', notes: [gap(`This is on the ${C.tabName(tab)} tab, which is not switched on for your login.`)], tabs: [] });
+  const lowest = (l, f) => l.slice().sort((a, b) => f(a) - f(b));
+
+  // ------------------------------------------------------------ analysis
+  const F = {};
+
+  F.attention = function (p) {
+    const sc = p.sc, hit = {}, used = [];
+    const add = (name, why, w, days) => { const k = (typeof findMachineByName === 'function' && findMachineByName(name)) || name; const o = hit[k] = hit[k] || { name: k, why: [], days: 0 }; if (!o.why.includes(why)) { o.why.push(why); } o.days = Math.max(o.days, days || 0); };
+    if (can('exceptions')) {
+      used.push('an exception open for more than 7 days');
+      openExc(sc).forEach(e => { if (e.Type !== 'commissioning' && (e.DaysUnder || 0) > 7) add(e.Machine, `${e.CategoryLabel || e.Category}, ${e.DaysUnder} days`, 1, e.DaysUnder); });
+    }
+    if (can('fleet')) { used.push('overdue for release from IOH/POH'); overhaul(sc).filter(e => e.status === 'Overdue for Release').forEach(e => add(e.machine, `Overdue for release for ${e.type}${e.overdueMonths ? `, ${plural(e.overdueMonths, 'month')}` : ''}`, 1)); }
+    if (can('progress')) { used.push('among the lowest quarter against target'); const a = achieved(sc).filter(working); lowest(a, r => r.p).slice(0, Math.ceil(a.length / 4)).filter(r => r.p < 1).forEach(r => add(r.name, `${pc(r.p)} of target`, 1)); }
+    if (can('shortfall')) { used.push('among the lowest quarter in block utilisation'); const u = lostRows(sc).filter(m => m.pctUtilisation != null); lowest(u, m => m.pctUtilisation).slice(0, Math.ceil(u.length / 4)).forEach(m => add(m.matchedMachine || m.name, `Utilisation ${n(m.pctUtilisation, 1)}%`, 1)); }
+    if (can('history') && DATA.failureHistory) {
+      used.push('among the ten machines with most days lost in failures this year'); const b = {}; failRows(sc).forEach(r => { b[r.machine] = b[r.machine] || { d: 0, c: 0 }; b[r.machine].d += r.days; b[r.machine].c++; });
+      Object.entries(b).sort((x, y) => y[1].d - x[1].d).slice(0, 10).filter(q => q[1].d > 0).forEach(([m, q]) => add(m, `${plural(q.c, 'failure')}, ${n(q.d)} days lost this year`, 1));
+    }
+    if (!used.length) return needs('exceptions');
+    const all = Object.values(hit).sort((a, b) => b.why.length - a.why.length || b.days - a.days), list = all.slice(0, p.top || 8), many = all.filter(q => q.why.length > 1);
+    if (!all.length) return { title: `Machines needing attention: ${label(sc)}`, notes: [cal('No machine meets any of the conditions checked.')], tabs: ['exceptions', 'progress'] };
+    return {
+      title: `Machines needing attention first: ${label(sc)}`, lead: `${many.length} of ${all.length} flagged machines have more than one concern.`,
+      table: { head: ['Machine', 'Concerns', 'What is recorded'], rows: list.map(q => [mlink(q.name), q.why.length, q.why.join('; ')]), num: [1] },
+      notes: [cal(`Order: number of concerns, then days. Conditions: ${used.join('; ')}.`)].concat(p.brief ? [] : advice(sc, ['exceptions', 'fleet'], 1)), tabs: ['exceptions', 'fleet', 'progress'], more: all.length - list.length,
+      lines: list.slice(0, 6).map(q => `${q.name}: ${q.why.join('; ')}`), ask: [['Reasons for the first one', { fn: 'machine', sc: { names: [list[0].name] } }]],
+    };
+  };
+
+  F.compare = function (p) {
+    const groups = (p.groups && p.groups.length > 1 ? p.groups : p.by === 'srden' ? C.jurKeys().filter(k => /Sr\.DEN/.test(k)).map(k => ({ label: k, sc: { srden: k, cat: p.sc.cat } })) : p.by === 'type' ? null : DIVS.map(d => ({ label: DIV[d], sc: Object.assign({}, p.sc, { div: d, srden: null }) })));
+    if (!groups) return F.rank(Object.assign({}, p, { by: 'type' }));
+    const M = [], x = X(), same = groups.every(g => g.sc.type), one = groups.every(g => g.sc.names);
+    if (can('progress') && x) {
+      if (same || one || p.sc.type) M.push(['Progress', g => { const q = official(g.sc); if (q && g.sc.type) return q.p; const l = achieved(g.sc), u = new Set(l.map(r => r.unit)); return u.size === 1 && sum(l, r => r.t) ? sum(l, r => r.a) / sum(l, r => r.t) : null; }, pc, 1]);
+      else M.push(['Tamping progress', g => { const s = x.scopes[g.sc.srden || 'W:' + g.sc.div]; return s && s.tamping.km ? s.tamping.km.p : null; }, pc, 1]);
+      // Machines assessed and on target as counted on the Progress tab; for a type, its working machines.
+      const count = g => { const q = !g.sc.type && !g.sc.cat && x.scopes[g.sc.srden || 'W:' + g.sc.div]; if (q) { const N = (q.tamping.machinesN || 0) + ((q.nonTamping || {}).machinesN || 0); return [N - (q.tamping.machinesOn || 0) - ((q.nonTamping || {}).machinesOn || 0), N]; } const l = achieved(g.sc).filter(working); return [l.filter(r => r.p < 1).length, l.length]; };
+      if (!one) M.push(['Behind target', g => { const c = count(g); return c[1] ? c[0] / c[1] : null; }, (v, g) => count(g).join(' of '), -1]);
+    }
+    if (can('shortfall') && S()) { M.push(['Availability', g => avail(g.sc), pc, 1]); M.push(['Utilisation', g => util(g.sc), pc, 1]); }
+    if (can('exceptions')) M.push(['Open exceptions', g => openExc(g.sc).length, v => n(v, 0), 0]);
+    if (can('fleet') && !one) M.push(['Overdue for release', g => overhaul(g.sc).filter(e => e.status === 'Overdue for Release').length, v => n(v, 0), 0]);
+    if (can('history') && DATA.failureHistory) M.push(['Failure days this year', g => sum(failRows(g.sc), r => r.days), v => n(v, 0), 0]);
+    if (!M.length) return needs('progress');
+    const val = groups.map(g => M.map(m => m[1](g))), notes = [];
+    M.forEach((m, i) => {
+      if (!m[3]) return; const o = groups.map((g, j) => ({ g, v: val[j][i] })).filter(q => q.v != null).sort((a, b) => (b.v - a.v) * m[3]); if (o.length < 2) return;
+      const d = Math.abs(o[0].v - o[o.length - 1].v) * 100; if (d < 1) return;
+      if (notes.length < 4) notes.push(cal(m[0] === 'Behind target' ? `Share of machines behind target: lowest in ${o[0].g.label} (${pc(o[0].v)}), highest in ${o[o.length - 1].g.label} (${pc(o[o.length - 1].v)}).` : `${m[0]}: highest ${o[0].g.label} (${pc(o[0].v)}), lowest ${o[o.length - 1].g.label} (${pc(o[o.length - 1].v)}), a gap of ${n(d, 1)} percentage point${n(d, 1) === '1' ? '' : 's'}.`));
+    });
+    const c = groups.map((g, j) => ({ l: g.label, v: val[j][0] })).filter(q => q.v != null && ['Progress', 'Tamping progress'].includes(M[0][0]));
+    const weak = c.length > 1 ? lowest(c, q => q.v)[0] : null, wg = weak && groups.find(g => g.label === weak.l);
+    if (wg && can('shortfall')) { const r = reasons(lostRows(wg.sc)).rows[0]; if (r) notes.push(rec(`${weak.l}: the largest recorded reason for lost days is ${r.label} (${n(r.days, 0)} days, ${pc(r.share)} of its lost days).`)); }
+    return {
+      title: `Comparison: ${groups.length > 4 ? 'Sr.DEN jurisdictions' : groups.map(g => g.label).join(', ')}`, lead: can('progress') && x ? `${x.periodLabel}. By where each machine works now.` : '',
+      chart: c.length > 1 && p.show !== 'table' ? { type: 'bar', labels: c.map(q => q.l), data: c.map(q => q.v * 100), unit: '%', name: M[0][0] } : null,
+      table: { head: [''].concat(M.map(m => m[0])), rows: groups.map((g, j) => [g.sc.names ? mlink(g.label) : g.label].concat(M.map((m, i) => val[j][i] == null ? '—' : m[2](val[j][i], g)))), num: M.map((_, i) => i + 1) },
+      notes, tabs: ['progress', 'shortfall', 'exceptions'], ask: wg ? [[`Why is ${weak.l} lowest?`, { fn: 'rootcause', sc: wg.sc }]] : [],
+      lines: notes.map(q => q.t),
+    };
+  };
+
+  F.rank = function (p) {
+    const sc = p.sc, best = p.order === 'best', by = p.by === 'none' ? 'machine' : p.by, top = p.top || (by === 'machine' ? 5 : 20), what = { availability: 'Availability', utilisation: 'Block utilisation', downdays: 'Lost days', failures: 'Failure days', exceptions: 'Days under exception', progress: 'Achievement against target' };
+    const metric = what[p.metric] ? p.metric : 'progress', tab = { progress: 'progress', availability: 'shortfall', utilisation: 'shortfall', downdays: 'shortfall', failures: 'history', exceptions: 'exceptions' }[metric];
+    if (!can(tab)) return needs(tab);
+    const more = metric === 'downdays' || metric === 'failures' || metric === 'exceptions';     // here a high value is the poor one
+    let rows = [], head, unitNote = '';
+    if (by === 'machine') {
+      if (metric === 'progress') { rows = achieved(sc).filter(r => working(r) || p.all).map(r => ({ l: mlink(r.name), v: r.p, s: pc(r.p), x: [`${n(r.a)} of ${n(r.t)} ${units(r.unit)}`, r.type, r.srden || DIV[r.div] || ''] })); head = ['Machine', 'Achieved', 'Output', 'Type', 'Works in']; }
+      else if (tab === 'shortfall') { rows = lostRows(sc).map(m => ({ l: mlink(m.matchedMachine || m.name), v: metric === 'downdays' ? m.totalDownDays : metric === 'availability' ? m.pctMachineAvailability : m.pctUtilisation, x: [n(m.pctMachineAvailability, 1) + '%', n(m.pctUtilisation, 1) + '%', n(m.totalDownDays, 0), (reasons([m]).rows[0] || {}).label || '—'] })).filter(r => r.v != null); head = ['Machine', 'Availability', 'Utilisation', 'Lost days', 'Largest reason']; }
+      else if (metric === 'failures') { const b = {}; failRows(sc).forEach(r => { const o = b[r.machine] = b[r.machine] || { d: 0, c: 0, k: {} }; o.d += r.days; o.c++; o.k[r.cat] = (o.k[r.cat] || 0) + 1; }); rows = Object.entries(b).map(([m, o]) => ({ l: mlink(m), v: o.d, x: [o.c, n(o.d), Object.entries(o.k).sort((q, w) => w[1] - q[1])[0][0]] })); head = ['Machine', 'Failures', 'Days lost', 'Most often']; }
+      else { rows = openExc(sc).filter(e => e.DaysUnder != null).map(e => ({ l: mlink(e.Machine), v: e.DaysUnder, x: [e.DaysUnder, e.CategoryLabel || e.Category, e.Location || '—'] })); head = ['Machine', 'Days', 'Exception', 'Place']; }
+    } else {
+      const gs = by === 'type' ? [...new Set(inScope(sc).map(m => m.type))].map(t => ({ l: t, sc: Object.assign({}, sc, { type: t }) })) : by === 'division' ? DIVS.map(d => ({ l: DIV[d], sc: Object.assign({}, sc, { div: d }) })) : C.jurKeys().filter(k => /Sr\.DEN/.test(k) && (!sc.div || k.startsWith(sc.div))).map(k => ({ l: k, sc: Object.assign({}, sc, { srden: k }) }));
+      const x = X();
+      gs.forEach(g => {
+        let v = null, s = '', q = [];
+        if (metric === 'progress') {
+          const st = x && x.scopes[by === 'type' ? (sc.srden || (sc.div ? 'W:' + sc.div : 'fleet')) : g.sc.srden || 'W:' + g.sc.div]; if (!st) return;
+          const t = by === 'type' ? st.tamping.types.concat((st.nonTamping || {}).types || []).filter(z => z.type === g.l && z.main)[0] : st.tamping.km; if (!t || t.p == null) return;
+          v = t.p; q = [t.pText, `${n(t.a)} of ${n(t.t)} ${units(t.unit || 'Km')}`]; if (by !== 'type') unitNote = 'Tamping progress in km, as different units cannot be added.';
+        } else if (tab === 'shortfall') { const l = lostRows(g.sc); if (!l.length) return; v = metric === 'downdays' ? sum(l, m => m.totalDownDays) : metric === 'availability' ? avail(g.sc) : util(g.sc); q = [pc(avail(g.sc)), pc(util(g.sc)), n(sum(l, m => m.totalDownDays), 0)]; }
+        else if (metric === 'failures') { const l = failRows(g.sc); v = sum(l, r => r.days); q = [l.length, n(v)]; }
+        else { const l = openExc(g.sc); v = l.length; q = [l.length]; }
+        if (v != null) rows.push({ l: g.l, v, x: q });
+      });
+      const h0 = { type: 'Type', division: 'Division', srden: 'Sr.DEN' }[by]; head = [h0].concat(metric === 'progress' ? ['Achieved', 'Output'] : tab === 'shortfall' ? ['Availability', 'Utilisation', 'Lost days'] : metric === 'failures' ? ['Failures', 'Days lost'] : ['Open exceptions']);
+    }
+    rows.sort((a, b) => (best !== more ? b.v - a.v : a.v - b.v)); const t = rows.slice(0, top);
+    if (!t.length) return { title: `${what[metric]}: ${label(sc)}`, notes: [gap('No machine with this figure in the present selection.')], tabs: [tab] };
+    if (metric === 'progress' && by === 'machine') t.forEach(r => r.x.unshift(r.s));
+    const nm = r => r.l.m || r.l, isPct = ['progress'].includes(metric), k = isPct || (by !== 'machine' && (metric === 'availability' || metric === 'utilisation')) ? 100 : 1, u = ['progress', 'availability', 'utilisation'].includes(metric) ? '%' : metric === 'exceptions' && by !== 'machine' ? '' : ' days';
+    const notes = []; if (unitNote) notes.push(cal(unitNote));
+    if (rows.length > 4 && u === '%') { const m = lowest(rows, r => r.v)[Math.floor(rows.length / 2)].v; notes.push(cal(`${rows.length} compared; the middle value is ${n(m * k, 1)}%.`)); }
+    if (metric === 'progress' && by === 'machine' && !best && can('shortfall')) { const r = reasons(lostRows(Object.assign({}, sc, { names: t.map(q => nm(q)) }))).rows; if (r[0]) notes.push(rec(`For these machines the largest recorded reasons for lost days are ${r.slice(0, 3).map(q => `${q.label} (${n(q.days, 0)} days)`).join(', ')}.`)); }
+    if (tab === 'shortfall') notes.push(rec(`Period of the sheet: ${period() || 'not stated'}.`));
+    return {
+      title: `${what[metric]}, ${best ? 'best' : more ? 'highest' : 'lowest'} ${t.length}: ${label(sc)}`, lead: metric === 'progress' ? `${X().periodLabel}, against target to date.` : metric === 'exceptions' ? `As on ${excDay()}.` : '',
+      chart: p.show !== 'table' && t.length > 1 ? { type: 'bar', labels: t.map(nm), data: t.map(r => r.v * k), unit: u.trim() === '%' ? '%' : '', name: what[metric] } : null,
+      table: { head, rows: t.map(r => [r.l].concat(r.x)), num: [1, 2] }, notes, tabs: [tab], more: rows.length - t.length, lines: t.slice(0, 6).map(r => `${nm(r)}: ${r.x[0]}${typeof r.x[1] === 'string' ? ` (${r.x[1]})` : ''}`),
+      ask: by === 'machine' ? [[`Why ${nm(t[0])}?`, { fn: 'machine', sc: { names: [nm(t[0])] } }]] : [],
+    };
+  };
+
+  F.reasons = function (p) {
+    if (!can('shortfall')) return needs('shortfall');
+    const l = lostRows(p.sc), r = reasons(l), s = S(); if (!r.rows.length) return { title: `Reasons for lost days: ${label(p.sc)}`, notes: [gap('No reason is recorded in the sheet for this selection.')], tabs: ['shortfall'] };
+    const side = k => sum(r.rows.filter(q => q.side === k), q => q.days), top = r.rows.slice(0, 2), notes = [cal(`${top.map(q => q.label).join(' and ')} make up ${pc(sum(top, q => q.share))} of ${n(r.total, 0)} lost machine-days.`), cal(`Division side ${n(side('Division'), 0)} days (${pc(side('Division') / r.total)}), machine side ${n(side('Machine'), 0)} days (${pc(side('Machine') / r.total)}).`)];
+    const key = r.rows[0].key, w = l.slice().sort((a, b) => (b[key] || 0) - (a[key] || 0)).slice(0, 3).filter(m => m[key] > 0); if (w.length > 1) notes.push(rec(`${r.rows[0].label} is highest for ${w.map(m => `${m.matchedMachine || m.name} (${n(m[key], 0)} days)`).join(', ')}.`));
+    if (['thismonth', 'lastmonth'].includes(p.period)) notes.push(gap(`The sheet gives totals for ${period()}, not month by month, so one month cannot be separated.`));
+    return { title: `Reasons for lost days: ${label(p.sc)}`, lead: s.asOf ? `Period of the sheet: ${period()}. ${plural(l.length, 'machine')}.` : '', chart: { type: 'bar', labels: r.rows.slice(0, 8).map(q => q.label), data: r.rows.slice(0, 8).map(q => q.days), unit: ' days', name: 'Lost machine-days' }, table: p.show === 'table' ? { head: ['Reason', 'Days', 'Share', 'Side'], rows: r.rows.map(q => [q.label, n(q.days, 0), pc(q.share), q.side]), num: [1, 2] } : null, notes: notes.concat(p.brief ? [] : advice(p.sc, ['shortfall'], 2)), tabs: ['shortfall'], lines: notes.map(q => q.t), ask: p.sc.div ? [] : [['Compare the divisions', { fn: 'compare', sc: {} }]] };
+  };
+
+  // What contributes most to the gap against target, and what is recorded for those machines.
+  F.rootcause = function (p) {
+    if (!can('progress')) return can('shortfall') ? F.reasons(p) : needs('progress');
+    const u = unitOf(p.sc), a = achieved(u.sc).filter(r => r.unit === u.unit), behind = a.filter(r => r.a < r.t).map(r => Object.assign({ gap: r.t - r.a }, r)).sort((x, y) => y.gap - x.gap), T = sum(behind, r => r.gap), t = sum(a, r => r.t), d = sum(a, r => r.a), notes = [];
+    if (!a.length) return { title: `Causes: ${label(p.sc)}`, notes: [gap('No machine with a target to date in this selection.')], tabs: ['progress'] };
+    notes.push(cal(`${label(u.sc)}: ${n(d)} of ${n(t)} ${units(u.unit)} (${pc(d / t)}).${T ? ` ${plural(behind.length, 'machine')} ${isare(behind.length)} behind, short by ${n(T)} ${units(u.unit)} together.` : ' No machine is behind target.'}`));
+    const top = behind.slice(0, p.top || 5); if (top.length > 1 && T && top.length < behind.length) notes.push(cal(`${top.length} machines make up ${pc(sum(top, r => r.gap) / T)} of this gap.`));
+    const of = official(u.sc); if (of) notes[0] = cal(notes[0].t.replace(/: [\d,.]+ of .*?\)\./, `: ${n(of.a)} of ${n(of.t)} ${units(u.unit)} (${of.pText}).`));
+    const L = can('shortfall') ? lostRows({ names: behind.map(r => r.name) }) : [], r = reasons(L).rows, why = m => { const o = []; if (can('shortfall')) { const q = reasons(lostRows({ names: [m] })).rows.slice(0, 2); if (q.length) o.push(q.map(z => `${z.label} ${n(z.days, 0)} days`).join(', ')); } if (can('exceptions')) { const e = openExc({ names: [m] })[0]; if (e) o.push(`now: ${e.CategoryLabel || e.Category}`); } return o.join('; ') || 'No reason recorded'; };
+    if (r.length) { notes.push(rec(`For the machines behind target, the largest recorded reasons for lost days are ${r.slice(0, 3).map(q => `${q.label} (${n(q.days, 0)} days, ${pc(q.share)})`).join(', ')}.`)); notes.push(inf(`${r[0].label} is the likely main cause. The sheets record lost days, not the output lost for each reason, so its exact effect on progress cannot be worked out.`)); }
+    else if (behind.length) notes.push(gap(can('shortfall') ? 'No reason is recorded for these machines, so the cause cannot be stated.' : 'The recorded reasons are on a tab that is not switched on for your login.'));
+    return { title: `What is behind the shortfall: ${label(p.sc)}`, lead: X().periodLabel, table: top.length ? { head: ['Machine', 'Achieved', `Short by (${units(u.unit)})`, 'Recorded reasons'], rows: top.map(q => [mlink(q.name), pc(q.p), n(q.gap), why(q.name)]), num: [1, 2] } : null, chart: top.length > 2 && p.show === 'chart' ? { type: 'bar', labels: top.map(q => q.name), data: top.map(q => q.gap), unit: '', name: 'Short by' } : null, notes: notes.concat(p.brief ? [] : advice(p.sc, ['shortfall', 'progress'], 2)), tabs: ['progress', 'shortfall'], more: behind.length - top.length, lines: notes.map(q => q.t), ask: [['Show the reasons as a chart', { fn: 'reasons', sc: p.sc }]] };
+  };
+
+  F.trend = function (p) {
+    if (!can('progress')) return needs('progress');
+    const split = p.by === 'division' || (p.groups && p.groups.length > 1), u = unitOf(p.sc), full = l => l.filter(q => !q.open);
+    if (split) {
+      const g = (p.groups && p.groups.length > 1 ? p.groups : DIVS.map(d => ({ label: DIV[d], sc: Object.assign({}, p.sc, { div: d }) }))).map(q => { const w = unitOf(q.sc); return { label: q.label, m: months(w.sc, w.unit), unit: w.unit, sc: q.sc }; }), done = full(g[0].m), A = done[done.length - 2], B = done[done.length - 1];
+      if (!B || !A) return { title: 'Month by month', notes: [gap('At least two complete months are needed.')], tabs: ['progress'] };
+      const v = (q, k) => (q.m.find(z => z.k === k) || {}).v || 0, r = g.map(q => ({ label: q.label, sc: q.sc, a: v(q, A.k), b: v(q, B.k) })).map(q => Object.assign(q, { c: q.a ? 100 * (q.b - q.a) / q.a : null })).sort((x, y) => (y.c == null ? -1e9 : y.c) - (x.c == null ? -1e9 : x.c)), up = r.filter(q => q.c > 0);
+      const w = r[r.length - 1], dr = w.c < 0 ? drivers(unitOf(w.sc), A.k, B.k) : null;
+      return { title: `${MONL[B.k]} compared with ${MONL[A.k]}: ${u.what}`, lead: up.length ? `Improved: ${up.map(q => q.label).join(', ')}.` : 'None improved.', chart: { type: 'line', labels: done.map(q => q.label), series: g.map(q => ({ name: q.label, data: done.map(z => v(q, z.k)) })) }, table: { head: ['', MONL[A.k], MONL[B.k], 'Change'], rows: r.map(q => [q.label, n(q.a), n(q.b), sg(q.c)]), num: [1, 2, 3] },
+        notes: [cal(`Complete months only${g[0].m.some(q => q.open) ? `; ${g[0].m.find(q => q.open).label} is still running and is left out` : ''}. ${split && !p.groups ? 'Each machine is counted where it works now, also for earlier months.' : ''}`)].concat(dr ? [cal(`${w.label}: the largest falls are ${dr}.`)] : [], [gap('The reasons sheet is not split by month, so the cause of a monthly change is not recorded.')]), tabs: ['progress'], lines: r.map(q => `${q.label}: ${MONL[A.k]} ${n(q.a)}, ${MONL[B.k]} ${n(q.b)} (${sg(q.c)})`) };
+    }
+    const m = months(u.sc, u.unit), done = full(m); if (!done.length) return { title: 'Month by month', notes: [gap('No complete month in this selection.')], tabs: ['progress'] };
+    const B = done[done.length - 1], A = done[done.length - 2], hi = done.slice().sort((x, y) => y.v - x.v)[0], lo = lowest(done, q => q.v)[0], notes = [cal(`Highest ${hi.label} (${n(hi.v)}), lowest ${lo.label} (${n(lo.v)}) among complete months.`)];
+    if (A && A.v) { const c = 100 * (B.v - A.v) / A.v, dr = drivers(u, A.k, B.k, c >= 0); notes.unshift(cal(`${B.label} ${n(B.v)} against ${A.label} ${n(A.v)} ${units(u.unit)}: ${sg(c)}.${dr ? ` Largest ${c >= 0 ? 'rises' : 'falls'}: ${dr}.` : ''}`)); }
+    let run = 0; for (let i = done.length - 1; i > 0 && done[i].v < done[i - 1].v; i--) run++; if (run > 1) notes.push(cal(`Output has fallen for ${run} months in a row.`));
+    const op = m.find(q => q.open); if (op) notes.push(rec(`${op.label} is still running: ${n(op.v)} ${units(u.unit)} so far.`));
+    return { title: `Month by month: ${label(u.sc)}`, lead: `${u.what[0].toUpperCase() + u.what.slice(1)}.`, chart: { type: 'month', o: Object.assign(typeMonthOpts(m[0].rows, u.unit)) }, notes, tabs: ['progress'], lines: notes.map(q => q.t), ask: [['Compare the divisions by month', { fn: 'trend', by: 'division', sc: { type: p.sc.type } }]] };
+  };
+  function drivers(u, a, b, up) { const r = inScope(u.sc).filter(m => m.unit === u.unit).map(m => ({ m: m.machine, d: (Number(m[b]) || 0) - (Number(m[a]) || 0) })).sort((x, y) => up ? y.d - x.d : x.d - y.d).slice(0, 3).filter(q => up ? q.d > 0 : q.d < 0); return r.map(q => `${q.m} (${q.d > 0 ? '+' : '−'}${n(Math.abs(q.d))})`).join(', '); }
+
+  F.yoy = function (p) {
+    if (!can('progress')) return needs('progress');
+    const x = X(), s = x && x.scopes[p.sc.srden || (p.sc.div ? 'W:' + p.sc.div : 'fleet')], y = s && s.yoy; if (!y) return { title: 'Year on year', notes: [gap('No year-on-year figure for this selection.')], tabs: ['progress'] };
+    const t = ((DATA.progress.yoy || {}).byType || []).filter(r => r.pctChange != null && (!p.sc.type || r.type === p.sc.type)).sort((a, b) => a.pctChange - b.pctChange), whole = !p.sc.div && !p.sc.srden;
+    const notes = p.sc.type ? [] : (y.lines || []).map(l => cal(`${l.label}: ${n(l.cur)} against ${n(l.prior)} (${sg(l.pct)})${l.lfl ? `; for the same ${l.lfl.n} machines in both years ${sg(l.lfl.pct)}` : ''}.`));
+    if (p.sc.type && !whole) notes.push(gap('Year on year by type is available for SWR as a whole only.'));
+    if (!whole && (y.ntDown || []).length) notes.push(cal(`Non-tamping types lower than last year: ${y.ntDown.map(q => `${q[0]} ${sg(q[1])}`).join(', ')}.`));
+    return { title: `Year on year, ${y.window}: ${whole ? label(p.sc) : label({ div: p.sc.div, srden: p.sc.srden })}`, lead: 'Same months of both years.', chart: (whole || p.sc.type) && t.length > 1 ? { type: 'pct', rows: t } : null, table: p.sc.type && t[0] ? { head: ['Type', 'This year', 'Last year', 'Change'], rows: t.map(r => [r.type, n(r.currentYear), n(r.priorYear), sg(r.pctChange)]), num: [1, 2, 3] } : null, notes, tabs: ['progress'], lines: notes.map(q => q.t) };
+  };
+
+  F.failures = function (p) {
+    if (!can('history') || !DATA.failureHistory) return can('exceptions') ? F.rank(Object.assign({}, p, { metric: 'exceptions', by: 'machine', order: 'worst' })) : needs('history');
+    const now = failRows(p.sc), old = failRows(p.sc, 1), y = DATA.failureHistory.years.slice(-2), by = {}, cat = {}; if (!now.length) return { title: `Failures: ${label(p.sc)}`, notes: [rec(`No failure is recorded in ${y[1]} for this selection.`)], tabs: ['history'] };
+    now.forEach(r => { cat[r.cat] = (cat[r.cat] || 0) + 1; const o = by[r.machine] = by[r.machine] || { c: 0, d: 0, k: {} }; o.c++; o.d += r.days; o.k[r.cat] = (o.k[r.cat] || 0) + 1; });
+    const rows = Object.entries(by).map(([m, o]) => ({ m, c: o.c, d: o.d, k: Object.entries(o.k).sort((a, b) => b[1] - a[1])[0] })), again = rows.filter(r => r.k[1] > 1 && r.k[0] !== 'Not stated').sort((a, b) => b.k[1] - a.k[1] || b.d - a.d), list = again.slice(0, p.top || 7), D = sum(now, r => r.days), D0 = sum(old, r => r.days), cs = Object.entries(cat).sort((a, b) => b[1] - a[1]), t3 = rows.slice().sort((a, b) => b.d - a.d).slice(0, 3);
+    const notes = [cal(`${y[1]} to date: ${plural(now.length, 'failure')}, ${n(D)} days lost. Same dates of ${y[0]}: ${old.length} and ${n(D0)}.`)]; if (D && rows.length > 3) notes.push(cal(`${t3.map(r => r.m).join(', ')} account for ${pc(sum(t3, r => r.d) / D)} of the days lost.`));
+    if (again.length) notes.push(cal(`${plural(again.length, 'machine')} had the same category of failure more than once this year.`), inf('A repeated category suggests an underlying defect or incomplete repair. The register does not confirm this; the failure entries of the machine should be read together.')); else notes.push(cal('No machine had the same category of failure twice this year.'));
+    return { title: `Failure pattern: ${label(p.sc)}`, chart: { type: 'bar', labels: cs.slice(0, 6).map(q => q[0]), data: cs.slice(0, 6).map(q => q[1]), unit: '', name: 'Failures by category' }, table: list.length ? { head: ['Machine', 'Repeated category', 'Times', 'All failures', 'Days lost'], rows: list.map(r => [mlink(r.m), r.k[0], r.k[1], r.c, n(r.d)]), num: [2, 3, 4] } : null, notes, tabs: ['history'], more: again.length - list.length, lines: notes.map(q => q.t) };
+  };
+
+  F.anomalies = function (p) {
+    if (!can('progress')) return needs('progress');
+    const out = [], ms = inScope(p.sc).filter(m => working(m) && m.unit);
+    ms.forEach(m => { const v = MON.filter(k => typeof m[k] === 'number' && chMonthState(k) === 'done').map(k => ({ k, v: m[k] })); if (v.length < 4) return; const L = v[v.length - 1], b = v.slice(0, -1), avg = sum(b, q => q.v) / b.length; if (avg > 0 && L.v < avg / 3) out.push({ m: m.machine, w: L.v === 0 ? `No output in ${MONL[L.k]}` : `Sudden fall in ${MONL[L.k]}`, t: `${n(L.v)} against an average of ${n(avg)} ${units(m.unit)} in earlier months`, s: 1 - L.v / avg }); else if (avg > 0 && L.v > avg * 3) out.push({ m: m.machine, w: `Sudden rise in ${MONL[L.k]}`, t: `${n(L.v)} against an average of ${n(avg)} ${units(m.unit)}`, s: .4 }); });
+    if (can('shortfall')) { const l = lostRows(p.sc).filter(m => m.pctUtilisation != null && m.pctMachineAvailability != null), q = (f, t) => { const a = l.map(f).sort((x, y) => x - y); return a[Math.floor(a.length * t)]; }, hi = q(m => m.pctMachineAvailability, .75), lo = q(m => m.pctUtilisation, .25); l.filter(m => m.pctMachineAvailability >= hi && m.pctUtilisation <= lo).forEach(m => out.push({ m: m.matchedMachine || m.name, w: 'Available but little used', t: `Availability ${n(m.pctMachineAvailability, 1)}%, utilisation ${n(m.pctUtilisation, 1)}%`, s: .6 })); }
+    out.sort((a, b) => b.s - a.s); const t = out.slice(0, p.top || 8);
+    return { title: `Unusual values: ${label(p.sc)}`, table: t.length ? { head: ['Machine', 'What is unusual', 'Figures'], rows: t.map(r => [mlink(r.m), r.w, r.t]) } : null, notes: [cal(`${plural(out.length, 'case')} found. Checks: last complete month below one third or above three times the machine's earlier average${can('shortfall') ? '; availability in the highest quarter with utilisation in the lowest quarter' : ''}.`)].concat(out.length ? [inf('An unusual value may be real or a sheet entry to be checked. The cause is not recorded with it.')] : []), tabs: ['progress', 'shortfall'], more: out.length - t.length, lines: t.map(r => `${r.m}: ${r.w}, ${r.t}`) };
+  };
+
+  F.machine = function (p) {
+    const name = (p.sc.names || [])[0], m = machines().find(q => q.machine === name); if (!m) return null;
+    const sc = { names: [name] }, a = achieved(sc)[0], k = [], notes = [], L = can('shortfall') ? lostRows(sc)[0] : null, x = X(), mode = months(sc, m.unit || '');
+    if (can('progress') && a) k.push(['Achieved', pc(a.p), `${n(a.a)} of ${n(a.t)} ${units(a.unit)}`]);
+    if (L) k.push(['Availability', n(L.pctMachineAvailability, 1) + '%', `${n(L.totalDownDays, 0)} days lost`], ['Utilisation', n(L.pctUtilisation, 1) + '%', 'of available days']);
+    const fr = can('history') && DATA.failureHistory ? failRows(sc) : null; if (fr) k.push(['Failures this year', fr.length, `${n(sum(fr, r => r.days))} days lost`]);
+    if (can('exceptions')) { const e = openExc(sc)[0]; if (e) notes.push(rec(`Open exception: ${e.CategoryLabel || e.Category}${e.DaysUnder != null ? `, ${e.DaysUnder} days` : ''}${e.Location ? `, at ${e.Location}` : ''}.`)); }
+    if (L) { const r = reasons([L]).rows.slice(0, 3); if (r.length) notes.push(rec(`Lost days: ${r.map(q => `${q.label} ${n(q.days, 0)}`).join(', ')}.`)); }
+    if (can('fleet')) overhaul(sc).slice(0, 2).forEach(e => notes.push(rec(`${e.type} ${e.month || ''}: ${e.status}${e.completionDate ? `, done ${e.completionDate}` : ''}.`)));
+    if (can('progress') && a) { const o = achieved({ type: m.type }).filter(working), i = o.slice().sort((q, w) => w.p - q.p).findIndex(q => q.name === name); if (i >= 0 && o.length > 2) notes.push(cal(`Position among ${o.length} working ${m.type} machines: ${i + 1}.`)); const y = (x.machines[name] || {}).yoy; if (y && y.status === 'comparable' && y.prior) notes.push(cal(`Year on year (${x.yoyWindow}): ${n(y.cur)} against ${n(y.prior)} ${units(y.unit)} (${sg(100 * (y.cur - y.prior) / y.prior)}).`)); }
+    const pl = place(name); if (!k.length && !notes.length) return needs('progress');
+    return { title: name, lead: [m.typeFullName || m.type, pl.key || DIV[pl.div || m.div], m.status].filter(Boolean).join(', '), kpis: k, chart: can('progress') && mode.length > 1 ? { type: 'month', o: typeMonthOpts([m], m.unit) } : null, notes, tabs: ['progress'], drawer: can('progress') ? name : null, lines: k.map(q => `${q[0]}: ${q[1]} (${q[2]})`).concat(notes.map(q => q.t)) };
+  };
+
+  // Main findings, most significant first: what is short or worsening goes before what is in order.
+  function findings(sc) {
+    const o = [], x = X(), s = x && x.scopes[sc.srden || (sc.div ? 'W:' + sc.div : 'fleet')], add = (w, part) => part && o.push(Object.assign({ w }, part));
+    if (can('progress') && s && !sc.type) {
+      const k = s.tamping.km; if (k) add(k.p < 1 ? 9 : 3, cal(`Tamping progress is ${k.pText} of target to date: ${n(k.a)} of ${n(k.t)} km${k.p < 1 ? `, short by ${n(k.t - k.a)} km` : ''}.`));
+      const t = s.tamping.types.concat((s.nonTamping || {}).types || []).filter(q => q.main && q.p != null), low = lowest(t.filter(q => !q.on), q => q.p); if (low.length) add(7, cal(`${low.length} of ${t.length} machine types are below target; lowest ${low.slice(0, 3).map(q => `${q.type} ${q.pText}`).join(', ')}.`));
+      const y = ((s.yoy || {}).lines || [])[0]; if (y) add(y.pct < 0 ? 6 : 3, cal(`${y.label} ${y.pct < 0 ? 'is lower than' : 'is higher than'} last year (${s.yoy.window}): ${sg(y.pct)}${y.lfl ? `, same machines ${sg(y.lfl.pct)}` : ''}.`));
+      const m = months(Object.assign({}, sc, { cat: 'tamping' }), 'Km').filter(q => !q.open), B = m[m.length - 1], A = m[m.length - 2]; if (A && A.v) { const c = 100 * (B.v - A.v) / A.v; add(c < 0 ? 5 : 2, cal(`${B.label} tamping output was ${n(B.v)} km against ${n(A.v)} km in ${A.label} (${sg(c)}).`)); }
+    } else if (can('progress') && sc.type) { const a = achieved(sc), t = sum(a, r => r.t); if (t && new Set(a.map(r => r.unit)).size === 1) add(8, cal(`${sc.type}: ${pc(sum(a, r => r.a) / t)} of target to date, ${a.filter(r => working(r) && r.p < 1).length} of ${a.filter(working).length} working machines behind.`)); }
+    if (can('shortfall')) { const l = lostRows(sc), r = reasons(l).rows; if (r.length > 1) add(8, rec(`Largest reasons for lost days: ${r.slice(0, 3).map(q => `${q.label} ${n(q.days, 0)} days (${pc(q.share)})`).join(', ')}.`)); if (l.length > 2) add(4, cal(`Availability ${pc(avail(sc))}, block utilisation ${pc(util(sc))}.`)); }
+    if (can('exceptions')) { const e = openExc(sc), g = e.filter(q => q.Type !== 'commissioning' && q.DaysUnder != null).sort((a, b) => b.DaysUnder - a.DaysUnder)[0], cm = e.filter(q => q.Type === 'commissioning' && q.DaysUnder != null)[0]; add(e.length ? 6 : 1, rec(`${plural(e.length, 'open exception')} on ${excDay()}${g ? `; longest ${g.Machine}, ${g.CategoryLabel || g.Category}, ${g.DaysUnder} days` : ''}${cm ? ` (${cm.Machine} is under commissioning, ${n(cm.DaysUnder)} days)` : ''}.`)); }
+    if (can('fleet')) { const q = overhaul(sc).filter(e => e.status === 'Overdue for Release'); if (q.length) add(7, rec(`${plural(q.length, 'machine')} overdue for release for IOH/POH: ${q.slice(0, 5).map(e => e.machine).join(', ')}${q.length > 5 ? ' and others' : ''}.`)); }
+    if (can('history') && DATA.failureHistory) { const a = failRows(sc), b = failRows(sc, 1), da = sum(a, r => r.days), d0 = sum(b, r => r.days); if (a.length) add(da > d0 ? 6 : 3, cal(`Failures this year: ${a.length} with ${n(da)} days lost, against ${b.length} and ${n(d0)} on the same dates last year.`)); }
+    return o.sort((a, b) => b.w - a.w);
+  }
+  // Suggestions of the existing Presentation Builder, worked out from the figures.
+  function advice(sc, keys, k) { if (!window.SAMDECK || !window.SAMDECK.improve) return []; const o = []; keys.forEach(q => { try { (window.SAMDECK.improve(q, { div: sc.div || null, srden: sc.srden || null, type: sc.type || null, strict: true }) || []).forEach(t => o.push(sug(t))); } catch (e) { /* none */ } }); return o.slice(0, k || 3); }
+
+  F.summary = function (p) {
+    const f = findings(p.sc); if (!f.length) return needs('progress');
+    const x = X(), s = x && x.scopes[p.sc.srden || (p.sc.div ? 'W:' + p.sc.div : 'fleet')], k = [];
+    if (can('progress') && s && s.tamping.km && !p.sc.type) k.push(['Tamping progress', s.tamping.km.pText, 'of target to date']);
+    if (can('shortfall')) { const l = lostRows(p.sc); if (l.length) k.push(['Availability', pc(avail(p.sc)), 'of machine-days'], ['Utilisation', pc(util(p.sc)), 'of available days']); }
+    if (can('exceptions')) k.push(['Open exceptions', openExc(p.sc).length, excDay()]);
+    return { title: `Position of ${label(p.sc)}`, lead: x ? x.periodLabel : '', kpis: k, notes: f.slice(0, p.detail === 'detailed' ? 10 : 6).concat(advice(p.sc, ['shortfall', 'exceptions', 'fleet'], p.detail === 'detailed' ? 4 : 2)), tabs: ['progress', 'shortfall', 'exceptions'], lines: f.map(q => q.t), ask: [['Machines needing attention', { fn: 'attention', sc: p.sc }], ['Make slides of this', { fn: 'review', purpose: p.sc.div || p.sc.srden ? 'division' : 'cetmc', sc: p.sc, detail: 'brief' }]] };
+  };
+  F.recommend = function (p) {
+    const a = advice(p.sc, ['progress', 'shortfall', 'exceptions', 'fleet', 'doubleshift', 'livesources'], 7), seen1 = new Set(), l = a.filter(q => !seen1.has(q.t) && seen1.add(q.t)), f = findings(p.sc).slice(0, 3);
+    if (!l.length) return { title: `What can be done: ${label(p.sc)}`, notes: [gap('The recorded figures do not point to a specific action.')], tabs: ['progress'] };
+    return { title: `What can be done: ${label(p.sc)}`, lead: 'Suggestions worked out from the recorded figures, for discussion.', notes: f.concat(l), tabs: ['shortfall', 'progress'], lines: l.map(q => q.t), ask: [['Machines needing attention', { fn: 'attention', sc: p.sc }]] };
+  };
+  // "Explain this": what stands behind the last answer, or behind the open tab.
+  F.explain = function (p) {
+    const l = p.empty && last ? last.plan : null, sc = l ? l.sc : p.sc, m = l ? null : (typeof currentModule !== 'undefined' ? currentModule : ''), fn = l ? l.fn : { progress: 'compare', shortfall: 'reasons', exceptions: 'attention', history: 'failures' }[m] || 'summary';
+    const to = { compare: 'rootcause', rank: 'rootcause', yoy: 'rootcause', trend: 'rootcause', summary: 'rootcause', rootcause: 'reasons', reasons: 'compare', failures: 'attention', attention: 'reasons', anomalies: 'reasons', machine: 'reasons', recommend: 'rootcause' }[fn] || 'summary';
+    const names = l && l.fn === 'rank' && l.by === 'machine' && last.out && last.out.table ? last.out.table.rows.map(r => (r[0] || {}).m).filter(Boolean) : null;
+    if (names && names.length && can('shortfall')) return F.reasons(Object.assign({}, p, { sc: { names } , title: 1 }));
+    const r = F[to](Object.assign({}, p, { sc: sc.names && to !== 'reasons' ? {} : sc })); if (r && !r.none) r.lead = `${l ? 'Behind the last answer' : `Behind the ${C.tabName(m) || 'present'} tab`}. ${r.lead || ''}`; return r;
+  };
+
+  // ------------------------------------------------------------ presentations (existing builder)
+  const REVIEW = {
+    cetmc: ['gm', 'Track Machines: Review for CE/TMC', ['overview', 'progress', 'shortfall', 'exceptions', 'fleet', 'discussion']],
+    pce: ['gm', 'Track Machines: Review for PCE', ['overview', 'progress', 'shortfall', 'exceptions', 'fleet', 'discussion']],
+    division: ['division', 'Track Machines: Divisional Performance Review', ['overview', 'progress', 'shortfall', 'exceptions', 'fleet', 'doubleshift', 'infra', 'discussion']],
+    monthly: ['monthly', 'Track Machines: Monthly Progress', ['progress', 'shortfall', 'fleet', 'doubleshift', 'discussion']],
+    exceptions: ['custom', 'Track Machines: Exceptions and Failures', ['exceptions', 'livesources', 'fleet', 'discussion']],
+    utilisation: ['custom', 'Track Machines: Machine Utilisation', ['shortfall', 'progress', 'doubleshift', 'discussion']],
+    board: ['custom', 'Track Machines: Position for Railway Board', ['overview', 'progress', 'shortfall', 'fleet', 'infra', 'unitcost', 'discussion']],
+  };
+  function review(p) {
+    const D = window.SAMDECK, r = REVIEW[p.purpose] || REVIEW.cetmc; if (!D || !C.openPlan) return false;
+    const have = D.sections(), ids = r[2].filter(id => have.some(s => s.id === id)); if (!ids.length) { C.botSay('None of the tabs needed for this review are switched on for your login.'); return true; }
+    const brief = p.detail !== 'detailed', opt = {};
+    if (!brief && have.some(s => s.id === 'machines') && (p.sc.div || p.sc.srden || p.sc.type)) ids.splice(-1, 0, 'machines');
+    have.forEach(s => { let k = 0; opt[s.id] = Object.fromEntries((s.options || []).map(o => [o[0], !!o[2] && (!brief || s.id === 'discussion' || (o[0] !== 'improve' && k++ < 2))])); });
+    if (brief && opt.overview) opt.overview.where = false;
+    const f = findings(p.sc), at = F.attention({ sc: p.sc, top: 10, brief: true }), sc = p.sc;
+    const c = { sections: ids, options: opt, notes: true, div: sc.div || (sc.srden || '').slice(0, 3) || null, srden: sc.srden || null, type: sc.type || null, group: p.purpose === 'division' && !sc.div && !sc.srden ? 'div' : null, strict: true, extras: { agenda: !brief, dividers: !brief, takeaways: !brief, closing: true, morph: true, builds: false },
+      deckTitle: r[1], subtitle: label({ div: sc.div, srden: sc.srden, type: sc.type }).replace(/^SWR/, 'South Western Railway'), presenter: '', designation: '', date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+      lead: { findings: f.slice(0, brief ? 6 : 10).map(q => q.t), table: at.table ? { head: at.table.head, rows: at.table.rows.map(q => [q[0].m || q[0], String(q[1]), q[2]]) } : null } };
+    C.botSay(`${brief ? 'Short' : 'Detailed'} review prepared from today's figures, with the main findings first. Check the slides, then build.`);
+    C.openPlan(r[0], c);
+    C.showChips([brief ? 'Make it detailed' : 'Make it short', 'Choose everything myself'], t => { if (/myself/.test(t)) C.startDeck(); else review(Object.assign({}, p, { detail: brief ? 'detailed' : 'brief' })); });
+    last = { plan: Object.assign({}, p, { fn: 'review' }), out: null };
+    return true;
+  }
+
+  // ------------------------------------------------------------ understanding, with fixed rules
+  function typesIn(text) { const u = ' ' + text.toUpperCase().replace(/[^A-Z0-9 ]/g, ' ') + ' ', o = []; C.types().concat(Object.keys(C.typeAlias)).forEach(t => { const v = t in C.typeAlias ? C.typeAlias[t] : t; if (v && new RegExp('\\b' + t + 'S?\\b(?! ?\\d)').test(u) && !o.includes(v)) o.push(v); }); return o; }
+  function machinesIn(text) { const o = []; (C.pack() ? C.packFindMachines(text) : []).forEach(k => { const p = C.pack().machines[k], m = p && findMachineByName(p.name); if (m && !o.includes(m)) o.push(m); }); if (!o.length) (text.match(/\b\d{4,6}\b/g) || []).forEach(q => { const h = machines().filter(m => new RegExp('(^|\\D)' + q + '$').test(m.machine)); if (h.length === 1) o.push(h[0].machine); }); return o; }
+  function divsIn(l) { return C.divWords.filter(([, re]) => re.test(l)).map(q => q[0]); }
+  function srdensIn(text) {
+    const l = ' ' + text.toLowerCase() + ' ', K = C.jurKeys(), o = [], re = /(?:\b(ubl|sbc|mys|hubballi|hubli|bengaluru|bangalore|mysuru|mysore)\b[\s,\-]*)?sr\.?\s*den\s*[\/\-. ]?\s*(hq|n|s|e|w|c)\b(?:[\s,\-]*(?:of|in)?\s*\b(ubl|sbc|mys|hubballi|hubli|bengaluru|bangalore|mysuru|mysore)\b)?/g; let m;
+    while ((m = re.exec(l))) { const d = divsIn(' ' + (m[1] || m[3] || '') + ' ')[0], h1 = K.filter(k => k.endsWith('/' + m[2].toUpperCase()) && (!d || k.startsWith(d))); h1.forEach(k => { if (!o.includes(k)) o.push(k); }); }
+    K.filter(k => !/Sr\.DEN/.test(k)).forEach(k => { if (l.includes(' ' + k.toLowerCase() + ' ')) o.push(k); });
+    return o;
+  }
+  // Typing mistakes in the words that matter.
+  const KEYW = 'performance performing utilisation availability shortfall progress division divisions machine machines exception exceptions comparison compare attention immediate presentation recommend recommendation reason reasons failure failures tamping summary review trend improved unusual immediately'.split(' ');
+  function near(a, b) { if (Math.abs(a.length - b.length) > 1) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; let j = 0; while (j < a.length - i && j < b.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++; return Math.max(a.length, b.length) - i - j <= 1 || (a.length === b.length && a[i] === b[i + 1] && a[i + 1] === b[i] && a.length - i - j === 2); }
+  function tidy(t) { return t.replace(/[A-Za-z]{6,}/g, w => { const l = w.toLowerCase(); if (knownWord(l, WORDS)) return w; return KEYW.find(k => near(l, k)) || w; }); }
+
+  function entities(text) {
+    const e = C.qaEntities(text), l = e.lower, M = machinesIn(text), Sd = srdensIn(text), D = divsIn(l), T = typesIn(text), sc = {}, groups = [];
+    if (M.length > 1) M.forEach(m => groups.push({ label: m, sc: { names: [m] } })); else if (Sd.length > 1) Sd.forEach(k => groups.push({ label: k, sc: { srden: k } })); else if (D.length > 1) D.forEach(d => groups.push({ label: DIV[d], sc: { div: d } })); else if (T.length > 1) T.forEach(t => groups.push({ label: t, sc: { type: t } }));
+    if (M.length === 1) sc.names = M; if (Sd.length === 1) { sc.srden = Sd[0]; if (/^(UBL|SBC|MYS)/.test(Sd[0])) sc.div = Sd[0].slice(0, 3); } else if (D.length === 1) sc.div = D[0]; if (T.length === 1 && !M.length) sc.type = T[0];
+    if (/non.?tamping/.test(l)) { if (!/[^n].tamping.*(vs|and|versus).*non.?tamping/.test(l)) sc.cat = 'nontamping'; } else if (/\btamping\b/.test(l)) sc.cat = 'tamping';
+    if (groups.length && M.length < 2) groups.forEach(g => { if (sc.type && !g.sc.type) g.sc.type = sc.type; if (sc.cat) g.sc.cat = sc.cat; if (sc.div && g.sc.type) g.sc.div = sc.div; });
+    return { e, l, sc, groups, empty: !M.length && !Sd.length && !D.length && !T.length && !sc.cat };
+  }
+  const metricOf = l => /availab/.test(l) ? 'availability' : /utili[sz]/.test(l) ? 'utilisation' : /lost days|down ?days|days lost/.test(l) && !/fail/.test(l) ? 'downdays' : /fail|breakdown/.test(l) ? 'failures' : /exception|downtime/.test(l) ? 'exceptions' : 'progress';
+  const purposeOf = l => /railway board|\bboard\b/.test(l) ? 'board' : /\bpce\b/.test(l) ? 'pce' : /ce ?\/? ?tmc|\btmc\b|\bce\b/.test(l) ? 'cetmc' : /exception|failure|breakdown/.test(l) ? 'exceptions' : /utili[sz]/.test(l) ? 'utilisation' : /month/.test(l) ? 'monthly' : /division/.test(l) ? 'division' : null;
+
+  // -> plan, or null if the fixed rules do not recognise an analytical question.
+  function read(text) {
+    const q = entities(text), l = q.l, words = l.trim().split(/\s+/).length;
+    const p = { fn: null, sc: q.sc, groups: q.groups, metric: metricOf(l), by: /sr\.? ?den/.test(l) && !q.sc.srden ? 'srden' : /\b(types?)\b/.test(l) ? 'type' : /division|divisional/.test(l) && !q.sc.div ? 'division' : 'none', order: q.e.best && !q.e.worst ? 'best' : 'worst', top: q.e.topN || wordNumber(l), show: /\btable\b|tabular/.test(l) ? 'table' : /\b(chart|graph|plot)\b/.test(l) ? 'chart' : 'auto', period: /this month|current month/.test(l) ? 'thismonth' : /last month|previous month/.test(l) ? 'lastmonth' : 'none', detail: /detail|full|complete|in depth/.test(l) ? 'detailed' : /short|brief|concise|quick/.test(l) ? 'brief' : 'none', purpose: purposeOf(l), empty: q.empty };
+    const deck = /presentation|power ?point|\bppts?\b|\bslides?\b|\bdeck\b/.test(l), is = (fn, x) => Object.assign(p, { fn }, x || {});
+    if (last && last.plan) { const f = follow(l, q, p, words); if (f) return f; }
+    if (/\b(prepare|make|create|generate|build|give|need|want)\b.*\breview\b|\breview (for|of|report|note)\b|\breview meeting\b/.test(l) && !/action point|review date/.test(l) || (deck && (p.purpose || !q.empty) && words > 3)) return is('review', { purpose: p.purpose || (q.sc.div || q.sc.srden ? 'division' : 'cetmc') });
+    if (deck) return null;
+    if (/this (chart|graph|table|figure|tab|page)|these figures/.test(l)) return is('explain');
+    if (/(executive|management|overall) (summary|position|performance|status|view)|key (points|findings)|main findings|highlights|how are we doing|where do we stand|overall picture/.test(l)) return is('summary');
+    if (/(immediate|urgent|needs?|needing|requir\w*|first|priorit\w*|critical).{0,30}(attention|action|focus|priority)|\battention\b|at risk|most critical|critical machines|problem machines|worry|serious/.test(l)) return is('attention');
+    if (/anomal|unusual|abnormal|outlier|sudden|irregular|strange|odd one/.test(l)) return is('anomalies');
+    if (/(recurr\w*|repeat\w*|frequent\w*|again and again|pattern|chronic|persistent).{0,40}(fail|breakdown|problem|defect|trouble)|(fail\w*|breakdowns?).{0,30}(pattern|recurr|repeat|trend|analysis|compare)|most failures|failing (the )?most/.test(l)) return is('failures');
+    if (/recommend|suggest|what (should|can|could|must) (we|be|i) |how (can|to|could|should|do) .{0,40}(improv|increas|reduc|better|overcome)|way forward|corrective|action plan for improv|steps to/.test(l) && !/53|action point/.test(l)) return is('recommend');
+    if (q.sc.names && /why|review|analy|perform|tell me|about|everything|full|profile|summary|explain|how is|how was|doing/.test(l)) return is('machine');
+    if (/(improv|declin|drop|fell|fall|better|worse|increas|decreas|chang|compar|vs|versus).{0,45}(last month|previous month|month)|month.{0,4}(on|over|by|wise|to).{0,4}(month|trend|progress)?|monthly (trend|progress|output)|month.?wise|\btrends?\b/.test(l) && !/reason|ioh|poh|review/.test(l)) return is('trend', { by: p.by === 'division' || (/which|division/.test(l) && /division/.test(l)) ? 'division' : 'none' });
+    if (/(major|main|top|biggest|largest|chief|key|important|principal)?.{0,12}(reasons?|causes?).{0,30}(shortfall|lost|loss|delay|non.?working|less)|shortfall reasons|lost days (by|reason)/.test(l)) return is('reasons');
+    if (/root cause|\bwhy\b|cause of|explain\b.*\b(shortfall|progress|target|perform\w*|behind|low|poor|chart|graph|this|it|trend|change|drop|fall|days|utili\w*|availab\w*|ubl|sbc|mys|hubballi|bengaluru|mysuru)\b|variance|contribut|responsible for|(reasons?|causes?) (behind|for|of) .{0,25}(low|poor|less|fall|drop|behind|decline|lag|under)|what is wrong|going wrong/.test(l) && !/ioh|poh|contract|indent|cost/.test(l)) return is(p.metric === 'failures' ? 'failures' : ['availability', 'utilisation', 'downdays'].includes(p.metric) ? 'reasons' : 'rootcause');
+    if (q.e.yoy && !/ioh|poh|fail|cost/.test(l)) return is('yoy');
+    if (q.groups.length > 1 || (/\b(compare|comparison|compared|versus|vs)\b/.test(l) || /(all|three|each|every) (the )?(three )?(divisions|sr\.? ?dens?)/.test(l)) && ['division', 'srden'].includes(p.by) && !/exception|ioh|poh|contract|rest house|siding|cost|double/.test(l)) return is('compare');
+    if (['division', 'srden'].includes(p.by) && /\bby (division|sr)|(division|sr\.? ?den).?wise|each (division|sr)|all divisions/.test(l) && /progress|perform|utili[sz]|availab|lost days|fail/.test(l) && !/ioh|poh|cost|contract|indent|shift/.test(l)) return is('rank', { order: 'best', top: null });
+    if ((q.e.worst || q.e.best || p.top) && /machine|type|division|sr\.? ?den|perform|utili[sz]|availab|fail/.test(l) && !/ioh|poh|cost|contract|indent|shift|overdue|exception|days?\b/.test(l)) return is('rank', { by: p.by === 'none' ? 'machine' : p.by });
+    return null;
+  }
+  const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+  function wordNumber(l) { const m = l.match(/\b(one|two|three|four|five|six|seven|eight|nine|ten)\b (?:\w+[- ]){0,2}(machines?|types?|worst|best|lowest|highest|poorest)/); return m && !/three divisions/.test(l) ? NUM[m[1]] : null; }
+  // A short question that changes one thing of the last one: "what about Mysuru", "only tamping", "as a table", "why".
+  function follow(l, q, p, words) {
+    const o = last.plan, keep = x => Object.assign({}, o, { sc: Object.assign({}, o.sc), top: o.top, groups: o.groups }, x), t = l.trim().replace(/[?.!]+$/, ''), F1 = /^(and|also|now|what about|how about|only|just|same|for|in|show|then|but|ok|okay)\b/.test(t);
+    if (words > 9) return null;
+    if (/^(why|why so|why is (that|this|it).*|reasons?|the reason|explain|explain (this|that|it)|what is the reason|how come)$/.test(t)) return Object.assign(p, { fn: 'explain', empty: true });
+    if (/^(make it|in) (more )?(detail|detailed|short|brief)/.test(t) && o.fn === 'review') return keep({ detail: /detail/.test(t) ? 'detailed' : 'brief' });
+    if (/^(show |give |display )?(it |this |that |them )?(as |in )?(a |an )?(table|tabular form|chart|graph|bar chart)$/.test(t) && o.fn !== 'review') return keep({ show: /table|tabular/.test(t) ? 'table' : 'chart' });
+    if (/^(and )?(the )?(best|top|highest)( ones?| \d+)?$/.test(t) && o.fn === 'rank') return keep({ order: 'best', top: p.top || o.top }); if (/^(and )?(the )?(worst|lowest)( ones?| \d+)?$/.test(t) && o.fn === 'rank') return keep({ order: 'worst', top: p.top || o.top });
+    if (/^(show |give )?(more|all|the rest)$/.test(t)) return keep({ top: 25 });
+    if (!q.empty && !q.groups.length && (F1 || words <= 3) && !/progress|exception|ioh|poh|indent|contract|tender|siding|rest house|depot|coach|cost|shift|where|presentation|draft|message|reason|fail|summary|trend|compare/.test(l)) {
+      if (q.sc.names) return Object.assign(p, { fn: 'machine' });
+      const sc = Object.assign({}, o.sc, q.sc); if (q.sc.div && !q.sc.srden) delete sc.srden; delete sc.names; return keep({ sc, groups: [], fn: o.fn === 'compare' && (q.sc.div || q.sc.srden) ? 'summary' : o.fn === 'machine' ? 'summary' : o.fn, by: q.sc.div && o.by === 'division' ? 'none' : o.by });
+    }
+    if (F1 && q.empty && /utili[sz]|availab|lost days|fail/.test(l) && ['rank', 'compare'].includes(o.fn) && words <= 5) return keep({ fn: 'rank', metric: p.metric, by: o.fn === 'compare' ? 'division' : o.by });
+    return null;
+  }
+
+  // ------------------------------------------------------------ masking, then the server
+  // Every name, code and figure becomes a token; every word outside the ordinary word list becomes [X].
+  function mask(text) {
+    const ref = {}, back = { D: 0, S: 0, T: 0, M: 0, P: 0 }, tok = (k, v) => { const f = Object.keys(ref).find(t => ref[t].k === k && ref[t].v === v); if (f) return ` ${f} `; if (back[k] > 5) return ' [X] '; const t = `[${k}${++back[k]}]`; ref[t] = { k, v }; return ` ${t} `; };
+    let t = ' ' + text.replace(/[\[\]{}<>]/g, ' ') + ' ';
+    t = t.replace(/(?:\b(?:ubl|sbc|mys|hubballi|hubli|bengaluru|bangalore|mysuru|mysore)\b[\s,\-]*)?\bsr\.?\s*den\s*[\/\-. ]?\s*(?:hq|n|s|e|w|c)\b/gi, m => { const k = srdensIn(m); return k.length === 1 ? tok('S', k[0]) : ' [X] '; });
+    t = t.replace(/\b[A-Za-z]{1,6}[\s\-\/]*\d{2,6}\b/g, m => { const k = machinesIn(m); return k.length === 1 ? tok('M', k[0]) : m; });
+    C.divWords.forEach(([d, re]) => { t = t.replace(new RegExp(re.source, 'gi'), () => tok('D', d)); });
+    C.types().concat(Object.keys(C.typeAlias)).sort((a, b) => b.length - a.length).forEach(y => { const v = y in C.typeAlias ? C.typeAlias[y] : y; if (v) t = t.replace(new RegExp('\\b' + y + 's?\\b(?!\\])', 'gi'), () => tok('T', v)); });
+    t = t.replace(/\b20\d\d(?:\s*[-\/]\s*\d{2,4})?\b/g, ' [Y] ').replace(/ce\s*\/\s*tmc/gi, ' ce tmc ').replace(/ioh\s*\/\s*poh/gi, ' ioh poh ').replace(/[\/\-–—&+=%*#@_|~^:;"()]/g, ' ').replace(/\b\d[\d.,]{2,}\b|\b\d*[A-Za-z]+\d+\w*\b(?!\])|\b\d+[A-Za-z]+\b/g, m => ' [N] ');
+    const st = (C.pack() || {}).stations || {};
+    const out = t.split(/\s+/).filter(Boolean).map(w => {
+      if (TOKEN.test(w.replace(/[.,?!]+$/, ''))) return w.replace(/[.,?!]+$/, '');
+      const e = (w.match(/[?!.,]+$/) || [''])[0].slice(0, 1), c = w.replace(/[?!.,]+$/, ''), lc = c.toLowerCase().replace(/’/g, "'");
+      if (/^\d{1,2}$/.test(c)) return c + e; if (/^[A-Z]{2,5}$/.test(c) && st[c] && !knownWord(lc, WORDS)) return tok('P', c).trim();
+      return /^[a-z']+$/.test(lc) && knownWord(lc, WORDS) ? lc + e : '[X]';
+    }).join(' ');
+    return { text: out.slice(0, 320), ref };
+  }
+  function plain(o) { return o ? { fn: PLAN.fn.includes(o.fn) ? o.fn : 'unclear', metric: o.metric, by: o.by, order: o.order, period: o.period } : null; }
+  // Words of the question that are neither known words nor anything in SAMARTH.
+  function strange(text) { return text.split(/\s+/).filter(w => /^[A-Za-z][A-Za-z']{3,}[?!.,]*$/.test(w) && mask(w).text.startsWith('[X]')).map(w => w.replace(/[?!.,]+$/, '')); }
+  // Server plan with tokens -> plan with the real scope, resolved here.
+  function resolve(a, ref, q) {
+    const sc = {}, groups = [], got = a.scope.map(t => ref[t]).filter(Boolean), of = k => got.filter(g => g.k === k).map(g => g.v), D = of('D'), Sd = of('S'), T = of('T'), M = of('M');
+    if (M.length > 1) M.forEach(m => groups.push({ label: m, sc: { names: [m] } })); else if (Sd.length > 1) Sd.forEach(k => groups.push({ label: k, sc: { srden: k } })); else if (D.length > 1) D.forEach(d => groups.push({ label: DIV[d], sc: { div: d } })); else if (T.length > 1) T.forEach(t => groups.push({ label: t, sc: { type: t } }));
+    if (M.length === 1) sc.names = M; if (Sd.length === 1) { sc.srden = Sd[0]; if (/^(UBL|SBC|MYS)/.test(Sd[0])) sc.div = Sd[0].slice(0, 3); } else if (D.length === 1) sc.div = D[0]; if (T.length === 1) sc.type = T[0]; if (a.cat !== 'all') sc.cat = a.cat;
+    const p = { fn: a.fn, metric: a.metric === 'all' ? 'progress' : a.metric, by: a.by, order: a.order === 'none' ? 'worst' : a.order, top: a.top, show: a.show, period: a.period, purpose: a.purpose === 'none' ? null : a.purpose, detail: a.detail, topic: a.topic, sc, groups, empty: !got.length, ai: true };
+    if (a.follow && last && last.plan && !got.length) p.sc = Object.assign({}, last.plan.sc, sc);
+    if (p.fn === 'trend' && p.period === 'lastyear') p.fn = 'yoy'; if (p.fn === 'machine' && !sc.names) p.fn = 'attention'; if (p.fn === 'compare' && p.by === 'machine' && !groups.length) p.fn = 'rank';
+    return p;
+  }
+  async function server(body) {
+    if (typeof sb === 'undefined' || typeof SUPABASE_URL === 'undefined') return { code: 'off' };
+    const s = await sb.auth.getSession(), t = s && s.data && s.data.session && s.data.session.access_token; if (!t) return { code: 'signin' };
+    const c = new AbortController(), w = setTimeout(() => c.abort(), 11000);
+    try { const r = await fetch(SUPABASE_URL + '/functions/v1/assistant-ai', { method: 'POST', signal: c.signal, headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const d = await r.json(); return d && typeof d.code === 'string' ? d : { code: 'unavailable' }; }
+    catch (e) { return { code: 'unavailable' }; } finally { clearTimeout(w); }
+  }
+  // Second reader, for questions the fixed rules do not recognise. `other` goes on with the existing Assistant.
+  async function ask(text, other) {
+    if (!SET.gemini || Date.now() < quietUntil) return other();
+    const m = mask(text); if (whyNotSafe(m.text, WORDS)) return other();
+    const before = last && last.plan ? plain(last.plan) : null, key = m.text + JSON.stringify(before); let a = seen.get(key);
+    if (!a) {
+      const w = document.createElement('div'); w.className = 'sam-msg bot sai-wait'; w.textContent = 'Reading the question…'; C.elMsgs.appendChild(w); C.scroll(); C.busy(true);
+      const r = await server({ q: m.text, before }); w.remove(); C.busy(false);
+      if (r.code !== 'ok') { if (r.code !== 'blocked') quietUntil = Date.now() + (r.code === 'off' || r.which === 'all_day' || r.which === 'user_day' ? 3600000 : 60000); return other(); }
+      a = cleanPlan(r.plan); if (!a) return other(); seen.set(key, a); if (seen.size > 60) seen.delete(seen.keys().next().value);
+    }
+    if (a.fn === 'unclear') return other();
+    const p = resolve(a, m.ref);
+    if (p.fn === 'topic') return C.topic(p.topic, text) || other();
+    if (!run(p)) other();
+  }
+
+  // ------------------------------------------------------------ run and show
+  function run(p) {
+    p = Object.assign({ sc: {}, groups: [], metric: 'progress', by: 'none', order: 'worst', show: 'auto', period: 'none' }, p);
+    if (p.fn === 'review') return review(p);
+    let r = null; try { r = F[p.fn] ? F[p.fn](p) : null; } catch (e) { if (window.console) console.warn('assistant analysis', e); }
+    if (!r) return false;
+    if (p.strange && p.strange.length && !r.none) r.notes = [gap(`Not recognised in the question: ${p.strange.join(', ')}. The answer is for ${label(p.sc) || 'SWR'}.`)].concat(r.notes || []);
+    show(r, p); if (!r.none) last = { plan: p, out: r };
+    return true;
+  }
+  const cell = (c, i, num) => c && c.m ? `<td><button type="button" class="sai-m" data-m="${h(c.m)}">${h(c.m)}</button></td>` : `<td${num && num.includes(i) ? ' class="n"' : ''}>${h(c)}</td>`;
+  // ---- results pane: the chat keeps a short reply and a card, the full result opens beside it
+  const el = id => document.getElementById(id);
+  let now = null;
+  function open(it, byHand) {
+    if (!el('saiB')) return; if (now) now.y = el('saiB').scrollTop;
+    now = it; el('saiT').textContent = it.title; el('saiA').replaceChildren(...it.acts); el('saiB').replaceChildren(it.node);
+    document.querySelectorAll('.sai-card').forEach(q => q.classList.toggle('on', q === it.card));
+    if (byHand) el('samPanel').classList.add('show');
+    paint(); el('saiB').scrollTop = it.y || 0;
+  }
+  function paint() { const g = now && now.chart && now.node.querySelector('.sai-g'), w = g ? g.clientWidth : 0; if (w && w !== now.w) { now.w = w; draw(g, now.chart); } }
+  function put(it, quiet) {
+    it.acts = it.acts || [];
+    if (!quiet) {
+      const c = it.card = document.createElement('button'); c.type = 'button'; c.className = 'sai-card';
+      c.innerHTML = `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">${{ chart: '<path d="M4 16V9M10 16V4M16 16v-5"/>', slides: '<path d="M3 4h14v9H3zM10 13v3M7 16h6"/>', message: '<path d="M3 4h14v9H8l-4 3v-3H3z"/>' }[it.kind] || '<path d="M3 4h14v12H3zM3 8h14M8 8v8"/>'}</svg><span>${h(it.title)}</span>`;
+      c.addEventListener('click', () => open(it, true)); C.elMsgs.appendChild(c);
+    }
+    open(it); C.scroll();
+  }
+  // A block the existing Assistant has written in the chat (long answer, message draft, slide list) goes to the pane.
+  function toPane(node, title, kind) { if (!ready() || !el('saiB')) return; node.remove(); const q = [...C.elMsgs.querySelectorAll('.sam-msg.user')].pop(); put({ node, title: title || (q ? q.textContent.replace(/^./, z => z.toUpperCase()) : 'Result'), kind }); }
+
+  function show(r, p, quiet) {
+    if (r.none || !(r.table || r.chart || (r.kpis || []).length || (r.notes || []).length > 1)) { C.botSay([r.lead].concat((r.notes || []).map(q => q.t)).filter(Boolean).join('\n') || r.title); return chips(r); }
+    const b = document.createElement('div'); b.className = 'sai';
+    b.innerHTML = `${r.lead ? `<div class="sai-l">${h(r.lead)}</div>` : ''}` +
+      (r.kpis && r.kpis.length ? `<div class="sai-k">${r.kpis.map(k => `<div><span>${h(k[0])}</span><b>${h(k[1])}</b><i>${h(k[2] || '')}</i></div>`).join('')}</div>` : '') +
+      (r.chart ? `${r.chart.name ? `<div class="sai-c">${h(r.chart.name)}</div>` : ''}<div class="sai-g"></div>` : '') +
+      (r.table ? `<div class="sai-t"><table><thead><tr>${r.table.head.map((q, i) => `<th${(r.table.num || []).includes(i) ? ' class="n"' : ''}>${h(q)}</th>`).join('')}</tr></thead><tbody>${r.table.rows.map(q => `<tr>${q.map((c, i) => cell(c, i, r.table.num)).join('')}</tr>`).join('')}</tbody></table></div>${r.more > 0 ? `<div class="sai-l">and ${r.more} more</div>` : ''}` : '') +
+      (r.notes && r.notes.length ? `<dl class="sai-n">${r.notes.map(q => `<div class="${q.k === 'Suggestion' ? 'su' : q.k === 'Inference' ? 'in' : q.k === 'Not enough data' ? 'ga' : ''}"><dt>${q.k}</dt><dd>${h(q.t)}</dd></div>`).join('')}</dl>` : '') +
+      (p.ai ? '<div class="sai-f">Question read with Gemini. All figures are from SAMARTH.</div>' : '');
+    const acts = [], act = (t, f) => { const q = document.createElement('button'); q.type = 'button'; q.textContent = t; q.addEventListener('click', f); acts.push(q); };
+    if (r.drawer) act('Machine details', () => openMachineDetailDrawer(r.drawer));
+    (r.tabs || []).filter((t, i, a) => can(t) && a.indexOf(t) === i).slice(0, 2).forEach(t => { const o = C.openTab(t); act(o.label, o.fn); });
+    if (r.table) act('CSV', e => saveBlob('samarth-answer.csv', new Blob([tableToCsv(r.table.head, r.table.rows.map(q => q.map(c => c && c.m ? c.m : c)))], { type: 'text/csv' })).then(z => { if (!z.ok) flashNear(e.target, 'download unavailable here'); }));
+    if ((r.lines || []).length) act('Copy', e => { const t = [r.title, r.lead].filter(Boolean).concat((r.lines || []).map(q => '• ' + q)).join('\n'), q = e.currentTarget, ok = () => { q.textContent = 'Copied'; setTimeout(() => { q.textContent = 'Copy'; }, 1500); }; if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, () => flashNear(q, 'copy unavailable here')); });
+    b.querySelectorAll('.sai-m').forEach(q => q.addEventListener('click', () => { const m = findMachineByName(q.dataset.m); if (m && can('progress')) openMachineDetailDrawer(m); else run({ fn: 'machine', sc: { names: [m || q.dataset.m] } }); }));
+    if (!quiet) C.botSay(reply(r, p));
+    put({ node: b, title: r.title, acts, chart: r.chart, kind: r.chart ? 'chart' : '' }, quiet);
+    if (!quiet) chips(r);
+  }
+  function chips(r) { C.clearChips(); if (r.ask && r.ask.length) C.showChips(r.ask.map(q => q[0]), t => { const q = r.ask.find(z => z[0] === t); if (q) run(q[1]); }); C.scroll(); }
+  // The reply in the chat: the main point in one to three sentences.
+  function reply(r, p) {
+    const N = (r.notes || []).filter(q => q.k !== 'Suggestion' && !/^(Order:|Complete months|Period of)/.test(q.t)).map(q => q.t), o = [], end = t => /[.?!]$/.test(t) ? t : t + '.';
+    if (N[0] && /^Not recognised/.test(N[0])) o.push(N.shift());
+    if (r.lead && !(N.length && /^(\w{3} – \d|Behind the last|Period of)/.test(r.lead))) o.push(r.lead);
+    if (p.fn === 'attention' && r.table) o.push('First: ' + r.table.rows.slice(0, 3).map(q => `${q[0].m || q[0]} (${q[2]})`).join('; '));
+    else if (p.fn === 'rank' && r.chart && r.chart.labels) o.push(r.chart.labels.slice(0, 5).map((q, i) => `${q} ${n(r.chart.data[i], 1)}${r.chart.unit === '%' ? '%' : r.chart.unit ? ' ' + r.chart.unit : ''}`).join(', '));
+    else if (p.fn === 'anomalies' && r.table) o.push('First: ' + r.table.rows.slice(0, 3).map(q => `${q[0].m || q[0]} (${q.slice(1).join(', ')})`).join('; '));
+    else o.push(...N.slice(0, r.lead && r.lead.length > 60 ? 1 : 2));
+    return o.map(end).join('\n') || r.title;
+  }
+  const divTone = l => { const d = DIVS.find(k => DIV[k] === l); return d ? ((DATA.infraMap || {}).divColor || {})[d] || { UBL: '#0284C7', SBC: '#DB2777', MYS: '#059669' }[d] : undefined; };
+  function draw(el, c) {
+    try {
+      if (c.type === 'bar') { el.style.height = Math.max(110, 30 * c.labels.length + 16) + 'px'; svgBar(el, { labels: c.labels, series: [{ name: c.name, data: c.data.map(v => Math.round(v * 10) / 10) }], horizontal: true, minHeight: 100, valueFmt: v => n(v, 1) + (c.unit === '%' ? '%' : ''), showValues: true }); }
+      else if (c.type === 'line') { el.style.height = '210px'; svgLine(el, { labels: c.labels, series: c.series.map(s => ({ label: s.name, color: divTone(s.name), data: s.data.map(v => Math.round(v * 10) / 10) })) }); }
+      else if (c.type === 'month') { el.style.height = '220px'; svgMonthTarget(el, c.o); }
+      else if (c.type === 'pct') { svgBar(el, { labels: [], series: [] }); el.innerHTML = `<div class="sai-p">${c.rows.map(r => { const m = Math.max(...c.rows.map(q => Math.abs(q.pctChange))) || 1, w = 50 * Math.abs(r.pctChange) / m; return `<div><span>${h(r.type)}</span><i><u style="${r.pctChange < 0 ? `right:50%` : `left:50%`};width:${w}%" class="${r.pctChange < 0 ? 'd' : ''}"></u></i><b>${sg(r.pctChange)}</b></div>`; }).join('')}</div>`; }
+    } catch (e) { el.remove(); if (window.console) console.warn('assistant chart', e); }
+  }
+
+  // Admins: "AI usage"
+  async function usage() {
+    const r = await server({ action: 'usage' });
+    if (r.code !== 'ok') return C.botSay(r.code === 'notallowed' ? 'This is for admins only.' : 'The usage record cannot be read now.');
+    const d = r.days || []; show({ title: 'Use of Gemini, last 14 days', lead: `${r.on ? 'Switched on' : 'Switched off'}. Model ${r.model}. Limits a day: ${r.limits.user} for each login, ${r.limits.all} for all.`, table: { head: ['Day', 'Requests', 'From saved', 'Kept inside', 'Not answered', 'Logins', 'Tokens in', 'Tokens out'], rows: d.map(q => [q.day, q.requests, q.from_saved, q.blocked, q.not_answered, q.users, n(q.tokens_in, 0), n(q.tokens_out, 0)]), num: [1, 2, 3, 4, 5, 6, 7] }, notes: d.length ? [] : [rec('No request yet.')], tabs: [] }, {});
+  }
+
+  function ready() { C = C || window.SAM_CORE || null; return SET.on && !!C && typeof DATA !== 'undefined' && !!DATA; }
+  // First look at the tab: the position of the day, before anything is asked.
+  function start() {
+    if (!ready() || !el('saiSide')) return; el('samPanel').classList.add('two');
+    let r = null; try { r = F.summary({ sc: {}, groups: [] }); } catch (e) { r = null; }
+    if (r && !r.none) show(r, { fn: 'summary' }, true); else { now = null; el('saiT').textContent = 'Results'; el('saiA').replaceChildren(); el('saiB').innerHTML = '<div class="sai-e">The answer to your question opens here.</div>'; }
+  }
+  if (el('saiBack')) el('saiBack').addEventListener('click', () => el('samPanel').classList.remove('show'));
+  let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(paint, 150); });
+
+  // A question that needs more than a look-up, and that the fixed rules did not recognise.
+  const deep = l => l.split(/\s+/).length >= 9 || /\b(why|explain|analy[sz]e|analysis|recommend|should|impact|likely|relationship|correlat|priorit|evaluate|assess|interpret|insight|observ)/.test(l);
+  return {
+    // -> true if the question is taken here. `other` runs the existing Assistant for the same text.
+    take(text, other) {
+      if (!ready()) return false;
+      const t = tidy(text), l = t.toLowerCase();
+      if (/^(ai|gemini|token) usage$/.test(l.trim())) { usage(); return true; }
+      let p = null, x = []; try { x = strange(t); p = x.length > 3 ? null : read(t); } catch (e) { if (window.console) console.warn('assistant reading', e); return false; }
+      if (p) { p.strange = x; if (run(p)) return true; }
+      if (deep(l) && !/draft|message|presentation|where is|\bppt\b/.test(l)) { ask(t, () => other(false)); return true; }
+      return false;
+    },
+    // Called when the existing Assistant has no answer.
+    second(text, other) { if (!ready() || !SET.gemini) return false; ask(tidy(text), other); return true; },
+    reset() { last = null; }, start, place: toPane,
+    test: { read, mask, run, findings, plain, resolve, near, tidy, F, get last() { return last; }, set last(v) { last = v; } },
+  };
+})();

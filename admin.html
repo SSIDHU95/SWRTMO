@@ -588,9 +588,9 @@ const TABS = [
     {id:'rdpsPoints', label:'RDPS Track Survey Points'},
     {id:'fleetAvailability', label:'Fleet Availability & Utilisation'},
   ]},
-  // Not a tab: the chat box in the bottom-right corner (3-Dec-2026).
-  {key:'assistant', label:'SAMARTH Assistant (chat box)', widgets:null,
-   note:"Shows the chat box. Its answers still only use the tabs ticked above."},
+  // The tab SAMARTH AI.
+  {key:'assistant', label:'SAMARTH AI', widgets:null,
+   note:"Shows the tab. Its answers still only use the tabs ticked above."},
 ];
 // Cards that existed before 3-Dec-2026 (see index.html LEGACY_KNOWN_WIDGETS)
 const LEGACY_KNOWN_WIDGETS = {
@@ -999,7 +999,7 @@ function renderUsers(){
       <td><div style="font-weight:700;">${esc(u.email)}</div></td>
       <td>${roleP}${banP}</td>
       <td>${last}</td>
-      <td>${nTabs} tab(s), ${nW} card(s) on${asst ? '<br><span class="muted">Assistant on</span>' : ''}</td>
+      <td>${nTabs} tab(s), ${nW} card(s) on${asst ? '<br><span class="muted">SAMARTH AI on</span>' : ''}</td>
       <td><div class="row-actions">
         <button class="btn small" onclick="openAccessModal('${u.id}')">Manage access</button>
         <button class="btn small" data-mail="${esc(u.email)}" onclick="resetPw(this.dataset.mail)">Reset password</button>
@@ -1191,7 +1191,7 @@ async function saveAccess(){
     permsCache[editingUserId] = {tabs, widgets};
     closeModal('accessOverlay');
     renderUsers();
-    toast(`Saved — this login can now see ${tabs.filter(k=>k!=='assistant').length} tab(s)${tabs.includes('assistant') ? ' and the Assistant' : ''}.`);
+    toast(`Saved — this login can now see ${tabs.filter(k=>k!=='assistant').length} tab(s)${tabs.includes('assistant') ? ' and SAMARTH AI' : ''}.`);
   }catch(err){
     toast(err.message, true);
   }finally{

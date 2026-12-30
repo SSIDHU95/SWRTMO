@@ -1787,6 +1787,28 @@ svg.leaflet-image-layer.leaflet-interactive path {
   transition:background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-spring);}
 .sam-chip:hover{background:var(--steel-2); color:#fff;}
 .sam-chip:active{transform:scale(.95);}
+/* Assistant: analysis answers (assistant_ai.js) */
+body:has(#mod-assistant.active) footer{display:none;} body:has(#mod-assistant.active) #appShell{height:100vh; height:100dvh; min-height:0;} body:has(#mod-assistant.active) #appShell>main{flex:1 1 0; min-height:0; padding:0 !important; max-width:none !important; display:flex;}
+#mod-assistant.active{flex:1; display:flex; min-width:0; min-height:0;} #tabNav button[data-mod="assistant"]{margin-top:9px;}
+#samPanel.sai-app{position:static; flex:1; width:auto; max-width:none; height:auto; max-height:none; min-width:0; min-height:0; opacity:1; visibility:visible; pointer-events:auto; transform:none; transition:none; border:0; border-radius:0; box-shadow:none; flex-direction:row; background:var(--bg);}
+.sai-chat{flex:1; min-width:0; display:flex; flex-direction:column; background:var(--surface);} .sai-app.two .sai-chat{flex:0 0 clamp(340px,36%,520px); border-right:1px solid var(--border);} #saiSide{display:none; flex:1; min-width:0; flex-direction:column;} .sai-app.two #saiSide{display:flex;}
+.sai-ch{display:flex; justify-content:flex-end; padding:9px 14px 0;} .sai-ch button,#saiBack{font:600 12.5px var(--sans); color:#1D4E89; background:none; border:0; padding:6px 8px; border-radius:4px; cursor:pointer;} .sai-ch button:hover,#saiBack:hover{background:#EEF2F7;} #saiBack{display:none;}
+.sai-app #samMsgs{background:var(--surface); padding:8px 20px 14px; gap:12px;} .sai-app:not(.two) #samMsgs,.sai-app:not(.two) #samChips,.sai-app:not(.two) #samInputRow{width:min(760px,100%); margin:0 auto; box-sizing:border-box;}
+.sai-app .sam-msg{font-size:14px; line-height:1.55; border:0; max-width:100%;} .sai-chat .sam-msg.bot{background:none; padding:0;} .sai-app .sam-msg.user{background:#E8EEF7; color:#14283F; max-width:86%; padding:9px 13px; border-radius:10px; margin-top:8px;}
+.sai-card{align-self:stretch; display:flex; align-items:center; gap:10px; text-align:left; font:600 13.5px/1.35 var(--sans); color:var(--text); background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:10px 12px; cursor:pointer;} .sai-card svg{width:19px; height:19px; flex:none; color:#5B6472;} .sai-card:hover{border-color:#9FB2C9;} .sai-card.on{border-color:var(--steel-2); background:#F4F7FB;} .sai-card.on svg{color:var(--steel-2);}
+.sai-app #samChips{padding:0 20px 10px;} .sai-app .sam-chip{font-size:12.5px; font-weight:600;} .sai-app #samInputRow{padding:12px 20px 18px; border:0; align-items:center;} .sai-app #samInput{font-size:14px; padding:12px 14px; border-radius:8px; background:var(--surface); border-color:#C4CEDA;} .sai-app #samSend{width:42px; height:42px; border-radius:8px;}
+.sai-sh{display:flex; align-items:center; gap:8px 14px; flex-wrap:wrap; padding:15px 26px 12px;} .sai-sh h3{flex:1 1 260px; margin:0; font-size:17px; font-weight:700; line-height:1.35; color:var(--text);} .sai-app .sam-actions button{font-size:12.5px; font-weight:600; padding:6px 11px;} #saiA{flex-wrap:wrap;}
+#saiB{flex:1; min-height:0; overflow-y:auto; padding:2px 26px 26px; font-size:14px;} #saiB>*{max-width:1040px;} .sai-e{color:#5B6472; padding:30px 0;} #saiB .sam-draftwrap{max-width:820px;} #saiB .sam-draft{max-height:none; font-size:13px; padding:16px 18px;} #saiB .sam-msg.bot{background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:15px 18px;} #saiB .sam-wiz{max-width:640px; padding:15px 18px; border-radius:6px; font-size:13.5px;} #saiB .sam-wiz-plan{max-height:none;}
+#saiB .sai{padding:16px 18px; font-size:14px;} #saiB .sai-l{font-size:13.5px;} #saiB .sai-t table{font-size:13.5px;} #saiB .sai-t th{white-space:normal; vertical-align:bottom;} #saiB .sai-n dt,#saiB .sai-k span,#saiB .sai-k i,#saiB .sai-c{font-size:12.8px;} #saiB .sai-k b{font-size:21px;} #saiB .sai-n>div{grid-template-columns:118px minmax(0,1fr);}
+@media (max-width:900px){ .sai-app.two .sai-chat{flex:1; border:0;} .sai-app.two #saiSide{display:none;} .sai-app.two.show .sai-chat{display:none;} .sai-app.two.show #saiSide{display:flex;} #saiBack{display:block; margin-left:-8px;} .sai-sh{padding:10px 14px;} .sai-sh h3{flex-basis:100%; font-size:16px;} #saiB{padding:0 14px 20px;} .sai-app #samMsgs,.sai-app #samChips{padding-left:14px; padding-right:14px;} .sai-app #samInputRow{padding:10px 14px 14px;} #saiB .sai{padding:13px;} #saiB .sai-n>div{grid-template-columns:1fr;} }
+.sai{align-self:stretch; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:13px 14px 11px; font-size:12.8px; line-height:1.5; color:var(--text);}
+.sai-h{font-size:14.5px; font-weight:700; line-height:1.35;} .sai-l{color:#4B5563; font-size:12.3px; margin-top:2px;} .sai-c{margin-top:11px; font-size:12px; font-weight:600; color:#374151;} .sai-g{margin-top:5px; width:100%;} .sai-f{margin-top:8px; font-size:11.5px; color:#5B6472;}
+.sai-k{display:grid; grid-template-columns:repeat(auto-fit,minmax(118px,1fr)); border:1px solid var(--border); border-radius:4px; margin-top:11px; overflow:hidden;} .sai-k>div{padding:8px 11px; box-shadow:1px 1px 0 var(--border);} .sai-k span,.sai-k i{display:block; font-style:normal; font-size:11.6px; color:#4B5563;} .sai-k b{display:block; font-size:18px; font-variant-numeric:tabular-nums; line-height:1.3;}
+.sai-t{margin-top:11px; overflow-x:auto; border:1px solid var(--border); border-radius:4px;} .sai-t table{border-collapse:collapse; width:100%; font-size:12.3px;} .sai-t th{background:#F1F4F7; text-align:left; font-weight:600; padding:6px 9px; white-space:nowrap; color:#374151;} .sai-t td{padding:6px 9px; border-top:1px solid #EDF0F3; vertical-align:top; min-width:52px; white-space:normal;} .sai-t .n{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap;}
+.sai-m{border:0; background:none; padding:0; font:inherit; font-weight:600; color:#1D4E89; cursor:pointer; text-align:left; white-space:nowrap;} .sai-m:hover{text-decoration:underline;}
+.sai-n{margin:11px 0 0;} .sai-n>div{display:grid; grid-template-columns:86px minmax(0,1fr); gap:10px; padding:6px 0; border-top:1px solid #EDF0F3;} .sai-n dt{font-size:11.6px; font-weight:600; color:#5B6472; padding-top:1px;} .sai-n dd{margin:0;} .sai-n .su dt{color:#1D4E89;} .sai-n .in dt{color:#7A4B00;} .sai-n .ga dt{color:#8A2F2F;}
+.sai-a{flex-wrap:wrap; margin-top:10px;} .sai-wait{color:#4B5563 !important;} .sai-p>div{display:grid; grid-template-columns:52px 1fr 62px; gap:8px; align-items:center; padding:3px 0; font-size:12.2px;} .sai-p i{position:relative; height:12px; background:linear-gradient(#CBD5E1,#CBD5E1) 50% 0/1px 100% no-repeat;} .sai-p u{position:absolute; top:0; height:12px; background:var(--ch-actual,#2455A4);} .sai-p u.d{background:#94A3B8;} .sai-p b{text-align:right; font-variant-numeric:tabular-nums; font-weight:600;}
+@media (max-width:560px){ .sai-n>div{grid-template-columns:1fr; gap:1px;} .sai-m{white-space:normal;} .sai-t th{white-space:normal;} .sai-t th,.sai-t td{padding:6px 7px; min-width:44px;} }
 #samInputRow{display:flex; gap:7px; padding:10px; border-top:1px solid var(--border); background:var(--surface); flex-shrink:0;}
 #samInput{flex:1; border:1px solid var(--border); border-radius:20px; padding:9px 14px; font-size:12.5px; font-family:var(--sans);
   outline:none; color:var(--text); background:var(--bg); min-width:0;}
@@ -2138,7 +2160,7 @@ header.top .hdr-right{display:none !important;}
 .nm-fresh-un{display:none !important;}
 @media (max-width:900px){ header.top #ptitle{font-size:16px;} }
 #sbar .sb-name{min-width:0;} #sbar .sb-brand span{white-space:nowrap; font-size:10.5px !important;}
-body.sb-open #samBtn,body.sb-open #samPanel{display:none !important;}
+
 /* respect per-login tab permissions (tabs hidden inline by the access check) */
 #sbar nav.tabs button[style*="display: none"],#sbar nav.tabs button[style*="display:none"]{display:none !important;}
 #sbar #noAccessMsg{margin:16px 8px !important; padding:12px !important; font-size:12.5px !important;}
@@ -2321,6 +2343,7 @@ details.dv{background:#fff; border:1px solid var(--border); border-radius:6px; m
   <button data-mod="camping">Camping Coaches</button>
   <button data-mod="tenders">Tenders &amp; Contracts</button>
   <button data-mod="indent">Indent Position</button>
+  <button data-mod="assistant">SAMARTH AI</button>
   <button data-mod="livesources">Live Data Sources</button>
 </nav>
 
@@ -3026,6 +3049,17 @@ details.dv{background:#fff; border:1px solid var(--border); border-radius:6px; m
       <div id="ldsShortfallReasonsRaw"></div>
     </div>
   </section>
+  <section class="module" id="mod-assistant">
+    <div id="samPanel" class="sai-app">
+      <div class="sai-chat">
+        <div class="sai-ch"><button type="button" id="saiNew">New chat</button></div>
+        <div id="samMsgs" aria-live="polite"></div>
+        <div id="samChips"></div>
+        <div id="samInputRow"><input id="samInput" type="text" aria-label="Ask SAMARTH AI" placeholder="Ask, draft a message or make slides" autocomplete="off"><button id="samSend" aria-label="Send">&#10148;</button></div>
+      </div>
+      <div id="saiSide"><div class="sai-sh"><button type="button" id="saiBack">Back to chat</button><h3 id="saiT"></h3><div id="saiA" class="sam-actions"></div></div><div id="saiB"></div></div>
+    </div>
+  </section>
 </main>
 
 <footer>SAMARTH</footer>
@@ -3052,19 +3086,7 @@ details.dv{background:#fff; border:1px solid var(--border); border-radius:6px; m
   <div class="dbody" id="nmDBody"></div>
 </div>
 
-<button id="samBtn" aria-label="Open SAMARTH Assistant" title="SAMARTH Assistant">&#128172;</button>
-<div id="samPanel">
-  <div id="samHd">
-    <div><h4>SAMARTH Assistant</h4><div class="samSub">Ask anything &bull; draft messages &bull; presentations</div></div>
-    <button id="samClose" aria-label="Close assistant">&times;</button>
-  </div>
-  <div id="samMsgs"></div>
-  <div id="samChips"></div>
-  <div id="samInputRow">
-    <input id="samInput" type="text" placeholder="Ask, draft a message or make slides" autocomplete="off">
-    <button id="samSend" aria-label="Send">&#10148;</button>
-  </div>
-</div>
+
 
 <script>
 const DATA = __DATA_JSON__;
@@ -12245,6 +12267,7 @@ const chartDrawers = {
   tenders: drawTcCharts,
   indent: drawIpCharts,
   livesources: drawLiveSourcesCharts,
+  assistant: ()=>{}, // drawn by the tab itself
   // No more standalone 'networkmap' key (13-Nov-2026, per the user) -- the
   // map is now part of Overview and initializes via drawOverviewCharts()
   // above, which calls window.NM.initMap() itself.
@@ -13952,9 +13975,8 @@ window.NM = { closeDrawer, initMap, focusStation, setData: function(d){
   // ----------------------------------------------------------------------
   // UI plumbing
   // ----------------------------------------------------------------------
-  const elBtn = document.getElementById('samBtn');
+  const elBtn = document.querySelector('#tabNav button[data-mod="assistant"]');
   const elPanel = document.getElementById('samPanel');
-  const elClose = document.getElementById('samClose');
   const elMsgs = document.getElementById('samMsgs');
   const elChips = document.getElementById('samChips');
   const elInput = document.getElementById('samInput');
@@ -13996,6 +14018,7 @@ window.NM = { closeDrawer, initMap, focusStation, setData: function(d){
     }
     wrap.appendChild(box); wrap.appendChild(actions);
     elMsgs.appendChild(wrap);
+    if (window.SAM_AI && window.SAM_AI.place) window.SAM_AI.place(wrap, 'Message draft', 'message');
     scrollMsgs();
   }
   function userSay(text){
@@ -14015,21 +14038,21 @@ window.NM = { closeDrawer, initMap, focusStation, setData: function(d){
       b.addEventListener('click', ()=>{ clearChips(); userSay(label); onPick(label); });
       elChips.appendChild(b);
     });
+    scrollMsgs();
   }
 
   function openPanel(){
     elPanel.classList.add('open');
     if (!opened){
       opened = true;
-      botSay("Hi! I'm the SAMARTH Assistant. Ask me about any tab in your own words — progress, shortfall, exceptions, IOH/POH, double shift, costs, sidings, contracts or indents — e.g. \"tamping progress by division\", \"where is DUO 3324\", \"contracts expiring soon\". I can also draft Sr.DEN messages and make a PowerPoint presentation.");
-      showChips(['Morning brief','Behind target','Not working > 7 days','Overdue for release','Draft a message','Make a presentation','What can I ask?'], label=>handle(label));
+      botSay('Ask about any tab in your own words. I can also draft a message or make slides.');
+      if (window.SAM_AI && window.SAMARTH_AI.on) window.SAM_AI.start();
+      showChips((window.SAM_AI && window.SAMARTH_AI.on ? ['Machines needing attention','Compare the divisions','Executive summary'] : []).concat(['Morning brief','Behind target','Not working > 7 days','Overdue for release','Draft a message','Make a presentation','What can I ask?']), label=>handle(label));
     }
   }
-  elBtn.addEventListener('click', ()=>{
-    if (elPanel.classList.contains('open')){ elPanel.classList.remove('open'); }
-    else { openPanel(); setTimeout(()=>elInput.focus(), 50); }
-  });
-  elClose.addEventListener('click', ()=> elPanel.classList.remove('open'));
+  // After the tab is shown, so the results pane has its width.
+  elBtn.addEventListener('click', ()=> setTimeout(()=>{ openPanel(); if (matchMedia('(min-width:901px)').matches) elInput.focus(); }, 0));
+  document.getElementById('saiNew').addEventListener('click', ()=>{ elMsgs.innerHTML = ''; clearChips(); pending = null; deckState = null; opened = false; elPanel.classList.remove('show'); if (window.SAM_AI) window.SAM_AI.reset(); openPanel(); elInput.focus(); });
 
   function submit(){
     const text = elInput.value.trim();
@@ -14286,6 +14309,8 @@ window.NM = { closeDrawer, initMap, focusStation, setData: function(d){
       });
       wrap.appendChild(bar);
     }
+    const L = String(text).split('\n').filter(q=> q.trim());
+    if (L.length > 4 && window.SAM_AI && window.SAM_AI.place){ botSay(L[0]); elMsgs.appendChild(wrap); window.SAM_AI.place(wrap); return; }
     elMsgs.appendChild(wrap);
     scrollMsgs();
   }
@@ -14957,7 +14982,7 @@ window.NM = { closeDrawer, initMap, focusStation, setData: function(d){
   function showPlan(){
     const c = deckState.ctx;
     deckState.plan = window.SAMDECK.makePlan(c);
-    const card = wizCard(`7. Your slides (${deckState.plan.length}). Move or remove any, then build.`);
+    const card = wizCard(`${deckState.quick ? '' : '7. '}Your slides (${deckState.plan.length}). Move or remove any, then build.`);
     const list = document.createElement('div'); list.className = 'sam-wiz-plan'; card.appendChild(list);
     function draw(){
       list.innerHTML = '';
@@ -14987,13 +15012,15 @@ window.NM = { closeDrawer, initMap, focusStation, setData: function(d){
         botSay('Sorry, the presentation could not be built (' + (err && err.message || 'error') + '). Please try again.');
       }
     }, true], ['Start again', ()=>{ wizLock(card); startDeck(); }]]);
+    if (window.SAM_AI && window.SAM_AI.place) window.SAM_AI.place(card, `Slides (${deckState.plan.length})`, 'slides');
   }
 
   // ----------------------------------------------------------------------
   // Dispatch
   // ----------------------------------------------------------------------
-  function handle(text){
-    const lower = text.toLowerCase().trim();
+  // `own`: only the rules of this file (the analysis layer has had its turn).
+  function handle(text, own){
+    const lower = text.toLowerCase().trim(), AI = own ? null : window.SAM_AI;
 
     if (pending && pending.need==='msgtype'){
       const def = MSG_TYPES.find(t=>t.label.toLowerCase()===lower || t.kw.some(k=>lower.includes(k)));
@@ -15011,6 +15038,7 @@ window.NM = { closeDrawer, initMap, focusStation, setData: function(d){
     }
 
     if (/^(hi|hello|hey|help|what can you do|commands?)\b|what can (i|you) ask|what can you answer|example questions/.test(lower)){ showAskList(); return; }
+    if (AI && !/^(make|create|build|start) (a |another )?(new )?presentation$/.test(lower) && AI.take(text, ()=> handle(text, true))) return;
     if (/presentation|power ?point|\bppt\b|\bpptx\b|slide ?deck|\bslides\b|\bdeck\b/.test(lower)){ startDeck(); return; }
     if (!pack() && /daily summary|today.?s summary|digest|snapshot|summary of today/.test(lower)){ dailySummary(); return; }
     if (/draft|compose|write.*message|release update/.test(lower)){ startDraftFlow(text); return; }
@@ -15033,9 +15061,24 @@ window.NM = { closeDrawer, initMap, focusStation, setData: function(d){
     // ("fleet health", "indent position").
     if (tryNavigate(text, true)) return;
 
+    if (AI && AI.second(text, ()=> handle(text, true))) return;
     botSay("I didn't quite catch that. Try naming the topic and the area, e.g. \"tamping progress in UBL\", \"exceptions more than 10 days\", \"IOH/POH overdue for release\", \"contracts expiring soon\" — or see what I can answer.");
     showChips(['What can I ask?','Make a presentation','Draft a message'], label=>handle(label));
   }
+
+  // Tools of this Assistant for the analysis layer (assistant_ai.js). Without that file nothing here changes.
+  window.SAM_CORE = {
+    elMsgs, scroll: scrollMsgs, botSay, showChips, clearChips, startDeck, pack, packKey, packFindMachines, qaEntities,
+    allowed: qaAllowed, tabName: t=> QA_TAB[t] || (MOD_INFO.find(m=> m.mod === t) || {}).label || t, openTab: t=>{ const o = qaOpen(t); return {label: 'Open ' + window.SAM_CORE.tabName(t), fn: o.fn}; },
+    jurKeys: qaJurKeys, types: qaTypes, typeAlias: QA_TYPE_ALIAS, divWords: QA_DIVS, shortfall: qaSf, close: ()=> elPanel.classList.remove('open'),
+    busy: on=>{ elInput.disabled = on; elSend.disabled = on; if (!on) elInput.focus(); },
+    // Opens the slide list with everything chosen already.
+    openPlan: (purpose, ctx)=>{ deckState = {purpose, ctx, quick: true}; clearChips(); pending = null; showPlan(); },
+    // A plain question on one tab: the same answers as before.
+    topic: (tab, text)=>{ const t = QA_TOPICS.find(x=> x.tab === tab); if (!t){ if (!MOD_INFO.some(m=> m.mod === tab)) return false; if (!qaAllowed(tab)){ botSay(`That is on the ${window.SAM_CORE.tabName(tab)} tab, which isn't switched on for your login.`); return true; } botAnswer(`This is on the ${window.SAM_CORE.tabName(tab)} tab.`, [window.SAM_CORE.openTab(tab)]); return true; }
+      if (!qaAllowed(tab)){ botSay(`That information is on the ${QA_TAB[tab]} tab, which isn't switched on for your login.`); return true; }
+      let r = null; try{ r = t.run(qaEntities(text)); }catch(err){ r = null; } if (!r || r.choices) return false; botAnswer(r.text, r.actions); return true; },
+  };
 })();
 </script>
 <script>
@@ -15287,6 +15330,7 @@ window.SAMDECK = (function(){
   function sfList(ctx){
     const S = SF(); if (!S) return [];
     return S.machineShortfall.filter(m=>!m.noType).filter(m=>{
+      if (ctx.strict) return (!ctx.srden || m.srden===ctx.srden) && (!ctx.div || m.div===ctx.div) && (!ctx.type || (m.matchedMachine ? (idx()[mkey(m.matchedMachine)]||{}).type : String(m.type).toUpperCase())===ctx.type);
       if (m.matchedMachine) return rowIn(ctx, m.matchedMachine, m.div, m.srden);
       return (!ctx.srden || m.srden===ctx.srden) && (!ctx.div || m.div===ctx.div) && (!ctx.type || String(m.type).toUpperCase()===ctx.type);
     });
@@ -15383,8 +15427,8 @@ window.SAMDECK = (function(){
   };
 
   // ------------------------------------------------------------ data helpers per topic
-  function excRows(ctx){ return ((DATA.exceptions||{}).latest||[]).filter(e=> rowIn(ctx, e.Machine, e.Division, e.SrDEN)); }
-  function fleetEvents(ctx){ const cy = ((DATA.fleet||{}).iohPohSchedule||{}).currentYear; return cy ? (cy.events||[]).filter(x=> rowIn(ctx, x.machine, x.division, x.srden)) : []; }
+  function excRows(ctx){ return ((DATA.exceptions||{}).latest||[]).filter(e=> ctx.strict && ctx.div && !ctx.srden ? e.Division===ctx.div && rowIn(Object.assign({}, ctx, {div:null}), e.Machine) : rowIn(ctx, e.Machine, e.Division, e.SrDEN)); }
+  function fleetEvents(ctx){ const cy = ((DATA.fleet||{}).iohPohSchedule||{}).currentYear; return cy ? (cy.events||[]).filter(x=> ctx.strict && ctx.div && !ctx.srden ? x.division===ctx.div && rowIn(Object.assign({}, ctx, {div:null}), x.machine) : rowIn(ctx, x.machine, x.division, x.srden)) : []; }
   function failures(ctx){
     const h = DATA.failureHistory; if (!h || !h.years || !h.years.length) return [];
     const y = h.years[h.years.length-1];
@@ -15438,7 +15482,7 @@ window.SAMDECK = (function(){
           if (tt.length) k.push({label:'Tamping types on target', value:`${tt.filter(t=>t.on).length} of ${tt.length}`, sub: tt.map(t=>t.type+' '+t.pText).join(', '), color:'2455A4'});
           if (uni) k.push({label:'UNI (turnouts)', value:uni.pText, sub:`${n(uni.a)} of ${n(uni.t)} T/O`, cls: uni.p>=1?'good':'bad'});
           if (nt.length) k.push({label:'Non-tamping types on target', value:`${nt.filter(t=>t.on).length} of ${nt.length}`, sub:'each type in its own unit', color:'2F6F6A'});
-          k.push({label:'Machines behind target', value:`${sc.below.length} of ${sc.machineCount}`, sub: sc.statusText || '', cls: sc.below.length ? 'bad' : 'good'});
+          k.push({label:'Machines behind target', value: ctx.strict ? `${new Set(sc.below.map(b=>b.machine)).size} of ${(sc.tamping.machinesN||0)+((sc.nonTamping||{}).machinesN||0)}` : `${sc.below.length} of ${sc.machineCount}`, sub: ctx.strict ? 'machines with a target' : sc.statusText || '', cls: sc.below.length ? 'bad' : 'good'});
         }
         slideKpis(p, c, 'Progress vs Target', k, `Period: ${per}. Achievement = actual ÷ pro-rata target to date.`);
       }});
@@ -15838,7 +15882,7 @@ window.SAMDECK = (function(){
     const x = X(), sc = x && x.scopes[ctx.srden || (ctx.div ? 'W:'+ctx.div : 'fleet')];
     if (allowed('progress') && sc){
       const below = sc.below.filter(b=> !ctx.type || (idx()[mkey(b.machine)]||{}).type===ctx.type).sort((a,b)=>a.p-b.p);
-      if (below.length) pts.push([`Progress: ${below.length} machine(s) behind target — furthest ${below.slice(0,3).map(b=>`${b.machine} ${b.pText}`).join(', ')}.`, '2455A4']);
+      if (below.length) pts.push([`Progress: ${ctx.strict ? new Set(below.map(b=>b.machine)).size : below.length} machine(s) behind target — furthest ${below.slice(0,3).map(b=>`${b.machine} ${b.pText}`).join(', ')}.`, '2455A4']);
     }
     if (allowed('shortfall')){ const tr = topReasons(sfList(ctx), 3); if (tr.length) pts.push([`Lost days: ${tr.map(r=>`${r.label} ${n(r.days,0)}`).join(', ')} machine-days.`, '8C5A3C']); }
     if (allowed('exceptions')){ const ex = excRows(ctx); if (ex.length){ const long = ex.filter(e=>e.DaysUnder!=null).sort((a,b)=>b.DaysUnder-a.DaysUnder)[0]; pts.push([`Exceptions today: ${ex.length}` + (long ? ` — longest ${long.Machine} (${long.CategoryLabel||long.Category}, ${long.DaysUnder} days).` : '.'), '7F96B8']); } }
@@ -15885,6 +15929,8 @@ window.SAMDECK = (function(){
     IDX = null;
     const plan = [];
     plan.push({title:'Title slide', fixed:true, make:(p,c)=>slideTitle(p,c)});
+    if (ctx.lead && (ctx.lead.findings || []).length) plan.push({title:'Main findings', make:(p,c)=> slideBullets(p, c, 'Main findings: ' + scopeName(c), c.lead.findings, {small:true, notes:c.lead.findings.join(' ')})});
+    if (ctx.lead && ctx.lead.table) plan.push({title:'Machines needing attention first', make:(p,c)=> slideTable(p, c, 'Machines needing attention first', c.lead.table.head, c.lead.table.rows, {max:10, colW:[2.2, 1.2, 8.93], notes:'Order: number of concerns, then days.'})});
     const chosen = SECTIONS.filter(s=> ctx.sections.includes(s.id) && (!s.tab || allowed(s.tab)));
     const groups = ctx.group === 'div' ? ['UBL','SBC','MYS'].map(d=>({label:DIVNAME[d] + ' Division', set:{div:d}}))
       : ctx.group === 'srden' ? jurKeys(ctx.div).map(k=>({label:k, set:{srden:k, div:k.slice(0,3)}}))
@@ -15975,10 +16021,14 @@ window.SAMDECK = (function(){
     const fname = 'SAMARTH_' + (ctx.deckTitle || 'Presentation').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 50).replace(/_+$/, '') + '_' + (asOf() || '').replace(/[^0-9A-Za-z]+/g, '') + '.pptx';
     return {blob, fname, slides: plan.length};
   }
-  return {PURPOSES, sections, makePlan, build, loadLib, DIVNAME, jurKeys, typeKeys, typeName};
+  // Suggestions of one topic, worked out from its figures (used by the Assistant).
+  function improve(id, ctx){ const s = SECTIONS.find(q=> q.id === id); IDX = null; return s && (!s.tab || allowed(s.tab)) && IMPROVE[id] ? IMPROVE[id](ctx) : []; }
+  return {improve, PURPOSES, sections, makePlan, build, loadLib, DIVNAME, jurKeys, typeKeys, typeName};
 })();
 
 </script>
+<!-- Analysis layer of the Assistant. Remove this line to go back to the earlier Assistant. -->
+<script src="assistant_ai.js" defer></script>
 <script id="samarth-declutter-js">
 // Page-level tidy: which headings keep an (i), KPI grid size, info tooltips, loading frame.
 function dcPage(){
@@ -16041,7 +16091,7 @@ document.getElementById('tabNav').addEventListener('click', ()=>{ if (document.f
   sb.innerHTML = '<div class="sb-brand"><div class="sb-name"><b>SAMARTH<i lang="hi">(समर्थ)</i></b><span>Track Machine Organisation · SWR</span></div><button type="button" id="sbcol" aria-label="Toggle sidebar" data-tip="Toggle sidebar  Ctrl+Shift+S"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg></button></div>';
   document.body.prepend(sb); sb.appendChild(nav);
   // order: operations, assets, planning, system
-  const order = ['overview','progress','shortfall','exceptions','doubleshift','fleet','history','unitcost','camping','infra','actionplan53','tenders','indent','livesources'];
+  const order = ['overview','progress','shortfall','exceptions','doubleshift','fleet','history','unitcost','camping','infra','actionplan53','tenders','indent','assistant','livesources'];
   order.forEach(k=>{ const b = nav.querySelector(`button[data-mod="${k}"]`); if (!b) return;
     if (G[k]){ const g = document.createElement('div'); g.className='sb-grp'; g.textContent=G[k]; nav.appendChild(g); }
     if (!b.querySelector('svg.ic')){ const t=b.childNodes; const lab=document.createElement('span'); lab.className='lab';
