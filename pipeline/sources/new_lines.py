@@ -82,7 +82,7 @@ def _fill(stations):
 
 
 def _joined(tabs):
-    lines = [dict(divs=[t.get('div')], stations=_stations(t)) for t in tabs]
+    lines = [dict(divs=[t.get('div')], stations=[dict(s, div=t.get('div')) for s in _stations(t)]) for t in tabs]
     lines = [x for x in lines if len(x['stations']) > 1]
     same = lambda a, b: a['name'].lower() == b['name'].lower() and abs(a['km'] - b['km']) < 0.05
     again = True

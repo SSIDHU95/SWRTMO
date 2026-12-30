@@ -30,6 +30,7 @@ class Lines(unittest.TestCase):
     def test_two_tabs_join_at_the_common_station(self):
         got = new_lines.build(sheet(('B', 'SBC', [row(10, 'Mid', 15.1), row(20, 'End', 15.2)]), ('A', 'UBL', [row(0, 'Start', 15.0), row(10, 'Mid', 15.1)])), LAYERS)
         self.assertEqual([(x['name'], x['divs'], len(x['stations'])) for x in got['lines']], [('Start - End', ['UBL', 'SBC'], 3)])
+        self.assertEqual([s['div'] for s in got['lines'][0]['stations']], ['UBL', 'UBL', 'SBC'])
 
     def test_blank_place_is_worked_out_from_the_km(self):
         s = new_lines.build(sheet(('A', 'UBL', [row(0, 'Start', 15.0), row(5, 'Mid', None, None), row(20, 'End', 15.2)])), LAYERS)['lines'][0]['stations'][1]
