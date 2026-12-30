@@ -528,7 +528,6 @@ const TABS = [
     {id:'srdenAlert', label:'Sr.DEN Alert — Double-Shift Fatigue'},
     {id:'progressByMachine', label:'Double-Shift Progress by Machine'},
     {id:'over12h', label:'Shifts Exceeding 12 Hours'},
-    {id:'shiftLog', label:'Full Shift Log'},
   ]},
   {key:'fleet', label:'Fleet Health', widgets:[
     {id:'srdenAlert', label:'Sr.DEN Alert — IOH/POH Release'},
@@ -554,17 +553,16 @@ const TABS = [
   {key:'infra', label:'Infrastructure Planning', widgets:[
     {id:'srdenAlert', label:'Sr.DEN Alert — Sidings & Rest Houses'},
     {id:'overviewKpis', label:'Infrastructure Planning overview (KPI row)'},
-    {id:'map', label:'Sidings, Rest Houses & Satellite Depots — Map'},
+    {id:'map', label:'Sidings, Rest Houses & Satellite Depots — Map, with Sanctioned works'},
     {id:'srdenBreakdown', label:'Sr.DEN-wise Breakdown'},
     {id:'divisionGrid', label:'By-Division detail cards'},
-    {id:'sidingTarget', label:'FY Siding Target — by Division'},
-    {id:'responsibility', label:'Pending — Responsibility / Status'},
+    {id:'responsibility', label:'Pending by responsibility (in the Pending with CN drawer)'},
   ]},
   {key:'history', label:'Failure History', widgets:[
     {id:'kpis', label:'Failure History KPI tiles'},
     {id:'bySystem', label:'Failures by System'},
     {id:'byYear', label:'Failures by Year'},
-    {id:'fleetRecord', label:'Year on Year, TMC Record'},
+    {id:'fleetRecord', label:'Year on Year, TMC Record, and Failures by Month, TMMS'},
     {id:'machines', label:'Machines, and Failure History in the machine drawer'},
   ]},
   {key:'camping', label:'Camping Coaches', widgets:[
@@ -572,7 +570,7 @@ const TABS = [
     {id:'map', label:'Coach Locations (map)'},
     {id:'overhaul', label:'IOH and POH Position'},
     {id:'inspections', label:'Monthly Inspections'},
-    {id:'list', label:'All Coaches'},
+    {id:'list', label:'Download CSV of all coaches (in the Camping Coaches drawer)'},
   ]},
   {key:'tenders', label:'Tenders & Contracts', widgets:[
     {id:'kpis', label:'Tenders & Contracts KPI tiles'},

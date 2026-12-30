@@ -85,7 +85,7 @@ from sources import (
     exception_reports, indent_position, ioh_poh_planning, monthly_machine,
     shortfall_reasons, sidings_rest_house, tenders_contracts, unit_cost,
     action_plan_53, cumulative_failure, rdps_points, network_map,
-    camping_coaches, daily_progress_srden, infra_map, machine_history, assistant_pack, depot_locations, map_layers_cache,
+    block_planning, camping_coaches, daily_progress_srden, infra_map, machine_history, assistant_pack, depot_locations, map_layers_cache,
 )
 # hq_summary is deliberately NOT imported/fetched here - see the module
 # docstring above (01-Nov-2026, the user's explicit request; never consumed
@@ -812,6 +812,16 @@ def extract_failure_history(fleet):
         return machine_history.build(history, years, fleet)
     except Exception as e:
         log(f"WARN: machine_history.build() failed ({type(e).__name__}: {e}) - 'failureHistory' omitted from payload.")
+        return None
+
+
+def extract_block_plan(fleet):
+    """Block plan of the coming days for the machine drawers. None (the drawers simply
+    do not show the section) if the table is not there or cannot be read."""
+    try:
+        return block_planning.build(_cached_payload(block_planning), fleet)
+    except Exception as e:
+        log(f"WARN: block_planning not available ({type(e).__name__}) - 'blockPlan' omitted from payload.")
         return None
 
 
@@ -1747,9 +1757,10 @@ def run(outdir, as_of=None):
     # cross-sheet mismatch as the home_div fix in swr_machine_details.py.
     # machine_key_aliased() (already proven for the Sr.DEN and Unit Cost
     # joins) fixes this the same way: both spellings key identically.
-    age_by_machine = {ph.machine_key_aliased(ph.norm_machine(a['Machine'])): a for a in age_profile}
+    # Two machines are called T-28: machine_history.key_of() keeps them apart (25-Dec-2026).
+    age_by_machine = {machine_history.key_of(ph.norm_machine(a['Machine'])): a for a in age_profile}
     for m in p['progress']['machines']:
-        a = age_by_machine.get(ph.machine_key_aliased(ph.norm_machine(m['machine'])))
+        a = age_by_machine.get(machine_history.key_of(ph.norm_machine(m['machine'])))
         if a:
             m['age'] = a['AgeYears']
             m['ageBucket'] = ('0-10 yrs' if (a['AgeYears'] or 0) <= 10 else
@@ -2320,6 +2331,10 @@ def run(outdir, as_of=None):
     except Exception as e:
         log(f"WARN: shortfall sheet checks failed ({e}).")
         _sf_checks = []
+    block_plan = extract_block_plan(p['progress']['machines'])
+    if block_plan:
+        p['blockPlan'] = block_plan
+        log(f"blockPlan added to payload ({len(block_plan['machines'])} machine(s), {len(block_plan['unmatched'])} name(s) not matched).")
     failure_history = extract_failure_history(p['progress']['machines'])
     if failure_history:
         p['failureHistory'] = failure_history

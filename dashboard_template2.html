@@ -2014,6 +2014,22 @@ td.num,th.num,.num{font-variant-numeric:tabular-nums;}
 body.sb-col #sbar .sb-col-btn{font-size:0;} body.sb-col #sbar .sb-col-btn::after{content:'»'; font-size:13px;}
 body.sb-col #sbar nav.tabs button{justify-content:center !important;}
 @media (max-width:900px){ #sbar .sb-col-btn{display:none;} }
+/* ---- Block plan, and works in progress on the infrastructure map (30-Dec-2026) ---- */
+.card.no-data{display:none !important;} .bp{border:1px solid var(--border); border-radius:6px; background:#fff; overflow:hidden;} .bp-r{display:grid; grid-template-columns:78px minmax(0,1fr); gap:10px; padding:8px 12px; border-bottom:1px solid #EDF0F3; font-size:12.8px; line-height:1.45;} .bp-r:last-child{border-bottom:0;}
+.bp-d{white-space:nowrap;} .bp-d span{font-size:11.5px; color:#5B6472; margin-left:6px;} .bp-t{white-space:pre-line; overflow-wrap:anywhere;} .bp-a{margin-top:4px; color:#4B5563; font-size:12.3px;} .bp-a span{color:#5B6472;} .bp-a b{display:block; font-size:11.8px;} .bp-a b.good{color:#2E7D46;} .bp-a b.bad{color:#B34646;}
+.bp-s{font-size:12.5px; color:#5B6472; margin:0 0 8px;} .bp-s b{color:var(--text);} .bp-old{margin-top:10px;} .bp-old summary{padding:4px 0;} .bp-old[open] summary{margin-bottom:6px;}
+.ws-r{display:inline-grid; place-items:center; width:26px; height:26px; border-radius:50%; background:conic-gradient(var(--c) var(--p),#C3CCD7 0); flex:none;} .ws-r > i{display:grid; place-items:center; width:18px; height:18px; border-radius:50%; background:#fff;} .ws-r svg{width:13px; height:13px;}
+.ws-m{position:relative; display:inline-flex; padding:1px; border-radius:15px; background:#fff; box-shadow:0 1px 5px rgba(15,23,42,.4);} .ws-m.far .ws-r{width:13px; height:13px;} .ws-m.far .ws-r > i{width:6px; height:6px;} .ws-m u{position:absolute; top:-3px; right:-3px; width:9px; height:9px; border-radius:50%; background:#B34646; border:1.5px solid #fff;} .ws-m.far u{width:6px; height:6px; top:-2px; right:-2px;}
+#infraWorks{display:none;} .ws-on #infraWorks{display:flex; flex-direction:column; min-height:0; border:1px solid var(--border); border-radius:6px; background:#fff; overflow:hidden;} .ws-on .ws-cols{display:grid; grid-template-columns:minmax(0,1fr) minmax(340px,380px); gap:12px;} .ws-on #infraWorks{height:62vh; min-height:460px;}
+.ws-top{display:flex; align-items:center; gap:8px; padding:8px 8px 8px 14px; border-bottom:1px solid var(--border); font-size:12.5px;} .ws-top b{font-size:13.5px;} .ws-top span{color:#5B6472;} .ws-l{overflow-y:auto; flex:1; overscroll-behavior:contain;}
+.ws-g{position:sticky; top:0; z-index:1; display:flex; justify-content:space-between; padding:7px 14px; background:#F1F4F7; border-bottom:1px solid var(--border); font-size:12.3px;} .ws-g span{color:#4B5563; font-weight:600;}
+.ws-row{display:grid; grid-template-columns:26px minmax(0,1fr) auto; gap:4px 10px; align-items:start; width:100%; padding:10px 14px; border:0; border-bottom:1px solid #EDF0F3; background:#fff; text-align:left; font:400 12.5px/1.45 var(--sans); color:var(--text); cursor:pointer;} .ws-row:hover{background:var(--hover,#F5F7FA);} .ws-row:focus-visible{outline:2px solid #2455A4; outline-offset:-2px;}
+.ws-b{min-width:0;} .ws-h{display:flex; flex-wrap:wrap; gap:0 8px; align-items:baseline;} .ws-h b{font-size:13px;} .ws-h i{font-style:normal; font-weight:400; color:#4B5563;} .ws-h em{font-style:normal; font-size:11.8px; color:#5B6472;} .ws-x{display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; margin-top:2px; color:#374151; overflow-wrap:anywhere;} .ws-x::first-letter{text-transform:uppercase;} .ws-w{display:block; color:#B34646; font-weight:600; font-size:12.3px;}
+.ws-bar{display:inline-flex; gap:2px; padding-top:6px;} .ws-bar i{width:5px; height:10px; border-radius:1px; background:#D5DCE4;} .ws-bar i.y{background:#203B5B;}
+#infraMapWrap.ws-on:fullscreen #infraWorks{height:calc(100vh - 78px);}
+@media (max-width:1100px){ .ws-on .ws-cols{grid-template-columns:minmax(0,1fr);} .ws-on #infraWorks{height:auto; min-height:0; max-height:70vh;} .ws-l{overscroll-behavior:auto;} }
+@media (max-width:560px){ .ws-row{padding:10px 10px;} .bp-r{grid-template-columns:76px minmax(0,1fr); gap:8px; padding:8px 10px;} }
+.leg-st{display:inline-block; width:15px; height:15px; border-radius:50%; background:conic-gradient(#334155 var(--p),#C3CCD7 0); position:relative; flex:none;} .leg-st::after{content:""; position:absolute; inset:4px; border-radius:50%; background:#fff;} .leg-held{width:9px; height:9px; border-radius:50%; background:#B34646; margin:0 3px; flex:none;} #infraModeSeg{margin-right:4px;}
 /* ---- Failure History ---- */
 .fh-two{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:start;} @media (max-width:1100px){.fh-two{grid-template-columns:minmax(0,1fr); gap:0;}}
 .fh-t{width:100%;} .fh-t .n{text-align:right; font-variant-numeric:tabular-nums;} .fh-t tr.is-click{cursor:pointer;} .fh-t .muted{color:var(--muted); font-size:12px;} #fhMore,.drawer .fh-go{margin-top:12px;} .fh-go{margin:0 0 12px !important;}
@@ -2758,6 +2774,7 @@ details.dv{background:#fff; border:1px solid var(--border); border-radius:6px; m
         <div class="fy-c" id="fhYCtl"><div class="ch-seg" id="fhYSeg"><button type="button" data-v="sys">By system</button><button type="button" data-v="type">By machine type</button></div><select class="nm-select" id="fhYPair" aria-label="Years to compare"></select></div>
         <div class="chartwrap" style="height:260px"><div id="fhYearChart" class="svgchart"></div></div>
       </div>
+      <div class="card no-data" id="fhMonthCard"><div class="cardhead"><div><h3 id="fhMonthH">Failures by Month, TMMS</h3></div></div><div id="fhMonths"></div></div>
     </div>
   </section>
 
@@ -2823,16 +2840,21 @@ details.dv{background:#fff; border:1px solid var(--border); border-radius:6px; m
       </div>
       <div id="infraMapWrap" style="display:none;">
         <div class="nm-toolbar">
+          <div class="nm-seg" id="infraModeSeg" style="display:none;"></div>
           <div class="nm-seg" id="infraMapDivChips"></div>
           <select class="nm-select" id="infraMapFeatureFilter" title="Which feature"></select>
           <div class="im-ms" id="infraMapStatusFilter"><button type="button" class="nm-select" id="infraMapStatusBtn" aria-haspopup="true" aria-expanded="false"><span></span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></button><div role="group" aria-label="Status" hidden></div></div>
           <select class="nm-select" id="infraMapSrdenSel" aria-label="Go to a Sr.DEN jurisdiction"></select>
+          <select class="nm-select" id="infraWsPos" aria-label="Position of the work" style="display:none;"></select>
           <input class="nm-searchbox" id="infraMapSearchBox" aria-label="Search station or section" placeholder="Search station or section">
         </div>
+        <div class="ws-cols">
         <div class="infra-map-frame">
           <div id="infraMap"></div>
           <div class="nm-mapfloat" id="infraMapLegendBox"></div>
           <div class="map-ctl" id="infraCtl"><div class="nm-layers"><button class="nm-fsbtn" id="infraLayersBtn" type="button" aria-label="Map layers" title="Map layers"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"/></svg></button><div class="nm-layers-menu" id="infraLayersMenu"></div></div><button class="nm-fsbtn" id="infraFsBtn" type="button" aria-label="Fullscreen map" title="Fullscreen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 5V1h4M15 5V1h-4M1 11v4h4M15 11v4h-4"/></svg></button></div>
+        </div>
+        <div id="infraWorks"></div>
         </div>
       </div>
     </div>
@@ -4507,6 +4529,25 @@ function machineServiceHtml(m){
     `<div class="ticks"><span class="t0">0</span><span class="tm" style="left:${pos(lifeM).toFixed(2)}%">${life} yrs</span><span class="te">${scaleY} yrs</span></div></div>`;
   return `<div class="svl" ${title}>${ageHtml}${meta}${tl}</div>`;
 }
+// ---------------------------------------------------------------------
+// BLOCK PLAN (25-Dec-2026). Source: DATA.blockPlan (pipeline/sources/block_planning.py),
+// for the machines in the Machine Block Planning sheet. Shown as written there.
+// ---------------------------------------------------------------------
+function bpIso(d){ return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+// The lines of a cell are joined to keep one day short; a second block, or day and night,
+// stays on its own line. The words and figures are the sheet's own.
+function bpText(t){ return esc(String(t || '').split('\n').reduce((a, l)=> !a ? l : /^(LB|loc|line block|night|day)\b/i.test(l) || /total time/i.test(a.split('\n').pop()) ? a + '\n' + l : a.replace(/[\s,]+$/, '') + ', ' + l, '')); }
+function bpRow(x, today){
+  const wd = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(x.d + 'T00:00:00').getDay()], as = {YES:['As per plan','good'], NO:['Not as per plan','bad']}[x.as];
+  return `<div class="bp-r"><div class="bp-d"><b>${fmtIsoDateShort(x.d)}</b><span>${x.d === today ? 'Today' : wd}</span></div><div class="bp-t"><div>${bpText(x.plan) || '<span class="muted">Plan not filled</span>'}</div>${x.done || x.as ? `<div class="bp-a">${x.done ? `<span>Done:</span> ${bpText(x.done)}` : ''}${as ? `<b class="${as[1]}">${as[0]}</b>` : ''}</div>` : ''}</div></div>`;
+}
+function blockPlanSection(name){
+  const p = ((DATA.blockPlan || {}).machines || {})[name]; if (!p) return null;
+  const t = bpIso(new Date()), next = p.days.filter(x=> x.d >= t), past = p.days.filter(x=> x.d < t).reverse(), to = next.filter(x=> x.plan).slice(-1)[0];
+  return {title:'Block Plan', sum: to ? 'up to ' + fmtIsoDateShort(to.d) : 'Not entered', info:'From the Machine Block Planning sheet, for the machines monitored by the Railway Board.',
+    html: (p.section ? `<div class="bp-s">Major section <b>${esc(p.section)}</b></div>` : '') + (next.length ? `<div class="bp">${next.map(x=> bpRow(x, t)).join('')}</div>` : '<div class="dcap">No plan is entered in the sheet from today on.</div>') +
+      (past.length ? `<details class="fh-more bp-old"><summary>Previous ${past.length} day${past.length === 1 ? '' : 's'}, plan and progress</summary><div class="bp">${past.map(x=> bpRow(x, t)).join('')}</div></details>` : '')};
+}
 function openMachineDetailDrawer(machineName, back){
   // Common machine drawer (Package A, Dec-2026): one fixed set of sections
   // whose order and open/collapsed state depend on which tab it was opened
@@ -4651,6 +4692,8 @@ function openMachineDetailDrawer(machineName, back){
   const order = (ORDER[ctx] || ORDER.overview).slice();
   const fhS = fhDrawerSection(m, back);
   if (fhS){ SEC.fail = fhS; order.splice(order.findIndex(x=> x[0] === 'issues') + 1, 0, ['fail', ctx === 'history' ? 1 : 0]); }
+  const bpS = blockPlanSection(m.machine);
+  if (bpS){ SEC.plan = bpS; order.splice(order.findIndex(x=> x[0] === 'last15'), 0, ['plan', ['overview','progress','exceptions'].includes(ctx) ? 1 : 0]); }
   let html = attn + machineServiceHtml(m) + kpiHtml;
   order.forEach(([k, open])=>{
     const sct = SEC[k];
@@ -8636,7 +8679,10 @@ function openInfraRespDrawer(resp, div){
   const rows = infra.stationRows.filter(r=> r.responsibility===resp && (!div || r.division===div));
   const title = div? `${resp} — ${DIV_LABEL[div]||div}` : resp;
   const back = {label:`Back to ${title}`, fn: ()=>openInfraRespDrawer(resp, div)};
-  const html = dcard('Stations', 'click a station for full detail', rows.map(r=>infraStationRowHtml(r, back)).join('') || '<div class="dcap">No stations in this category.</div>');
+  // The split by responsibility stands here since its own card was taken off the page (30-Dec-2026).
+  const all = Object.entries(infra.responsibility.overall).filter(x=> x[1]).sort((a,b)=> b[1]-a[1]), none = ['UBL','SBC','MYS'].filter(d=> !Object.keys((infra.responsibility.byDivision||{})[d]||{}).length);
+  const pick = all.length > 1 && (typeof widgetAllowed !== 'function' || widgetAllowed('infra', 'responsibility')) ? `<div class="dsub-nav" role="group" aria-label="Pending with">${all.map(([k, n])=> `<button type="button" class="dchip${k === resp ? ' active' : ''}" aria-pressed="${k === resp}" id="${clickLater(()=> openInfraRespDrawer(k, div), 'rp')}">${esc(k)} ${div ? infra.stationRows.filter(r=> r.responsibility === k && r.division === div).length : n}</button>`).join('')}</div>${none.length ? `<div class="dcap" style="margin:0 0 10px">${none.map(d=> DIV_LABEL[d] || d).join(' and ')}: not recorded in the sheet</div>` : ''}` : '';
+  const html = pick + dcard('Stations', 'click a station for full detail', rows.map(r=>infraStationRowHtml(r, back)).join('') || '<div class="dcap">No stations in this category.</div>');
   openDrawer(title, `${rows.length} stations${div?(' in '+div):' across SWR'}`, html);
 }
 
@@ -8883,7 +8929,7 @@ function iwCard(w, here){
     (moved && here !== w.at ? `<div class="iw-mv">The sheet says this work was shifted to ${esc(w.at)}.</div>` : '') +
     (clear.length ? `<div class="iw-3">${clear.map(([l, v])=> `<div><span>${esc(l)}</span>${iwYn(v)}</div>`).join('')}</div>` : '') +
     iwList([...rest.map(([l, v])=> [l, iwYn(v)]), ...(w.kind === 'siding' ? [['Executing agency', w.agency ? esc(w.agency) : IW_NF]] : [['LOA issued on', /\d/.test(w.loa) ? esc(w.loa) : IW_NF]])]) +
-    `<div class="iw-t"><div><span>TDC</span><b>${w.tdc ? esc(w.tdc) : IW_NF}</b></div><div><span>Remarks</span>${iwRemark(w.remark)}</div></div></div>`;
+    `${w.held ? `<div class="ws-w" style="margin:8px 0">${esc(w.held)}</div>` : ''}<div class="iw-t">${WS_POS[w.pos] ? `<div><span>Position</span><b>${WS_POS[w.pos][0]}</b></div>` : ''}<div><span>TDC</span><b>${w.tdc ? esc(w.tdc) : IW_NF}</b></div><div><span>Remarks</span>${iwRemark(w.remark)}</div></div></div>`;
 }
 function iwOpen(w, back){
   const r = findInfraStationAt(w.div, w.at) || findInfraStationAt(w.div, w.code);
@@ -8903,6 +8949,69 @@ function iwYearHtml(){
     const x = y[k] || (t[k] && {target: t[k].total, count: t[k].completedCount, stations: t[k].completedList}); if (!x || x.count == null) return '';
     return `<div class="iy"><div class="iy-h"><b>${l}</b><span><b>${esc(x.count)}</b>${x.target ? ` of ${esc(x.target)}` : ' commissioned'}</span></div>${x.target ? `<div class="dbar-track"><div class="dbar-fill" style="width:${Math.min(100, x.count / x.target * 100) || 0}%;background:var(--ch-actual,#2455A4)"></div></div>` : ''}<div class="fh-chips">${(x.stations || []).map(c=>{ const r = st(c); return r ? `<button type="button" class="dchip" id="${clickLater(()=> openInfraMapStationDrawer(r), 'iy')}">${esc(c)}</button>` : `<span>${esc(c)}</span>`; }).join('')}</div></div>`;
   }).join('');
+}
+
+// ---------------------------------------------------------------------
+// SANCTIONED WORKS ON THE MAP (30-Dec-2026). Source: DATA.infraMap.works. Each work has its
+// steps and remark as written in the sheet, and one position worked out from them
+// (pipeline/sources/infra_details.py, position()). Works handed over are not listed.
+// ---------------------------------------------------------------------
+const WS_POS = {progress:['Under execution', 4], finishing:['Finishing works', 5], start:['Agency fixed, work to start', 3], tender:['Tender stage', 2], estimate:['Estimate stage', 1], none:['Not filled', 0]};
+const WS_KIND = {siding:'Siding', rh:'Rest house'};
+let wsOn = false, wsPos = 'all';
+function wsWorks(){ return iwWorks().filter(w=> WS_POS[w.pos]); }
+function renderWsPos(){
+  const s = document.getElementById('infraWsPos'); if (!s) return; s.style.display = wsOn ? '' : 'none'; document.getElementById('infraMapStatusFilter').style.display = wsOn ? 'none' : ''; if (!wsOn) return;
+  const a = wsList(true); s.innerHTML = `<option value="all">All positions (${a.length})</option>` + Object.entries(WS_POS).map(([k, [l]])=> [k, l, a.filter(w=> w.pos === k).length]).filter(x=> x[2] || x[0] === wsPos).map(([k, l, n])=> `<option value="${k}">${l} (${n})</option>`).join(''); s.value = wsPos;
+  s.onchange = ()=>{ wsPos = s.value; applyInfraMapFilters(); };
+}
+function wsSr(w){ return srShort(w.srdenKey, w.div) || w.srden || ''; }
+function wsColor(d){ return ((DATA.infraMap || {}).divColor || {})[d] || '#334155'; }
+function wsQuery(){ return ((document.getElementById('infraMapSearchBox') || {}).value || '').trim().toUpperCase(); }
+function wsList(anyPos){
+  const q = wsQuery(), f = {siding:'siding', resthouse:'rh'}[infraMapActiveFeature];
+  return wsWorks().filter(w=> infraMapActiveDivs.has(w.div) && (!f || w.kind === f) && (anyPos || wsPos === 'all' || w.pos === wsPos) && (!q || [w.code, w.at, w.name, w.srdenKey, w.agency, w.remark].join(' ').toUpperCase().includes(q)));
+}
+function wsRing(w, plain){ return `<span class="ws-r" style="--c:${wsColor(w.div)};--p:${WS_POS[w.pos][1] * 20}%"><i>${plain ? '' : imGlyphSvg(w.kind === 'rh' ? 'resthouse' : 'siding').replace('#fff', wsColor(w.div))}</i></span>`; }
+function wsBar(w){ return `<span class="ws-bar" title="${esc(w.steps.map(([n, v])=> `${n}: ${v ? 'yes' : v === false ? 'no' : 'not filled'}`).join(', '))}">${w.steps.map(([, v])=> `<i${v ? ' class="y"' : ''}></i>`).join('')}</span>`; }
+function wsTitle(w){ return `${esc(w.code)}${w.name ? ` <i>${esc(w.name)}</i>` : ''}${w.at !== w.code && !/BL$/.test(w.code) ? ` <i>shown at ${esc(w.at)}</i>` : ''}`; }
+function wsRow(w, fn){
+  return `<button type="button" class="ws-row" id="${clickLater(fn || (()=> iwOpen(w)), 'ws')}">${wsRing(w)}<span class="ws-b"><span class="ws-h"><b>${wsTitle(w)}</b><em>${esc(w.div)} ${esc(wsSr(w))}</em></span>${w.held ? `<span class="ws-w">${esc(w.held)}</span>` : ''}<span class="ws-x">${esc(w.remark.replace(/\s+/g, ' ')) || '<span class="muted">No remark in the sheet</span>'}</span></span>${wsBar(w)}</button>`;
+}
+function wsGroups(list, row){ return Object.entries(WS_POS).map(([k, [l]])=>{ const a = list.filter(w=> w.pos === k); return a.length ? `<div class="ws-g"><b>${l}</b><span>${a.length}</span></div>${a.map(w=> (row || wsRow)(w)).join('')}` : ''; }).join(''); }
+function wsDraw(){
+  const list = wsList(), far = infraMapInstance.getZoom() <= 7, at = {};
+  list.forEach(w=>{ if (w.lat != null) (at[w.div + '|' + w.at] = at[w.div + '|' + w.at] || []).push(w); });
+  Object.values(at).forEach(ws=>{
+    const s = far ? 15 : 28, held = ws.some(w=> w.held);
+    const m = L.marker([ws[0].lat, ws[0].lon], {icon: L.divIcon({className:'', iconSize:[s * ws.length, s], iconAnchor:[s * ws.length / 2, s / 2], html:`<div class="ws-m${far ? ' far' : ''}">${ws.map(w=> wsRing(w, far)).join('')}${held ? '<u></u>' : ''}${mapMarkerLabel(infraMapInstance, ws[0].at)}</div>`})});
+    m.bindTooltip(`<b>${esc(ws[0].at)}</b>${ws.map(w=> `<br>${WS_KIND[w.kind]}: ${WS_POS[w.pos][0]}${w.held ? `, ${esc(w.held.toLowerCase())}` : ''}`).join('')}<span class="tip-src">${esc(DIV_LABEL[ws[0].div] || ws[0].div)} &bull; ${esc(wsSr(ws[0]))}</span>`, {className:'swr-tip', direction:'top', offset:[0, -s / 2]});
+    m.on('click', ()=> iwOpen(ws[0])); m.addTo(infraMapMarkerLayer);
+  });
+  mapPlainStations(infraMapInstance, new Set(list.map(w=> w.at)), d=> infraMapActiveDivs.has(d), '');
+  wsPanel(list);
+}
+function wsPanel(list){
+  const p = document.getElementById('infraWorks'), key = list.map(w=> w.div + w.kind + w.code).join(); if (!p || p.dataset.key === key) return;   // the same list keeps its scroll position
+  p.dataset.key = key;
+  const n = k=> list.filter(w=> w.kind === k).length, focus = w=>{ if (w.lat != null && document.fullscreenElement == null) infraMapInstance.setView([w.lat, w.lon], Math.max(infraMapInstance.getZoom(), 10), {animate:false}); iwOpen(w); };
+  p.innerHTML = `<div class="ws-top"><b>${list.length} work${list.length === 1 ? '' : 's'}</b><span>Sidings ${n('siding')}, rest houses ${n('rh')}</span><button type="button" class="btn dc-csv" id="wsCsv" title="Download this list">${DL_SVG} CSV</button></div><div class="ws-l">${wsGroups(list, w=> wsRow(w, ()=> focus(w))) || '<div class="emptynote">No work matches this filter.</div>'}</div>`;
+  document.getElementById('wsCsv').addEventListener('click', e=>{ const b = e.currentTarget, names = [...new Set(list.flatMap(w=> w.steps.map(s=> s[0])))];
+    saveBlob('sanctioned-sidings-rest-houses.csv', new Blob([tableToCsv(['Work','Division','Sr.DEN','Station code','Station name','Position', ...names, 'Agency','LOA issued','TDC','Remark','As on'], list.map(w=>{ const s = Object.fromEntries(w.steps); return [WS_KIND[w.kind], w.div, wsSr(w), w.code, w.name, WS_POS[w.pos][0], ...names.map(k=> s[k] ? 'Y' : s[k] === false ? 'N' : ''), w.agency, w.loa, w.tdc || '', w.remark, w.asOf]; }))], {type:'text/csv'})).then(r=>{ if (!r.ok) flashNear(b, 'download unavailable here'); }); });
+}
+function wsSetMode(on){
+  wsOn = on; if (on && infraMapActiveFeature === 'depot') infraMapActiveFeature = 'all';
+  document.getElementById('infraMapWrap').classList.toggle('ws-on', on);
+  document.querySelectorAll('#infraModeSeg button').forEach(b=> b.classList.toggle('on', (b.dataset.m === 'works') === on));
+  if (infraMapInstance){ infraMapInstance.invalidateSize(); if (on && infraMapInstance.getSize().x < 800) infraLegendOpen = false; }   // a narrow map is not covered by the legend
+  renderInfraMapFeatureFilter(); renderInfraMapStatusFilter(); renderWsPos(); renderInfraMapLegend();
+  if (infraMapInstance){ applyInfraMapFilters(); fitAllInfraMap(); if (on && infraMapInstance.getZoom() < 7 && infraMapInstance.getSize().x > 600) infraMapInstance.setZoom(7, {animate:false}); }
+}
+function renderWsMode(){
+  const s = document.getElementById('infraModeSeg'), n = wsWorks().length; if (!s) return;
+  s.style.display = n ? '' : 'none'; if (!n) return;
+  s.innerHTML = `<button type="button" data-m="all" class="${wsOn ? '' : 'on'}">All locations</button><button type="button" data-m="works" class="${wsOn ? 'on' : ''}">Sanctioned works ${n}</button>`;
+  s.querySelectorAll('button').forEach(b=> b.addEventListener('click', ()=> wsSetMode(b.dataset.m === 'works')));
 }
 
 let infraMapInited = false, infraMapInstance = null;
@@ -8995,6 +9104,7 @@ function applyInfraMapFilters(){
     else { if (infraMapInstance.hasLayer(infraMapPolyLayers[div])) infraMapInstance.removeLayer(infraMapPolyLayers[div]); }
   });
   infraMapMarkerLayer.clearLayers();
+  if (wsOn) return wsDraw();
   if (infraMapInstance.getZoom() <= 7 && !(document.getElementById('infraMapSearchBox')||{}).value){ infraDivisionSummaries(); infraMapStations(); return; }
   infraMapAllMarkers.forEach(m=>{
     const s = m._im;
@@ -9042,7 +9152,7 @@ function renderInfraMapChips(){
   divBox.innerHTML = `<button type="button" data-div="ALL" class="${only==='ALL'?'on':''}">All SWR</button>` + ['MYS','SBC','UBL'].map(d=>`<button type="button" data-div="${d}" class="${only===d?'on':''}"><span class="dot" style="background:${divColor[d]||'#334155'}"></span>${d}</button>`).join('');
   divBox.querySelectorAll('button').forEach(b=> b.addEventListener('click', ()=>{
     const d = b.dataset.div; infraMapActiveDivs.clear(); (d === 'ALL' ? divs : [d]).forEach(x=> infraMapActiveDivs.add(x));
-    renderInfraMapChips(); applyInfraMapFilters(); if (d === 'ALL') fitAllInfraMap(); else flyToInfraDiv(d);
+    renderInfraMapChips(); renderInfraMapStatusFilter(); renderWsPos(); applyInfraMapFilters(); if (d === 'ALL') fitAllInfraMap(); else flyToInfraDiv(d);
   }));
 }
 
@@ -9076,6 +9186,7 @@ function infraMapStatusCount(items, feature, status){
 function renderInfraMapFeatureFilter(){
   const sel = document.getElementById('infraMapFeatureFilter');
   if (!sel) return;
+  if (wsOn){ sel.innerHTML = '<option value="all">Sidings and rest houses</option><option value="siding">Sidings</option><option value="resthouse">Rest houses</option>'; sel.value = infraMapActiveFeature; return; }
   const items = infraMapAllItems();
   sel.innerHTML = `<option value="all">All features</option>`
     + `<option value="siding">TM / RGM Siding</option>`
@@ -9094,7 +9205,7 @@ function wireInfraMapFilterSelects(){
   const statSel = document.getElementById('infraMapStatusFilter');
   if (featSel) featSel.addEventListener('change', ()=>{
     infraMapActiveFeature = featSel.value;
-    renderInfraMapStatusFilter();
+    renderInfraMapStatusFilter(); renderWsPos();
     applyInfraMapFilters();
   });
   if (statSel){
@@ -9127,6 +9238,13 @@ function renderInfraMapLegend(){
   if (infraLegendOpen === null) infraLegendOpen = window.innerWidth > 700;
   const row = (b, l)=> `<div class="nm-leg-row">${b}<span class="nm-leg-label">${l}</span></div>`, sym = (c, sq)=> `<span class="nm-leg-badge${sq?' square':''}" style="background:#334155;">${imGlyphSvg(c)}</span>`, dot = c=> `<span class="nm-leg-ring" style="border-color:${c}"></span>`;
   const col = (DATA.infraMap && DATA.infraMap.divColor) || {};
+  const lgDiv = '<h4 style="margin-top:8px;">Division</h4><div class="nm-leg-row" style="flex-wrap:wrap;">' + ['MYS','SBC','UBL'].map(d=>`<span class="nm-leg-line" style="border-color:${col[d]||'#334155'}"></span><span class="nm-leg-label" style="margin-right:6px;">${d}</span>`).join('') + '</div>';
+  if (wsOn){
+    const st = p=> `<span class="leg-st" style="--p:${p * 20}%"></span>`;
+    box.innerHTML = `<button type="button" class="nm-leg-toggle" aria-expanded="${infraLegendOpen}">Legend ${infraLegendOpen ? '&#9662;' : '&#9652;'}</button>` + (infraLegendOpen ? '<div class="nm-leg-body">' + row(sym('siding'), 'Siding') + row(sym('resthouse'), 'Rest house') + '<h4 style="margin-top:8px;">Ring</h4>' + ['estimate','tender','start','progress','finishing'].map(k=> row(st(WS_POS[k][1]), WS_POS[k][0])).join('') + row('<span class="leg-held"></span>', 'Agency terminated') + lgDiv + '</div>' : '');
+    box.querySelector('.nm-leg-toggle').addEventListener('click', ()=>{ infraLegendOpen = !infraLegendOpen; renderInfraMapLegend(); });
+    return;
+  }
   box.innerHTML = `<button type="button" class="nm-leg-toggle" aria-expanded="${infraLegendOpen}">Legend ${infraLegendOpen ? '&#9662;' : '&#9652;'}</button>` + (infraLegendOpen ? '<div class="nm-leg-body">' +
     row(sym('siding'), 'TM / RGM siding') + row(sym('resthouse'), 'Rest house') + row(sym('both'), 'Siding and rest house') + row(sym('depot', true), 'Satellite depot') +
     '<h4 style="margin-top:8px;">Ring</h4>' + row(dot(cssVar('--good')), 'Available') + row(dot(cssVar('--warn')), 'Sanctioned') + row(dot(imStatusMeta('proposed').color), 'Proposed') +
@@ -9169,7 +9287,7 @@ function wireInfraMapSearch(){
   if (box) box.oninput = infraMapSearchDraw;
 }
 function infraMapSearchDraw(){
-  const q = infraMapSearchText(); if (!q){ applyInfraMapFilters(); return; }
+  const q = infraMapSearchText(); if (!q || wsOn){ renderWsPos(); applyInfraMapFilters(); return; }
   infraMapMarkerLayer.clearLayers();
   infraMapAllMarkers.forEach(m=>{
     const s = m._im;
@@ -9244,6 +9362,7 @@ function renderInfraMap(){
   }
   wrap.style.display = '';
   const im = DATA.infraMap;
+  renderWsMode();
   const capEl = document.getElementById('infraMapCap');
   if (capEl) capEl.innerHTML = `${im.mapStations.length} station(s) placed on the map`
     + (im.unmappedStations.length? ` &bull; ${im.unmappedStations.length} station(s) not mapped yet${SHOW_DATA_CHECKS ? ' (see below)' : ''}`:'')
@@ -9908,7 +10027,7 @@ function fhTmcCard(r, name){
 }
 function fhFailCard(f, name){
   const t = f.tmc != null ? fhData().tmc[f.tmc] : null;
-  return `<div class="dmachine-card fh-c"><div class="fh-h"><b>${esc(f.date || 'Date not filled')}${name ? ` <i>${esc(name)}</i>` : ''}</b><span>${esc(f.group)}</span></div><div>${fhLong(f.what || 'Not described')}</div>${f.action ? `<div class="muted">${fhLong(f.action)}</div>` : ''}<div class="fh-f">${[f.days ? `Down <b>${fhNum(f.days)} day${f.days === 1 ? '' : 's'}</b>` : '', f.block === 'yes' ? '<b class="bad">In block</b>' : '', f.repeat ? '<b class="warn">Repeat</b>' : '', f.part ? `Part <b>${fhLong(f.part)}</b>` : '', t && t.mins ? `Block time lost <b>${fhNum(t.mins)} min</b>` : '', t ? 'Also in TMC record' : ''].filter(Boolean).map(x=> `<span>${x}</span>`).join('')}</div>${f.check ? `<div class="fh-w">${esc(f.check)}</div>` : ''}</div>`;
+  return `<div class="dmachine-card fh-c"><div class="fh-h"><b>${esc(f.date || 'Date not filled')}${name ? ` <i>${esc(name)}</i>` : ''}</b><span>${esc(f.group)}</span></div><div>${fhLong(f.what || 'Not described')}</div>${f.action ? `<div class="muted">${fhLong(f.action)}</div>` : ''}<div class="fh-f">${[f.days ? `Down <b>${fhNum(f.days)} day${f.days === 1 ? '' : 's'}</b>` : f.down ? `Down <b>${esc(f.down)}</b>` : '', f.block === 'yes' ? '<b class="bad">In block</b>' : '', f.repeat ? '<b class="warn">Repeat</b>' : '', f.part ? `Part <b>${fhLong(f.part)}</b>` : '', t && t.mins ? `Block time lost <b>${fhNum(t.mins)} min</b>` : '', t ? 'Also in TMC record' : ''].filter(Boolean).map(x=> `<span>${x}</span>`).join('')}</div>${f.check ? `<div class="fh-w">${esc(f.check)}</div>` : ''}</div>`;
 }
 // Long lists: 15 at first, the rest on request.
 function fhList(id, cards){ setTimeout(()=>{ const b = document.getElementById(id + 'B'); if (b) b.addEventListener('click', ()=>{ document.getElementById(id).innerHTML = cards.join(''); b.remove(); }); }, 0); return `<div id="${id}">${cards.slice(0, 15).join('') || '<div class="emptynote">No failure matches.</div>'}</div>${cards.length > 15 ? `<button type="button" class="btn" id="${id}B">Show all ${cards.length}</button>` : ''}`; }
@@ -9925,7 +10044,7 @@ function openFailureHistoryDrawer(key, back, sys){
     (F.length ? dsec('fhFail', 'Failures', `${F.length} since ${Math.min(...F.filter(f=> f.year).map(f=> f.year))}`, `<div class="dsub-nav">${[['', F.length], ...sy].map(([k, n])=> `<button type="button" class="dchip${(sys || '') === k ? ' active' : ''}" id="${clickLater(()=> openFailureHistoryDrawer(key, back, k), 'fs')}">${esc(k || 'All')} ${n}</button>`).join('')}</div>` + fhList('fhL1', pick.map(f=> fhFailCard(f))), true) : '') +
     (tm.length ? dsec('fhYoy', 'Year on Year', '', fhMachineYears(tm), !F.length) : '') +
     (only.length ? dsec('fhTmc', F.length ? 'In TMC Record, not in history' : 'TMC Record', `${only.length} since ${d.years[0]}`, fhList('fhL2', only.map(r=> fhTmcCard(r))), !F.length) : '');
-  openDrawer(m.machine, [m.type, m.div, m.commissioned ? 'commissioned ' + m.commissioned.slice(3) : ''].filter(Boolean).map(esc).join(' &bull; '), html || '<div class="emptynote">No failure recorded.</div>');
+  openDrawer(m.machine, [m.type, m.div, m.commissioned ? 'commissioned ' + m.commissioned.slice(3) : '', m.from ? 'record from ' + m.from : ''].filter(Boolean).map(esc).join(' &bull; '), html || '<div class="emptynote">No failure recorded.</div>');
 }
 // The tab's own permission also decides the machine drawer: a login that cannot open
 // Failure History sees nothing of it anywhere else.
@@ -10011,6 +10130,15 @@ function renderFhCharts(){
   svgBar(document.getElementById('fhSysChart'), {labels: g.map(x=> x[0]), horizontal: true, showValues: true, series: [{label:'Failures', data: g.map(x=> x[1]), color: col}], onBarClick: i=> openFhFailuresDrawer(g[i][0] + ' Failures', f=> f.group === g[i][0])});
   svgBar(document.getElementById('fhHisChart'), {labels: ys, horizontal: true, showValues: true, series: [{label:'Failures', data: ys.map(y=> Y[y]), color: col}], onBarClick: i=> openFhFailuresDrawer('Failures in ' + ys[i], f=> f.year === +ys[i])});
 }
+// Tab "Failure Status": month-wise incidents and machine days lost, as entered in the sheet.
+function renderFhMonths(){
+  const s = fhData().status, has = !!(s && s.rows && s.rows.length); document.getElementById('fhMonthCard').classList.toggle('no-data', !has); if (!has) return;   // the login's own card setting is left as it is
+  const g = []; s.columns.forEach((c, i)=>{ const l = /days/i.test(c.title) ? 'Machine days lost' : 'Failures', p = g[g.length - 1]; if (p && p.l === l) p.i.push(i); else g.push({l, i:[i]}); });
+  const mon = t=>{ const m = /(\d{1,2})?\s*(?:st|nd|rd|th)?\s*([a-z]{3})[a-z]*/i.exec(t); return m ? m[2][0].toUpperCase() + m[2].slice(1).toLowerCase() + (m[1] ? `, up to ${+m[1]}` : '') : esc(t); };
+  const line = (l, v, b)=> `<tr><td>${b ? `<b>${l}</b>` : l}</td>${g.map(x=> x.i.map(i=> `<td class="n">${typeof v[i] !== 'number' ? '—' : b ? `<b>${fhNum(v[i])}</b>` : fhNum(v[i])}</td>`).join('') + `<td class="n">${chg(v[x.i[x.i.length - 1]], v[x.i[x.i.length - 2]])}</td>`).join('')}</tr>`;
+  const chg = (a, b)=>{ if (typeof a !== 'number' || typeof b !== 'number') return '—'; const d = a - b; return `<b class="${d > 0 ? 'bad' : d < 0 ? 'good' : ''}">${d > 0 ? '+' : d < 0 ? '&minus;' : ''}${fhNum(Math.abs(d))}</b>`; };
+  document.getElementById('fhMonths').innerHTML = `<div class="tblwrap"><table class="fh-t"><thead><tr><th>Month</th>${g.map(x=> x.i.map((i, k)=> `<th class="n">${x.l}, ${esc(s.columns[i].year)}</th>`).join('') + '<th class="n">Difference</th>').join('')}</tr></thead><tbody>${s.rows.map(r=> line(mon(r.month), r.values)).join('')}${s.total ? line('Total', s.total, true) : ''}</tbody></table></div>`;
+}
 function fhRows(){
   const v = i=> document.getElementById(i).value, q = v('fhQ').trim().toLowerCase();
   return fhData().machines.filter(m=> (!v('fhT') || m.type === v('fhT')) && (!v('fhD') || m.div === v('fhD')) && (!v('fhF') || (v('fhF') === 'yes') === m.filled) && (!q || [m.machine, m.type, ...(m.failures || []).map(f=> f.what + ' ' + f.action + ' ' + f.part), ...(m.register || []).flatMap(r=> r.entries.flat()), ...(m.filled ? [] : m.tmc.map(i=> fhData().tmc[i].what))].join(' ').toLowerCase().includes(q)))
@@ -10042,10 +10170,10 @@ function drawFailureHistory(){
     o('fhYType', 'All machine types', [...new Set(d.tmc.map(r=> (fhIndex().get(r) || {}).type).filter(Boolean))].sort()); ['fhPeriod','fhYType'].forEach(i=> document.getElementById(i).addEventListener('change', renderFhYears));
     document.getElementById('fhCsv').addEventListener('click', e=>{ const b = e.currentTarget, item = document.getElementById('fhShow').value;
       if (item){ saveBlob('machine-parts-and-servicing.csv', new Blob([tableToCsv(['Machine','Type','Division','Item','Date','Engine hours'], fhPartRows(item).flatMap(([m, r])=> (r.entries.length ? r.entries : [['', '']]).map(x=> [m.machine, m.type, m.div, item, x[0], x[1]])))], {type:'text/csv'})).then(r=>{ if (!r.ok) flashNear(b, 'download unavailable here'); }); return; }
-      const R = fhRows().filter(x=> x.m.filled).flatMap(({m})=> m.failures.map(f=> [m.machine, m.div, f.group, f.date, f.fixed, f.days ?? '', f.block, f.what, f.action, f.part, f.repeat ? 'Yes' : 'No', f.tmc != null ? 'Yes' : '', f.check || '']));
+      const R = fhRows().filter(x=> x.m.filled).flatMap(({m})=> m.failures.map(f=> [m.machine, m.div, f.group, f.date, f.fixed, f.down || (f.days ?? ''), f.block, f.what, f.action, f.part, f.repeat ? 'Yes' : 'No', f.tmc != null ? 'Yes' : '', f.check || '']));
       saveBlob('machine-failure-history.csv', new Blob([tableToCsv(['Machine','Division','System','Date of failure','Date of rectification','Down days','In block','Failure','Action taken','Part number','Repeat','Also in TMC record','Date to be checked'], R)], {type:'text/csv'})).then(r=>{ if (!r.ok) flashNear(b, 'download unavailable here'); }); });
   }
-  safe('renderFhKpis', renderFhKpis); safe('renderFhCharts', renderFhCharts); safe('renderFhYears', renderFhYears); safe('renderFhTable', renderFhTable);
+  safe('renderFhKpis', renderFhKpis); safe('renderFhCharts', renderFhCharts); safe('renderFhYears', renderFhYears); safe('renderFhMonths', renderFhMonths); safe('renderFhTable', renderFhTable);
 }
 
 function drawInfraCharts(){
@@ -13399,6 +13527,8 @@ function openMachineDrawer(code, idx, date){
     <span>Precision</span><b><span class="conf-pill ${conf}"><span class="ring"></span>${esc(CONF_LABEL[conf]||conf)}</span></b>
     <span>Reported for</span><b>${esc(D0.date||'')} ${D0.historical ? '<span class="nm-fresh-tag" style="color:#64748B">earlier day</span>' : `<span class="nm-fresh-tag" style="color:${f.c}">${esc(f.l)}</span>`}</b>
     <span>Source</span><b style="font-weight:400">${esc(m.source||'not available')}</b></div>`;
+  const bpM = !D0.historical && typeof blockPlanSection === 'function' ? blockPlanSection((findProgressMachine(m.machine) || {}).machine) : null;
+  const planSec = bpM ? `<div class="nm-sec">Block plan</div>${bpM.html}` : '';
   const gotoBtn = `<button class="nm-gotoprogress" data-gotomachine="${esc(m.machine)}">View this machine's full-year Progress vs Target &rarr;</button>`;
   // Where the work was done, on the map (21-Dec-2026)
   const w = m.work;
@@ -13408,7 +13538,7 @@ function openMachineDrawer(code, idx, date){
   else if (w && w.reason) workSec = `<div class="nm-sec">Work on the map</div><div class="nm-note" style="margin:0">Not shown: ${esc(w.reason)}.</div>`;
   const progSec = shifted ? '' : `<div class="nm-sec">Progress against target</div>${(bar || mtd) ? bar + mtd : '<div class="nm-note" style="margin-top:0">Progress and target not filled in today\'s Daily Progress for this machine.</div>'}`;
   openDrawer(esc(m.machine), `Section: ${(!shifted && m.block) ? esc(m.block) + (nBlk > 1 ? ` and ${nBlk-1} more` : '') : '&mdash;'} &bull; Daily Progress of ${esc(D0.date||'')}${D0.historical ? ' (earlier day)' : ''}`,
-    nav + gotoBtn + stats + glance + util + (shifted ? '' : dayBlocksHtml(m)) + workSec + progSec + `<div class="nm-sec">Working details</div>` + bullets + workDone + lastTeamHtml + loc);
+    nav + gotoBtn + stats + glance + util + (shifted ? '' : dayBlocksHtml(m)) + workSec + progSec + `<div class="nm-sec">Working details</div>` + bullets + workDone + lastTeamHtml + planSec + loc);
   const B = document.getElementById('nmDBody');
   const backBtn = B.querySelector('[data-backto]');
   if (backBtn) backBtn.addEventListener('click', ()=> openStationDrawer(backBtn.dataset.backto));

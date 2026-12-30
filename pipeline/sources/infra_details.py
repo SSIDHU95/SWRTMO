@@ -6,8 +6,16 @@ Tables read from the `sidings_rest_house` payload:
   sanctionedSidingStatus      tab "TM Sanctioned Siding Status"
   sanctionedRestHouseStatus   tab "TM Sanctioned RH Status"
 
-Entries and remarks are passed on as written in the sheet. Nothing is worked out,
-except that a TDC written inside a remark is also given on its own.
+Entries and remarks are passed on as written in the sheet. Two things are worked out:
+a TDC written inside a remark is also given on its own, and each work gets one position:
+  finishing   main work done (sidings: track and S&T both Y; rest houses: civil work Y)
+  progress    the remark says work is going on or part of it is done
+  start       agency fixed, work not begun
+  tender      estimate sanctioned or vetted, no agency yet
+  estimate    estimate not ready
+  none        nothing filled that shows the position
+The Y/N columns are used first; the remark decides only between "start" and "progress".
+A work that is handed over has no position and is not listed on the map of works.
 """
 import re
 
@@ -28,6 +36,52 @@ def _text(v):
 def _remark(v):
     s = str(v if v is not None else '').strip()
     return '' if s in ('None', '-') else s
+
+
+_GOING_ON = re.compile(r'(?:in|under)\s+(?:progress|process)', re.I)
+# Papers, not work on the ground ("ESP under process", "estimate under process").
+_PAPER = re.compile(r'\b(?:esp|sip|gad|drawings?|plans?|estimates?|tenders?|proposals?|approvals?|vetting)\b', re.I)
+_BEGUN = re.compile(r'\bwork\s+(?:has\s+been\s+|is\s+)?started\b|\b(?:casted|commissioned|laid)\b|\bwork\s+(?:has\s+been\s+|is\s+)?completed\b|'
+                    r'\b(?:laying|fixing|linking)\b[^.]*\bpending\b', re.I)
+_CRS_LEFT = re.compile(r'\bcrs\b[^.,;]*(?:under\s+(?:process|progress)|to\s+be\s+(?:sanctioned|obtained)|await)', re.I)
+_STOPPED = re.compile(r'\b(?:agency|contract)\b[^.;]*\bterminat', re.I)
+
+
+
+def under_way(remark):
+    """True if the remark says work on the ground is going on or partly done."""
+    for part in re.split(r'[.;\n]|,(?!\d)', _text(remark)):
+        if _CRS_LEFT.search(part) or _BEGUN.search(part):
+            return True
+        if _GOING_ON.search(part) and not _PAPER.search(part):
+            return True
+    return False
+
+
+def siding_position(r):
+    if r.get('trackWorksCompleted') and r.get('sntWorksCompleted'):
+        return 'finishing'
+    if under_way(r.get('remark')):
+        return 'progress'
+    if r.get('agencyAvailable') or re.search(r'\bLOA\s+issued', _text(r.get('remark')), re.I):
+        return 'start'
+    if r.get('estimateVetted'):
+        return 'tender'
+    known = [r.get(k) for _, k in SIDING_STEPS]
+    return 'estimate' if any(v is not None for v in known) else 'none'
+
+
+def rest_house_position(r):
+    if r.get('civil'):
+        return 'finishing'
+    if under_way(r.get('status')):
+        return 'progress'
+    if r.get('agencyAvailable'):
+        return 'start'
+    if r.get('estimate'):
+        return 'tender'
+    known = [r.get(k) for _, k in REST_HOUSE_STEPS]
+    return 'estimate' if any(v is not None for v in known) else 'none'
 
 
 def tdc(remark):
@@ -72,7 +126,9 @@ def build_works(siding_rows, rest_rows, locate, as_of=None):
             if moved and locate(moved.group(1))[1]:
                 at = locate(moved.group(1))[0]
             agency = _text(r.get('executingAgency'))
-            out.append(dict(kind=kind, div=r.get('division'), srden=r.get('srden'), srdenKey=r.get('srdenKey'), code=code, home=locate(code)[0], at=at,
+            position = None if r.get('handedOver') else siding_position(r) if kind == 'siding' else rest_house_position(r)
+            out.append(dict(kind=kind, pos=position, held='Agency terminated' if _STOPPED.search(remark) else None,
+                            div=r.get('division'), srden=r.get('srden'), srdenKey=r.get('srdenKey'), code=code, home=locate(code)[0], at=at,
                             name=_text(r.get('stationName')), steps=[[label, r.get(k)] for label, k in steps], remark=remark, tdc=tdc(remark),
                             agency='Division' if re.fullmatch(r'(?i)di?vis+i?on', agency) else agency, loa=_text(r.get('loaIssuedOn')), asOf=r.get('asOf') or as_of))
     return out

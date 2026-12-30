@@ -411,6 +411,9 @@ def build_infra_map(payload, rdps_by_div, supplement, layers=None):
     def locate(code):
         return _STATION_CODE_ALIASES.get(code, code), bool(_resolve_geo(code, stations_geo))
     works = infra_details.build_works(sanc_siding, payload.get('sanctionedRestHouseStatus'), locate, (payload.get('masterSummary') or {}).get('asOf'))
+    for w in works:
+        geo = _resolve_geo(w['at'], stations_geo) or {}
+        w['lat'], w['lon'] = geo.get('lat'), geo.get('lon')
     rest_live = bool(payload.get('sanctionedRestHouseStatus'))
     rh_sanc_rows = ([dict(r, workStatus=r.get('status')) for r in payload['sanctionedRestHouseStatus']] if rest_live
                     else supplement.get('rhSanctionedStatus') or [])

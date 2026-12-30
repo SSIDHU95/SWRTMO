@@ -44,6 +44,8 @@ PART_SPECS = [
     # machine -- same logins as the map, kept as its own part so the main
     # "ops" part does not grow.
     ("maphistory", OPS_TABS, None, {"mapHistory": None}),
+    # 25-Dec-2026: block plan of the coming days, shown in the machine drawers.
+    ("blockplan", OPS_TABS, None, {"blockPlan": None}),
     ("doubleshift", ["doubleshift"], None, {"fleet": ["doubleShift"]}),
     ("actionplan53", ["actionplan53"], None, {"actionPlan53": None}),
     ("unitcost", ["unitcost"], None, {"unitCost": None}),

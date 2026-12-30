@@ -499,6 +499,7 @@ SOURCES = [
     ('swr_machine_details', 'SWR Machine Details', 1),
     ('depot_locations', 'Depots', 1),
     ('machine_history', 'Machine History and Failures', 1),
+    ('block_planning', 'Machine Block Planning', 1),
     ('camping_coaches', 'Camping Coaches (TXR, IOH, POH)', 1),
     ('camping_inspections', 'Camping Coaches (monthly inspections)', 1),
 ]

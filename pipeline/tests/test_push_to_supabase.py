@@ -226,5 +226,38 @@ def _fake_open(payload_obj):
     return opener
 
 
+class SaveParts(unittest.TestCase):
+    """25-Dec-2026: a save cancelled by the database time limit is tried again."""
+    ROWS = [{"part": "core"}, {"part": "ops"}]
+
+    def run_with(self, answers):
+        sent = []
+
+        def fake(base, key, batch, timeout=120):
+            sent.append(len(batch))
+            a = answers.pop(0)
+            if isinstance(a, Exception):
+                raise a
+            return a
+        with patch.object(pts, "_upsert_parts", fake), patch.object(pts.time, "sleep"):
+            return pts._save_parts("https://x", "k", self.ROWS), sent
+
+    def busy(self):
+        return _http_error(500, {"code": "57014", "message": "canceling statement due to statement timeout"})
+
+    def test_first_try(self):
+        self.assertEqual(self.run_with([201]), (201, [2]))
+
+    def test_tried_again_after_a_time_out(self):
+        self.assertEqual(self.run_with([self.busy(), 201]), (201, [2, 2]))
+
+    def test_one_by_one_when_the_whole_does_not_go_through(self):
+        self.assertEqual(self.run_with([self.busy(), self.busy(), self.busy(), 201, 201]), (201, [2, 2, 2, 1, 1]))
+
+    def test_a_refusal_is_not_repeated(self):
+        with self.assertRaises(RuntimeError):
+            self.run_with([_http_error(401, {"message": "no"})])
+
+
 if __name__ == "__main__":
     unittest.main()

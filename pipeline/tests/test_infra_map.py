@@ -388,6 +388,17 @@ class TestBuildInfraMap(unittest.TestCase):
         self.assertEqual(self.result['divColor']['UBL'], '#0284C7')
 
 
+class TestWorksHaveAPlace(unittest.TestCase):
+    """30-Dec-2026: each sanctioned work carries its position and its place on the map."""
+
+    def test_position_and_place(self):
+        p = synthetic_payload()
+        p['sanctionedRestHouseStatus'] = [dict(division='UBL', srden='Sr.DEN/HQ', srdenKey='UBL Sr.DEN/HQ', station='DWR', stationName='', estimate=True, agencyAvailable=True,
+                                               civil=False, electrical=False, water=False, furniture=False, handedOver=False, status='Slab has been casted.')]
+        w = infra_map.build_infra_map(p, synthetic_rdps_by_div(), synthetic_supplement())['works']
+        self.assertEqual([(x['code'], x['pos'], x['lat']) for x in w if x['kind'] == 'rh'], [('DWR', 'progress', 15.40)])
+
+
 if __name__ == '__main__':
     unittest.main()
 

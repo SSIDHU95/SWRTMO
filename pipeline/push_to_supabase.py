@@ -63,6 +63,7 @@ Two things changed:
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -227,6 +228,41 @@ def _upsert_parts(base_url, service_key, rows, timeout=120):
         return resp.status
 
 
+# Added 25-Dec-2026: the refresh of that day failed because the database cancelled the
+# save after its time limit (HTTP 500, code 57014). A busy moment passes, so the same save
+# is tried again; if it still does not go through, the parts are saved one by one, each
+# small enough to finish in time.
+PARTS_WAIT = (10, 30)
+
+
+def _save_parts(base_url, service_key, rows):
+    def tried(batch, waits):
+        for i in range(len(waits) + 1):
+            try:
+                return _upsert_parts(base_url, service_key, batch)
+            except urllib.error.HTTPError as e:
+                why = f"HTTP {e.code} -- {e.read().decode(errors='replace')}"
+                if e.code < 500 and e.code not in (408, 429):
+                    raise RuntimeError(f"Push to '{PARTS_TABLE}' failed: {why}") from e
+            except (urllib.error.URLError, TimeoutError) as e:
+                why = str(e)
+            log(f"Saving {len(batch)} part(s) did not go through ({why}).")
+            if i < len(waits):
+                time.sleep(waits[i])
+        return None
+
+    status = tried(rows, PARTS_WAIT)
+    if status:
+        return status
+    log("Saving the parts one by one.")
+    for row in rows:
+        status = tried([row], PARTS_WAIT)
+        if not status:
+            raise RuntimeError(f"Push to '{PARTS_TABLE}' failed for part '{row['part']}' after several tries. "
+                               f"The website keeps the last saved copy of the parts not listed as saved. Run the refresh again.")
+    return status
+
+
 def _delete_parts_not_in(base_url, service_key, names, timeout=60):
     in_list = ",".join(names)
     url = f"{base_url.rstrip('/')}/rest/v1/{PARTS_TABLE}?part=not.in.({in_list})"
@@ -249,11 +285,7 @@ def push_parts(payload_path):
         raise RuntimeError("Payload produced no parts -- not touching dashboard_parts.")
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
     rows = [dict(p, updated_at=now) for p in parts]
-    try:
-        status = _upsert_parts(base_url, service_key, rows)
-    except urllib.error.HTTPError as e:
-        raise RuntimeError(f"Push to '{PARTS_TABLE}' failed: HTTP {e.code} -- "
-                           f"{e.read().decode(errors='replace')}") from e
+    status = _save_parts(base_url, service_key, rows)
     names = [p["part"] for p in parts]
     try:
         _delete_parts_not_in(base_url, service_key, names)
